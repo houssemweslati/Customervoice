@@ -91,7 +91,7 @@ namespace Enquetes.Domain.Publishing
             decimal n;
             if (cible != null && cible.Type == QuestionType.OuiNon && (c.Valeur == "oui" || c.Valeur == "non"))
                 valeur = c.Valeur == "oui" ? "true" : "false";
-            else if (decimal.TryParse(c.Valeur, NumberStyles.Number, CultureInfo.InvariantCulture, out n))
+            else if (Nombres.TryParse(c.Valeur, out n))
                 valeur = n.ToString(CultureInfo.InvariantCulture);
             else
                 valeur = "'" + (c.Valeur ?? "").Replace("\\", "\\\\").Replace("'", "\\'") + "'";

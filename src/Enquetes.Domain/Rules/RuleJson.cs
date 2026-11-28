@@ -22,13 +22,15 @@ namespace Enquetes.Domain.Rules
             { "contient", Operateur.Contient },
         };
 
-        [DataContract] sealed class ConditionsDto
+        /// <summary>DTO de sérialisation (public : exigé par le bac à sable).</summary>
+        [DataContract] public sealed class ConditionsDto
         {
             [DataMember(Name = "logique", Order = 1)] public string Logique { get; set; }
             [DataMember(Name = "conditions", Order = 2)] public List<ConditionDto> Conditions { get; set; }
         }
 
-        [DataContract] sealed class ConditionDto
+        /// <summary>DTO de sérialisation (public : exigé par le bac à sable).</summary>
+        [DataContract] public sealed class ConditionDto
         {
             [DataMember(Name = "champ", Order = 1)] public string Champ { get; set; }
             [DataMember(Name = "op", Order = 2)] public string Op { get; set; }

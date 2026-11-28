@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Enquetes.Domain.Invitations;
 using Enquetes.Domain.Json;
 using Enquetes.Domain.Model;
 using Enquetes.Domain.Ports;
+using Enquetes.Domain.Responses;
 using Enquetes.Domain.Rules;
 using Enquetes.Domain.Scoring;
 using Microsoft.Xrm.Sdk;
@@ -15,8 +15,8 @@ namespace Enquetes.Plugins.Crm
 {
     public sealed class CrmResponseStore : IResponseStore
     {
-        const int MaxErreur = 2000;
         readonly IOrganizationService _service;
+        readonly Dictionary<string, Guid> _reservations = new Dictionary<string, Guid>();
 
         public CrmResponseStore(IOrganizationService service) { _service = service; }
 
@@ -43,30 +43,28 @@ namespace Enquetes.Plugins.Crm
             if (contactRef != null)
                 nomContact = _service.Retrieve("contact", contactRef.Id, new ColumnSet("fullname")).GetAttributeValue<string>("fullname");
 
-            CreateAnswerLines(reponseId, data);
+            CreateAnswerLines(reponseId, questions, data);
             MarkInvitationAnswered(r.GetAttributeValue<EntityReference>(Reponse.Invitation));
 
             return new ResponseContext(reponseId, contactRef == null ? Guid.Empty : contactRef.Id, nomContact,
                 enquete.GetAttributeValue<string>(Enquete.Name), questions, data, enqueteRef.Id);
         }
 
-        void CreateAnswerLines(Guid reponseId, ResponseData data)
+        void CreateAnswerLines(Guid reponseId, IReadOnlyList<QuestionDefinition> questions, ResponseData data)
         {
             var q = new QueryExpression(ReponseQuestion.Entity) { ColumnSet = new ColumnSet(ReponseQuestion.Cle), TopCount = 1 };
             q.Criteria.AddCondition(ReponseQuestion.Reponse, ConditionOperator.Equal, reponseId);
             if (_service.RetrieveMultiple(q).Entities.Count > 0) return;
 
-            foreach (var kv in data.Reponses)
+            // Uniquement les questions du questionnaire, texte borné : une réponse longue ne doit jamais bloquer le traitement.
+            foreach (var ligne in AnswerLines.Build(questions, data, Limites.ValeurTexte))
             {
                 var l = new Entity(ReponseQuestion.Entity);
                 l[ReponseQuestion.Reponse] = new EntityReference(Reponse.Entity, reponseId);
-                l[ReponseQuestion.Cle] = kv.Key;
-                l[ReponseQuestion.Name] = kv.Key;
-                var v = kv.Value;
-                if (v.Nombre.HasValue) l[ReponseQuestion.ValeurNombre] = v.Nombre.Value;
-                l[ReponseQuestion.ValeurTexte] = v.Nombre.HasValue ? v.Nombre.Value.ToString(CultureInfo.InvariantCulture)
-                    : v.Booleen.HasValue ? (v.Booleen.Value ? "oui" : "non")
-                    : v.Choix != null ? string.Join(", ", v.Choix) : v.Texte;
+                l[ReponseQuestion.Cle] = ligne.Cle;
+                l[ReponseQuestion.Name] = ligne.Cle;
+                l[ReponseQuestion.ValeurTexte] = ligne.Texte;
+                if (ligne.Nombre.HasValue) l[ReponseQuestion.ValeurNombre] = ligne.Nombre.Value;
                 _service.Create(l);
             }
         }
@@ -118,25 +116,55 @@ namespace Enquetes.Plugins.Crm
             }).ToList();
         }
 
-        public bool AlreadySucceeded(Guid regleId, Guid reponseId)
+        public ResultatReservation TryClaim(Guid regleId, Guid reponseId)
+        {
+            var e = new Entity(RegleExecution.Entity);
+            e[RegleExecution.Name] = "En cours";
+            e[RegleExecution.Regle] = new EntityReference(Regle.Entity, regleId);
+            e[RegleExecution.Reponse] = new EntityReference(Reponse.Entity, reponseId);
+            e[RegleExecution.Resultat] = new OptionSetValue(RegleExecution.ResultatEnCours);
+            try
+            {
+                _reservations[Key(regleId, reponseId)] = _service.Create(e);
+                return ResultatReservation.Reservee;
+            }
+            catch (Exception)
+            {
+                // Clé alternative (new_regle, new_reponse) violée : une autre exécution a déjà réservé.
+                var existante = Existing(regleId, reponseId);
+                if (existante == null) throw;
+                if (CrmMapping.Option(existante, RegleExecution.Resultat, RegleExecution.ResultatEnCours) != RegleExecution.ResultatErreur)
+                    return ResultatReservation.DejaTraitee;
+                var reprise = new Entity(RegleExecution.Entity, existante.Id);
+                reprise[RegleExecution.Name] = "En cours";
+                reprise[RegleExecution.Resultat] = new OptionSetValue(RegleExecution.ResultatEnCours);
+                reprise[RegleExecution.Erreur] = null;
+                _service.Update(reprise);
+                _reservations[Key(regleId, reponseId)] = existante.Id;
+                return ResultatReservation.Reservee;
+            }
+        }
+
+        public void Complete(Guid regleId, Guid reponseId, bool succes, string enregistrementCree, string message)
+        {
+            Guid id;
+            if (!_reservations.TryGetValue(Key(regleId, reponseId), out id)) id = Existing(regleId, reponseId).Id;
+            var e = new Entity(RegleExecution.Entity, id);
+            e[RegleExecution.Name] = succes ? (message == null ? "Succès" : "Succès avec avertissement") : "Erreur";
+            e[RegleExecution.Resultat] = new OptionSetValue(succes ? RegleExecution.ResultatSucces : RegleExecution.ResultatErreur);
+            e[RegleExecution.EnregistrementCree] = Texte.Tronquer(enregistrementCree, Limites.EnregistrementCree);
+            e[RegleExecution.Erreur] = Texte.Tronquer(message, Limites.Erreur);
+            _service.Update(e);
+        }
+
+        Entity Existing(Guid regleId, Guid reponseId)
         {
             var q = new QueryExpression(RegleExecution.Entity) { ColumnSet = new ColumnSet(RegleExecution.Resultat), TopCount = 1 };
             q.Criteria.AddCondition(RegleExecution.Regle, ConditionOperator.Equal, regleId);
             q.Criteria.AddCondition(RegleExecution.Reponse, ConditionOperator.Equal, reponseId);
-            q.Criteria.AddCondition(RegleExecution.Resultat, ConditionOperator.Equal, RegleExecution.ResultatSucces);
-            return _service.RetrieveMultiple(q).Entities.Count > 0;
+            return _service.RetrieveMultiple(q).Entities.FirstOrDefault();
         }
 
-        public void LogExecution(Guid regleId, Guid reponseId, bool succes, string enregistrementCree, string erreur)
-        {
-            var e = new Entity(RegleExecution.Entity);
-            e[RegleExecution.Name] = succes ? "Succès" : "Erreur";
-            e[RegleExecution.Regle] = new EntityReference(Regle.Entity, regleId);
-            e[RegleExecution.Reponse] = new EntityReference(Reponse.Entity, reponseId);
-            e[RegleExecution.Resultat] = new OptionSetValue(succes ? RegleExecution.ResultatSucces : RegleExecution.ResultatErreur);
-            e[RegleExecution.EnregistrementCree] = enregistrementCree;
-            e[RegleExecution.Erreur] = erreur != null && erreur.Length > MaxErreur ? erreur.Substring(0, MaxErreur) : erreur;
-            _service.Create(e);
-        }
+        static string Key(Guid regleId, Guid reponseId) { return regleId.ToString("N") + reponseId.ToString("N"); }
     }
 }

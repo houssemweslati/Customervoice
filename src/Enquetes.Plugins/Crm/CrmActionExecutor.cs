@@ -1,6 +1,7 @@
 using System;
 using System.Net;
 using Enquetes.Domain.Ports;
+using Enquetes.Domain.Responses;
 using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 
@@ -10,11 +11,12 @@ namespace Enquetes.Plugins.Crm
     public sealed class CrmActionExecutor : IActionExecutor
     {
         readonly IOrganizationService _service;
-        readonly Guid _expediteurId;
+        readonly EntityReference _expediteur;
 
-        public CrmActionExecutor(IOrganizationService service, Guid expediteurId) { _service = service; _expediteurId = expediteurId; }
+        /// <param name="expediteur">Expéditeur des notifications (file configurée ou utilisateur).</param>
+        public CrmActionExecutor(IOrganizationService service, EntityReference expediteur) { _service = service; _expediteur = expediteur; }
 
-        public string Execute(ActionRegle action, Guid contactId, Guid reponseId, string titre, string description)
+        public ActionResult Execute(ActionRegle action, Guid contactId, Guid reponseId, string titre, string description)
         {
             switch (action.Type)
             {
@@ -25,42 +27,51 @@ namespace Enquetes.Plugins.Crm
             }
         }
 
-        string Incident(ActionRegle a, Guid contactId, string titre, string description)
+        ActionResult Incident(ActionRegle a, Guid contactId, string titre, string description)
         {
             if (contactId == Guid.Empty) throw new InvalidOperationException("Impossible de créer un incident : la réponse n'a pas de contact.");
             var i = new Entity("incident");
-            i["title"] = titre;
-            i["description"] = description;
+            i["title"] = Texte.Tronquer(titre, Limites.TitreIncident);
+            i["description"] = Texte.Tronquer(description, Limites.DescriptionIncident);
             i["customerid"] = new EntityReference("contact", contactId);
             if (a.Priorite.HasValue) i["prioritycode"] = new OptionSetValue(a.Priorite.Value);
             var id = _service.Create(i);
-            if (a.FileId.HasValue)
+            if (!a.FileId.HasValue) return new ActionResult(id.ToString(), null);
+            try
+            {
                 _service.Execute(new AddToQueueRequest { DestinationQueueId = a.FileId.Value, Target = new EntityReference("incident", id) });
-            return id.ToString();
+                return new ActionResult(id.ToString(), null);
+            }
+            catch (Exception ex)
+            {
+                // L'incident existe : surtout ne pas échouer, sinon la règle serait retentée et l'incident dupliqué.
+                return new ActionResult(id.ToString(), "Incident créé mais mise en file impossible : " + ex.Message);
+            }
         }
 
-        string Tache(ActionRegle a, Guid contactId, string titre, string description)
+        ActionResult Tache(ActionRegle a, Guid contactId, string titre, string description)
         {
             var t = new Entity("task");
-            t["subject"] = titre;
-            t["description"] = description;
+            t["subject"] = Texte.Tronquer(titre, Limites.SujetActivite);
+            t["description"] = Texte.Tronquer(description, Limites.DescriptionIncident);
             if (contactId != Guid.Empty) t["regardingobjectid"] = new EntityReference("contact", contactId);
             if (a.DestinataireId.HasValue) t["ownerid"] = new EntityReference("systemuser", a.DestinataireId.Value);
-            return _service.Create(t).ToString();
+            return new ActionResult(_service.Create(t).ToString(), null);
         }
 
-        string Notification(ActionRegle a, Guid contactId, string titre, string description)
+        ActionResult Notification(ActionRegle a, Guid contactId, string titre, string description)
         {
             if (!a.DestinataireId.HasValue) throw new InvalidOperationException("Notification sans destinataire.");
             var e = new Entity("email");
-            e["subject"] = titre;
+            e["subject"] = Texte.Tronquer(titre, Limites.SujetActivite);
             e["description"] = "<p>" + WebUtility.HtmlEncode(description ?? "").Replace("\n", "<br/>") + "</p>";
             e["to"] = Parties(new EntityReference("systemuser", a.DestinataireId.Value));
-            e["from"] = Parties(new EntityReference("systemuser", _expediteurId));
+            e["from"] = Parties(_expediteur);
             if (contactId != Guid.Empty) e["regardingobjectid"] = new EntityReference("contact", contactId);
             var id = _service.Create(e);
-            _service.Execute(new SendEmailRequest { EmailId = id, IssueSend = true, TrackingToken = "" });
-            return id.ToString();
+            try { _service.Execute(new SendEmailRequest { EmailId = id, IssueSend = true, TrackingToken = "" }); }
+            catch (Exception ex) { return new ActionResult(id.ToString(), "E-mail créé mais non envoyé : " + ex.Message); }
+            return new ActionResult(id.ToString(), null);
         }
 
         static EntityCollection Parties(EntityReference party)

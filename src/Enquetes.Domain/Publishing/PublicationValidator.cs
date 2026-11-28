@@ -34,6 +34,9 @@ namespace Enquetes.Domain.Publishing
                 if (doublons.Contains(q.Cle) && signalees.Add(q.Cle))
                     erreurs.Add(nom + "clé en double.");
 
+                if (!System.Enum.IsDefined(typeof(QuestionType), q.Type)) erreurs.Add(nom + "type de question inconnu.");
+                if (!System.Enum.IsDefined(typeof(Indicateur), q.Indicateur)) erreurs.Add(nom + "indicateur inconnu.");
+
                 foreach (var lang in langues)
                     if (string.IsNullOrWhiteSpace(q.Libelle == null ? null : q.Libelle.Get(lang)))
                         erreurs.Add(nom + "libellé " + NomsLangues[lang] + " manquant.");

@@ -8,6 +8,8 @@ namespace Enquetes.Plugins.Crm
         public const string Name = "new_name";
         public const string UrlPortail = "new_urlportail";
         public const string LangueParDefaut = "new_languepardefaut";
+        /// <summary>File d'attente (avec boîte aux lettres approuvée) expéditrice des e-mails d'invitation et de notification.</summary>
+        public const string FileExpeditrice = "new_fileexpeditrice";
     }
 
     public static class Enquete
@@ -90,6 +92,17 @@ namespace Enquetes.Plugins.Crm
         public const int CanalEmail = 1, CanalTelephone = 2;
     }
 
+    /// <summary>Longueurs maximales (colonnes du schéma et colonnes standard par défaut).</summary>
+    public static class Limites
+    {
+        public const int ValeurTexte = 10000;      // new_reponsequestion.new_valeurtexte
+        public const int TitreIncident = 200;      // incident.title
+        public const int SujetActivite = 200;      // task.subject, email.subject
+        public const int DescriptionIncident = 2000; // incident.description, task.description
+        public const int Erreur = 4000;            // new_regleexecution.new_erreur
+        public const int EnregistrementCree = 100; // new_regleexecution.new_enregistrementcree
+    }
+
     public static class Reponse
     {
         public const string Entity = "new_reponse";
@@ -146,6 +159,6 @@ namespace Enquetes.Plugins.Crm
         public const string EnregistrementCree = "new_enregistrementcree";
         public const string Erreur = "new_erreur";
 
-        public const int ResultatSucces = 1, ResultatErreur = 2;
+        public const int ResultatSucces = 1, ResultatErreur = 2, ResultatEnCours = 3;
     }
 }

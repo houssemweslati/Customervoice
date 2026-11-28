@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using Enquetes.Domain.Model;
 using Enquetes.Domain.Scoring;
@@ -27,7 +26,7 @@ namespace Enquetes.Domain.Rules
             if (v == null) return false;
 
             decimal attendu;
-            bool attenduNumerique = decimal.TryParse(c.Valeur, NumberStyles.Number, CultureInfo.InvariantCulture, out attendu);
+            bool attenduNumerique = Nombres.TryParse(c.Valeur, out attendu);
 
             switch (c.Op)
             {

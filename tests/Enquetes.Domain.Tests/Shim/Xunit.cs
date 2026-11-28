@@ -47,6 +47,8 @@ namespace Xunit
         { if (actual != null && actual.Contains(s)) throw Fail($"DoesNotContain: «{s}» présent"); }
         public static void Matches(string pattern, string actual)
         { if (actual == null || !Regex.IsMatch(actual, pattern)) throw Fail($"Matches: «{actual}» ne correspond pas à {pattern}"); }
+        public static void EndsWith(string suffix, string actual)
+        { if (actual == null || !actual.EndsWith(suffix, StringComparison.Ordinal)) throw Fail($"EndsWith: «{actual}»"); }
         public static void StartsWith(string prefix, string actual)
         { if (actual == null || !actual.StartsWith(prefix, StringComparison.Ordinal)) throw Fail($"StartsWith: «{actual}»"); }
         public static T Throws<T>(Action a) where T : Exception

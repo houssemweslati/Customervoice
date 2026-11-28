@@ -18,7 +18,8 @@ namespace Enquetes.Plugins
             if (target == null || target.LogicalName != Reponse.Entity || !target.Contains(Reponse.Statut)) return;
             if (CrmMapping.Option(target, Reponse.Statut, Reponse.StatutPartielle) != Reponse.StatutTerminee) return;
 
-            new ResponseCompletedHandler(new CrmResponseStore(system), new CrmActionExecutor(system, context.InitiatingUserId))
+            var expediteur = CrmConfiguration.Expediteur(system, new EntityReference("systemuser", context.InitiatingUserId));
+            new ResponseCompletedHandler(new CrmResponseStore(system), new CrmActionExecutor(system, expediteur))
                 .Handle(context.PrimaryEntityId);
         }
     }

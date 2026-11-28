@@ -24,7 +24,7 @@ namespace Enquetes.Plugins
             if (target == null || target.LogicalName != Invitation.Entity) return;
 
             if (context.Stage == PreOperation) Prepare(context, system, target);
-            else if (context.Stage == PostOperation) SendEmail(context, service, target);
+            else if (context.Stage == PostOperation) SendEmail(context, service, system, target);
         }
 
         static void Prepare(IPluginExecutionContext context, IOrganizationService system, Entity target)
@@ -47,10 +47,12 @@ namespace Enquetes.Plugins
             if (p.Lien != null) context.SharedVariables[VarLien] = p.Lien;
         }
 
-        static void SendEmail(IPluginExecutionContext context, IOrganizationService service, Entity target)
+        static void SendEmail(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, Entity target)
         {
             if (!context.SharedVariables.Contains(VarLien)) return;
             var lien = (string)context.SharedVariables[VarLien];
+            // Ne jamais laisser le lien (jeton brut) se propager aux pipelines enfants ou aux tâches asynchrones.
+            context.SharedVariables.Remove(VarLien);
             var contact = target.GetAttributeValue<EntityReference>(Invitation.Contact);
             var enquete = target.GetAttributeValue<EntityReference>(Invitation.Enquete);
 
@@ -74,7 +76,7 @@ namespace Enquetes.Plugins
 
             email["description"] = EmailLink.Insert(email.GetAttributeValue<string>("description"), lien);
             email["to"] = Parties(contact);
-            email["from"] = Parties(new EntityReference("systemuser", context.UserId));
+            email["from"] = Parties(CrmConfiguration.Expediteur(system, new EntityReference("systemuser", context.UserId)));
             email["regardingobjectid"] = new EntityReference(Invitation.Entity, context.PrimaryEntityId);
             var emailId = service.Create(email);
             service.Execute(new SendEmailRequest { EmailId = emailId, IssueSend = true, TrackingToken = "" });

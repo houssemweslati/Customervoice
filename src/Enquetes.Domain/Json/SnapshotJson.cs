@@ -12,28 +12,32 @@ namespace Enquetes.Domain.Json
     /// <summary>Instantané interne des questions, stocké sur la version publiée (<c>new_instantane</c>).</summary>
     public static class SnapshotJson
     {
-        [DataContract] sealed class LibelleDto
+        /// <summary>DTO de sérialisation (public : exigé par le bac à sable).</summary>
+        [DataContract] public sealed class LibelleDto
         {
             [DataMember(Name = "fr", Order = 1)] public string Fr { get; set; }
             [DataMember(Name = "ar", Order = 2)] public string Ar { get; set; }
             [DataMember(Name = "en", Order = 3)] public string En { get; set; }
         }
 
-        [DataContract] sealed class OptionDto
+        /// <summary>DTO de sérialisation (public : exigé par le bac à sable).</summary>
+        [DataContract] public sealed class OptionDto
         {
             [DataMember(Name = "valeur", Order = 1)] public string Valeur { get; set; }
             [DataMember(Name = "libelle", Order = 2)] public LibelleDto Libelle { get; set; }
             [DataMember(Name = "ordre", Order = 3)] public int Ordre { get; set; }
         }
 
-        [DataContract] sealed class ConditionDto
+        /// <summary>DTO de sérialisation (public : exigé par le bac à sable).</summary>
+        [DataContract] public sealed class ConditionDto
         {
             [DataMember(Name = "champ", Order = 1)] public string Champ { get; set; }
             [DataMember(Name = "op", Order = 2)] public int Op { get; set; }
             [DataMember(Name = "valeur", Order = 3)] public string Valeur { get; set; }
         }
 
-        [DataContract] sealed class QuestionDto
+        /// <summary>DTO de sérialisation (public : exigé par le bac à sable).</summary>
+        [DataContract] public sealed class QuestionDto
         {
             [DataMember(Name = "cle", Order = 1)] public string Cle { get; set; }
             [DataMember(Name = "page", Order = 2)] public int Page { get; set; }

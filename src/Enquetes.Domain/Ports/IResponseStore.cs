@@ -52,18 +52,39 @@ namespace Enquetes.Domain.Ports
         public Guid EnqueteId { get; }
     }
 
+    public enum ResultatReservation { Reservee, DejaTraitee }
+
     public interface IResponseStore
     {
         ResponseContext Load(Guid reponseId);
         void SaveScores(Guid reponseId, Scores s);
         IReadOnlyList<RegleActive> ActiveRules(Guid enqueteId);
-        bool AlreadySucceeded(Guid regleId, Guid reponseId);
-        void LogExecution(Guid regleId, Guid reponseId, bool succes, string enregistrementCree, string erreur);
+
+        /// <summary>
+        /// Réserve le couple (règle, réponse) AVANT d'agir : crée la ligne de journal « En cours », unique par clé alternative.
+        /// <see cref="ResultatReservation.DejaTraitee"/> si une ligne existe déjà en cours ou en succès (autre tâche, relance) ;
+        /// une ligne en erreur est reprise (nouvelle tentative).
+        /// </summary>
+        ResultatReservation TryClaim(Guid regleId, Guid reponseId);
+
+        /// <summary>Clôt la ligne réservée : succès (avec l'enregistrement créé et un éventuel avertissement) ou erreur.</summary>
+        void Complete(Guid regleId, Guid reponseId, bool succes, string enregistrementCree, string message);
+    }
+
+    /// <summary>Résultat d'une action : l'enregistrement créé et, le cas échéant, un avertissement (ex. mise en file impossible).</summary>
+    public sealed class ActionResult
+    {
+        public ActionResult(string enregistrementCree, string avertissement) { EnregistrementCree = enregistrementCree; Avertissement = avertissement; }
+        public string EnregistrementCree { get; }
+        public string Avertissement { get; }
     }
 
     public interface IActionExecutor
     {
-        /// <summary>Exécute l'action et renvoie l'ID de l'enregistrement créé (ou de l'e-mail envoyé).</summary>
-        string Execute(ActionRegle action, Guid contactId, Guid reponseId, string titre, string description);
+        /// <summary>
+        /// Exécute l'action. Ne lève d'exception que si rien n'a été créé ; un échec secondaire après création
+        /// devient un avertissement, pour que l'action ne soit jamais rejouée.
+        /// </summary>
+        ActionResult Execute(ActionRegle action, Guid contactId, Guid reponseId, string titre, string description);
     }
 }
