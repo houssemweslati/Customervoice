@@ -8,6 +8,7 @@ Source de vérité des noms logiques ; les constantes C# sont dans `src/Enquetes
 2. Créer les tables et colonnes ci-dessous. Chaque table garde sa colonne principale standard `new_name`.
    Les valeurs des groupes d'options doivent être **exactement** celles indiquées : le code s'y réfère.
    `new_jetonhash` porte une clé alternative (unicité, recherche par le portail).
+   `new_invitation` doit avoir les **activités activées** : l'e-mail d'invitation y est rattaché (« Concernant »).
 3. Créer l'action personnalisée et les rôles.
 4. Exporter la solution non gérée vers `out/EnquetesCRM.zip`, puis :
    `pac solution unpack --zipfile out/EnquetesCRM.zip --folder crm/solution --allowDelete`
