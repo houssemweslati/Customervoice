@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- netstandard2.0 en production ; -p:DomainTfm=net8.0 pour une vérification hors ligne (sans NuGet). -->
+    <DomainTfm Condition="'$(DomainTfm)' == ''">netstandard2.0</DomainTfm>
+    <TargetFramework>$(DomainTfm)</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Enquetes.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>
