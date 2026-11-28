@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Enquetes.Domain.Model;
+using Enquetes.Domain.Ports;
+using Enquetes.Domain.Publishing;
+using Enquetes.Domain.Rules;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Query;
+
+namespace Enquetes.Plugins.Crm
+{
+    public sealed class CrmSurveyStore : ISurveyStore
+    {
+        readonly IOrganizationService _service;
+
+        public CrmSurveyStore(IOrganizationService service) { _service = service; }
+
+        public SurveyDraft LoadDraft(Guid enqueteId)
+        {
+            var e = _service.Retrieve(Enquete.Entity, enqueteId, new ColumnSet(Enquete.Name, Enquete.Langues,
+                Enquete.MessageFinFr, Enquete.MessageFinAr, Enquete.MessageFinEn));
+
+            var q = new QueryExpression(Question.Entity)
+            {
+                ColumnSet = new ColumnSet(Question.Cle, Question.Page, Question.Ordre, Question.LibelleFr, Question.LibelleAr,
+                    Question.LibelleEn, Question.Type, Question.Obligatoire, Question.ConditionAffichage, Question.Indicateur),
+            };
+            q.Criteria.AddCondition(Question.Enquete, ConditionOperator.Equal, enqueteId);
+            q.Criteria.AddCondition("statecode", ConditionOperator.Equal, 0);
+            q.AddOrder(Question.Page, OrderType.Ascending);
+            q.AddOrder(Question.Ordre, OrderType.Ascending);
+
+            var illisibles = new List<string>();
+            var questions = new List<QuestionDefinition>();
+            foreach (var row in _service.RetrieveMultiple(q).Entities)
+            {
+                var cle = row.GetAttributeValue<string>(Question.Cle);
+                Condition condition = null;
+                try { condition = RuleJson.ParseCondition(row.GetAttributeValue<string>(Question.ConditionAffichage)); }
+                catch (Exception) { illisibles.Add("Question « " + cle + " » : condition d'affichage illisible."); }
+
+                questions.Add(new QuestionDefinition(
+                    cle,
+                    CrmMapping.Int(row, Question.Page, 1),
+                    CrmMapping.Int(row, Question.Ordre, 0),
+                    new Libelle(row.GetAttributeValue<string>(Question.LibelleFr), row.GetAttributeValue<string>(Question.LibelleAr),
+                        row.GetAttributeValue<string>(Question.LibelleEn)),
+                    (QuestionType)(CrmMapping.Option(row, Question.Type, 6) - 1),
+                    row.GetAttributeValue<bool>(Question.Obligatoire),
+                    condition,
+                    (Indicateur)(CrmMapping.Option(row, Question.Indicateur, 1) - 1),
+                    LoadOptions(row.Id)));
+            }
+            if (illisibles.Count > 0) throw new PublicationException(illisibles);
+
+            return new SurveyDraft(enqueteId, e.GetAttributeValue<string>(Enquete.Name),
+                CrmMapping.Langues(e.GetAttributeValue<string>(Enquete.Langues)),
+                new Libelle(e.GetAttributeValue<string>(Enquete.MessageFinFr), e.GetAttributeValue<string>(Enquete.MessageFinAr),
+                    e.GetAttributeValue<string>(Enquete.MessageFinEn)),
+                questions);
+        }
+
+        IReadOnlyList<OptionDefinition> LoadOptions(Guid questionId)
+        {
+            var q = new QueryExpression(OptionReponse.Entity)
+            {
+                ColumnSet = new ColumnSet(OptionReponse.Valeur, OptionReponse.LibelleFr, OptionReponse.LibelleAr,
+                    OptionReponse.LibelleEn, OptionReponse.Ordre),
+            };
+            q.Criteria.AddCondition(OptionReponse.Question, ConditionOperator.Equal, questionId);
+            q.Criteria.AddCondition("statecode", ConditionOperator.Equal, 0);
+            q.AddOrder(OptionReponse.Ordre, OrderType.Ascending);
+            return _service.RetrieveMultiple(q).Entities.Select(o => new OptionDefinition(
+                o.GetAttributeValue<string>(OptionReponse.Valeur),
+                new Libelle(o.GetAttributeValue<string>(OptionReponse.LibelleFr), o.GetAttributeValue<string>(OptionReponse.LibelleAr),
+                    o.GetAttributeValue<string>(OptionReponse.LibelleEn)),
+                CrmMapping.Int(o, OptionReponse.Ordre, 0))).ToList();
+        }
+
+        public int LastVersionNumber(Guid enqueteId)
+        {
+            var q = new QueryExpression(EnqueteVersion.Entity) { ColumnSet = new ColumnSet(EnqueteVersion.Numero), TopCount = 1 };
+            q.Criteria.AddCondition(EnqueteVersion.Enquete, ConditionOperator.Equal, enqueteId);
+            q.AddOrder(EnqueteVersion.Numero, OrderType.Descending);
+            var last = _service.RetrieveMultiple(q).Entities.FirstOrDefault();
+            return last == null ? 0 : CrmMapping.Int(last, EnqueteVersion.Numero, 0);
+        }
+
+        public Guid CreateVersion(Guid enqueteId, int numero, string definition, string instantane, DateTime publieLeUtc)
+        {
+            var v = new Entity(EnqueteVersion.Entity);
+            v[EnqueteVersion.Name] = "Version " + numero;
+            v[EnqueteVersion.Enquete] = new EntityReference(Enquete.Entity, enqueteId);
+            v[EnqueteVersion.Numero] = numero;
+            v[EnqueteVersion.Definition] = definition;
+            v[EnqueteVersion.Instantane] = instantane;
+            v[EnqueteVersion.PublieeLe] = publieLeUtc;
+            return _service.Create(v);
+        }
+
+        public void MarkPublished(Guid enqueteId, Guid versionId)
+        {
+            var e = new Entity(Enquete.Entity, enqueteId);
+            e[Enquete.VersionPubliee] = new EntityReference(EnqueteVersion.Entity, versionId);
+            e[Enquete.Statut] = new OptionSetValue(Enquete.StatutPubliee);
+            _service.Update(e);
+        }
+    }
+}
