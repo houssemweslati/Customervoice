@@ -12,9 +12,12 @@ namespace Enquetes.Plugins
             var factory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
             var tracing = (ITracingService)serviceProvider.GetService(typeof(ITracingService));
             var service = factory.CreateOrganizationService(context.UserId);
+            // Compte système : lectures transverses (anti-sollicitation) et actions des règles,
+            // que l'appelant (agent, compte du portail) n'a pas le droit de faire lui-même.
+            var system = factory.CreateOrganizationService(null);
             try
             {
-                Run(context, service, tracing);
+                Run(context, service, system, tracing);
             }
             catch (InvalidPluginExecutionException) { throw; }
             catch (Exception ex)
@@ -24,6 +27,8 @@ namespace Enquetes.Plugins
             }
         }
 
-        protected abstract void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing);
+        /// <param name="service">Service au nom de l'utilisateur appelant.</param>
+        /// <param name="system">Service au nom du compte système.</param>
+        protected abstract void Run(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, ITracingService tracing);
     }
 }

@@ -17,17 +17,17 @@ namespace Enquetes.Plugins
         const string VarLien = "enquetes.lien";
         const int PreOperation = 20, PostOperation = 40;
 
-        protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
+        protected override void Run(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, ITracingService tracing)
         {
             if (context.MessageName != "Create") return;
             var target = context.InputParameters["Target"] as Entity;
             if (target == null || target.LogicalName != Invitation.Entity) return;
 
-            if (context.Stage == PreOperation) Prepare(context, service, target);
+            if (context.Stage == PreOperation) Prepare(context, system, target);
             else if (context.Stage == PostOperation) SendEmail(context, service, target);
         }
 
-        static void Prepare(IPluginExecutionContext context, IOrganizationService service, Entity target)
+        static void Prepare(IPluginExecutionContext context, IOrganizationService system, Entity target)
         {
             var enquete = target.GetAttributeValue<EntityReference>(Invitation.Enquete);
             var contact = target.GetAttributeValue<EntityReference>(Invitation.Contact);
@@ -36,7 +36,7 @@ namespace Enquetes.Plugins
 
             var canal = CrmMapping.Canal(CrmMapping.Option(target, Invitation.Canal, Invitation.CanalEmail));
             InvitationPreparation p;
-            try { p = new InvitationHandler(new CrmInvitationStore(service), () => DateTime.UtcNow).Prepare(enquete.Id, contact.Id, canal); }
+            try { p = new InvitationHandler(new CrmInvitationStore(system), () => DateTime.UtcNow).Prepare(enquete.Id, contact.Id, canal); }
             catch (InvalidOperationException ex) { throw new InvalidPluginExecutionException(ex.Message); }
 
             target[Invitation.Canal] = new OptionSetValue(CrmMapping.Canal(canal));

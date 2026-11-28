@@ -114,6 +114,7 @@ namespace Enquetes.Plugins.Crm
     {
         public const string Entity = "new_reponsequestion";
         public const string Id = "new_reponsequestionid";
+        public const string Name = "new_name";
         public const string Reponse = "new_reponse";
         public const string Cle = "new_cle";
         public const string ValeurTexte = "new_valeurtexte";

@@ -15,7 +15,16 @@ namespace Xunit
     {
         static XunitException Fail(string m) => new XunitException(m);
         public static void Equal<T>(T expected, T actual)
-        { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw Fail($"Equal: attendu <{expected}>, obtenu <{actual}>"); }
+        {
+            // Comme xUnit : les collections (hors chaînes) sont comparées élément par élément.
+            if (expected is IEnumerable ee && actual is IEnumerable ea && !(expected is string))
+            {
+                var le = ee.Cast<object>().ToList(); var la = ea.Cast<object>().ToList();
+                if (!le.SequenceEqual(la)) throw Fail($"Equal: attendu [{string.Join(", ", le)}], obtenu [{string.Join(", ", la)}]");
+                return;
+            }
+            if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw Fail($"Equal: attendu <{expected}>, obtenu <{actual}>");
+        }
         public static void NotEqual<T>(T expected, T actual)
         { if (EqualityComparer<T>.Default.Equals(expected, actual)) throw Fail($"NotEqual: les deux valent <{actual}>"); }
         public static void True(bool c) { if (!c) throw Fail("True: obtenu false"); }

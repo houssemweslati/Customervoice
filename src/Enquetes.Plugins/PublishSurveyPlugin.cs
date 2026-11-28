@@ -8,7 +8,7 @@ namespace Enquetes.Plugins
     /// <summary>Action new_PublierEnquete (liée à new_enquete), post-opération synchrone.</summary>
     public sealed class PublishSurveyPlugin : PluginBase
     {
-        protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
+        protected override void Run(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, ITracingService tracing)
         {
             var target = context.InputParameters.Contains("Target") ? context.InputParameters["Target"] as EntityReference : null;
             if (target == null || target.LogicalName != Enquete.Entity)
