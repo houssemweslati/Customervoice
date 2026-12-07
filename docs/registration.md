@@ -14,4 +14,6 @@ Plugin Registration Tool : isolation **Sandbox**, stockage **Database**.
 | RetourPlugin | Update / `inet_retour` | Pré-opération (20), image avant `PreImage` (`inet_causeracine`) | Sync | `inet_statut` |
 | RetourPlugin | Update / `inet_retour` | Post-opération (40) | Sync | `inet_statut` |
 
+Images : les étapes avec image avant fonctionnent aussi sans elle (le plugin relit l'enregistrement), mais l'image évite une lecture.
+
 Les étapes asynchrones : cocher « Supprimer la tâche système en cas de succès » selon la politique de l'organisation.
