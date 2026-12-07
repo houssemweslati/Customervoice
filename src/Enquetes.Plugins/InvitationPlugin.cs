@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Enquetes.Domain.Invitations;
 using Enquetes.Domain.Variables;
 using Enquetes.Plugins.Crm;
@@ -9,23 +10,95 @@ using Microsoft.Xrm.Sdk.Query;
 namespace Enquetes.Plugins
 {
     /// <summary>
-    /// Create de inet_invitation. Pré-opération (20) : statut, version, hash et expiration.
-    /// Post-opération (40), si « Envoyée » : e-mail depuis le modèle de l'enquête, avec le lien, puis envoi.
+    /// Create de inet_invitation. Pré-opération (20) : statut, motif, version, hash, expiration et variables.
+    /// Post-opération (40) : si « Envoyée », e-mail depuis le modèle de l'enquête, avec le lien, puis envoi ;
+    /// sauf « Ignorée », date de dernière sollicitation du contact.
+    /// Update de inet_invitation filtré sur inet_demanderelance. Pré-opération (20) : nouveau jeton si la relance est permise,
+    /// déclencheur toujours remis à non. Post-opération (40) : e-mail « Rappel : ».
     /// Le jeton brut ne transite que par SharedVariables, jamais en base.
     /// </summary>
     public sealed class InvitationPlugin : PluginBase
     {
         const string VarLien = "enquetes.lien";
+        const string PreImage = "PreImage";
         const int PreOperation = 20, PostOperation = 40;
 
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, ITracingService tracing)
         {
-            if (context.MessageName != "Create") return;
-            var target = context.InputParameters["Target"] as Entity;
+            var target = context.InputParameters.Contains("Target") ? context.InputParameters["Target"] as Entity : null;
             if (target == null || target.LogicalName != Invitation.Entity) return;
 
-            if (context.Stage == PreOperation) Prepare(context, system, target);
-            else if (context.Stage == PostOperation) SendEmail(context, service, system, target);
+            if (context.MessageName == "Create")
+            {
+                if (context.Stage == PreOperation) Prepare(context, system, target);
+                else if (context.Stage == PostOperation) AfterCreate(context, service, system, target);
+            }
+            else if (context.MessageName == "Update")
+            {
+                if (context.Stage == PreOperation) PrepareRelance(context, system, target);
+                else if (context.Stage == PostOperation) AfterRelance(context, service, system, target);
+            }
+        }
+
+        static void AfterCreate(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, Entity target)
+        {
+            var statut = CrmMapping.Option(target, Invitation.Statut, (int)StatutInvitation.Creee);
+            if (statut != (int)StatutInvitation.Ignoree)
+            {
+                var contact = target.GetAttributeValue<EntityReference>(Invitation.Contact);
+                var maj = new Entity(ContactCols.Entity, contact.Id);
+                maj[ContactCols.DerniereSollicitation] = DateTime.UtcNow;
+                system.Update(maj);
+            }
+            SendEmail(context, service, system, target, target.GetAttributeValue<EntityReference>(Invitation.Contact),
+                target.GetAttributeValue<EntityReference>(Invitation.Enquete), target.GetAttributeValue<string>(Invitation.Variables), null);
+        }
+
+        static void PrepareRelance(IPluginExecutionContext context, IOrganizationService system, Entity target)
+        {
+            if (!target.Contains(Invitation.DemandeRelance)) return;
+            bool demandee = target.GetAttributeValue<bool>(Invitation.DemandeRelance);
+            target[Invitation.DemandeRelance] = false;   // toujours remis à non
+            if (!demandee) return;
+
+            var avant = Avant(context, system, new ColumnSet(Invitation.Statut, Invitation.NbRelances, Invitation.Enquete));
+            var enquete = avant.GetAttributeValue<EntityReference>(Invitation.Enquete);
+            if (enquete == null) return;
+            var statut = (StatutInvitation)CrmMapping.Option(avant, Invitation.Statut, (int)StatutInvitation.Creee);
+            RelancePreparation r;
+            try
+            {
+                r = new InvitationHandler(new CrmInvitationStore(system), () => DateTime.UtcNow)
+                    .PrepareRelance(enquete.Id, statut, CrmMapping.Int(avant, Invitation.NbRelances, 0));
+            }
+            catch (InvalidOperationException ex) { throw new InvalidPluginExecutionException(ex.Message); }
+            if (!r.Envoyer) return;
+
+            target[Invitation.JetonHash] = r.JetonHash;
+            target[Invitation.Expiration] = r.ExpirationUtc;
+            target[Invitation.NbRelances] = r.NbRelances;
+            target[Invitation.DerniereRelance] = DateTime.UtcNow;
+            context.SharedVariables[VarLien] = r.Lien;
+        }
+
+        static void AfterRelance(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, Entity target)
+        {
+            if (!context.SharedVariables.Contains(VarLien)) return;
+            var inv = system.Retrieve(Invitation.Entity, context.PrimaryEntityId,
+                new ColumnSet(Invitation.Contact, Invitation.Enquete, Invitation.Variables));
+            SendEmail(context, service, system, target, inv.GetAttributeValue<EntityReference>(Invitation.Contact),
+                inv.GetAttributeValue<EntityReference>(Invitation.Enquete), inv.GetAttributeValue<string>(Invitation.Variables), "Rappel : ");
+        }
+
+        /// <summary>Image avant enregistrée sur l'étape, sinon lecture.</summary>
+        static Entity Avant(IPluginExecutionContext context, IOrganizationService system, ColumnSet colonnes)
+        {
+            if (context.PreEntityImages.Contains(PreImage))
+            {
+                var image = context.PreEntityImages[PreImage];
+                if (colonnes.Columns.All(image.Contains)) return image;
+            }
+            return system.Retrieve(Invitation.Entity, context.PrimaryEntityId, colonnes);
         }
 
         static void Prepare(IPluginExecutionContext context, IOrganizationService system, Entity target)
@@ -51,17 +124,17 @@ namespace Enquetes.Plugins
             target[Invitation.Version] = new EntityReference(EnqueteVersion.Entity, p.VersionId);
             target[Invitation.JetonHash] = p.JetonHash;
             target[Invitation.Expiration] = p.ExpirationUtc;
+            if (p.Motif != MotifIgnore.Aucun) target[Invitation.MotifIgnore] = new OptionSetValue((int)p.Motif);
             if (p.Lien != null) context.SharedVariables[VarLien] = p.Lien;
         }
 
-        static void SendEmail(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, Entity target)
+        static void SendEmail(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, Entity target,
+            EntityReference contact, EntityReference enquete, string variablesJson, string prefixeObjet)
         {
             if (!context.SharedVariables.Contains(VarLien)) return;
             var lien = (string)context.SharedVariables[VarLien];
             // Ne jamais laisser le lien (jeton brut) se propager aux pipelines enfants ou aux tâches asynchrones.
             context.SharedVariables.Remove(VarLien);
-            var contact = target.GetAttributeValue<EntityReference>(Invitation.Contact);
-            var enquete = target.GetAttributeValue<EntityReference>(Invitation.Enquete);
 
             var reglages = service.Retrieve(Enquete.Entity, enquete.Id, new ColumnSet(Enquete.ModeleEmail, Enquete.Name));
             Guid modeleId;
@@ -81,8 +154,8 @@ namespace Enquetes.Plugins
                 email["description"] = "<p>Bonjour,</p><p>Merci de prendre deux minutes pour répondre à notre enquête :</p>" + EmailLink.Marqueur;
             }
 
-            var variables = InvitationVariables.FromJson(target.GetAttributeValue<string>(Invitation.Variables));
-            email["subject"] = VariableTemplate.ApplyToText(email.GetAttributeValue<string>("subject"), variables);
+            var variables = InvitationVariables.FromJson(variablesJson);
+            email["subject"] = (prefixeObjet ?? "") + VariableTemplate.ApplyToText(email.GetAttributeValue<string>("subject"), variables);
             email["description"] = EmailLink.Insert(VariableTemplate.ApplyToText(email.GetAttributeValue<string>("description"), variables), lien);
             email["to"] = Parties(contact);
             email["from"] = Parties(CrmConfiguration.Expediteur(system, new EntityReference("systemuser", context.UserId)));

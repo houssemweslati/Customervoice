@@ -10,6 +10,18 @@ namespace Enquetes.Plugins.Crm
         public const string LangueParDefaut = "inet_languepardefaut";
         /// <summary>File d'attente (avec boîte aux lettres approuvée) expéditrice des e-mails d'invitation et de notification.</summary>
         public const string FileExpeditrice = "inet_fileexpeditrice";
+        public const string ConsentementRequis = "inet_consentementrequis";
+    }
+
+    /// <summary>Colonnes ajoutées à la table standard contact.</summary>
+    public static class ContactCols
+    {
+        public const string Entity = "contact";
+        public const string Consentement = "inet_consentementenquete";
+        public const string Desinscrit = "inet_desinscrit";
+        public const string DesinscritLe = "inet_desinscritle";
+        public const string Langue = "inet_langue";
+        public const string DerniereSollicitation = "inet_dernieresollicitation";
     }
 
     public static class Enquete
@@ -93,6 +105,11 @@ namespace Enquetes.Plugins.Crm
         public const string Expiration = "inet_expiration";
         public const string Statut = "inet_statut";
         public const string Variables = "inet_variables";
+        public const string NbRelances = "inet_nbrelances";
+        public const string DerniereRelance = "inet_derniererelance";
+        public const string DemandeRelance = "inet_demanderelance";
+        /// <summary>Choix : 1 Désinscrit, 2 Sans consentement, 3 Sollicitation récente (vide = aucun).</summary>
+        public const string MotifIgnore = "inet_motifignore";
 
         public const int CanalEmail = 1, CanalTelephone = 2;
     }

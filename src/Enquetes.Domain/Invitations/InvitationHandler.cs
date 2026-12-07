@@ -5,20 +5,39 @@ using Enquetes.Domain.Ports;
 namespace Enquetes.Domain.Invitations
 {
     /// <summary>Valeurs CRM de <c>inet_invitation.inet_statut</c>.</summary>
-    public enum StatutInvitation { Creee = 1, Envoyee = 2, Ouverte = 3, Repondue = 4, Expiree = 5, Ignoree = 6, Injoignable = 7, Refus = 8 }
+    public enum StatutInvitation { Creee = 1, Envoyee = 2, Ouverte = 3, Repondue = 4, Expiree = 5, Ignoree = 6, Injoignable = 7, Refus = 8, Rebond = 9 }
+
+    /// <summary>Pourquoi une invitation e-mail est ignorée (ou, au téléphone, ce dont l'agent est averti).</summary>
+    public enum MotifIgnore { Aucun, Desinscrit, SansConsentement, SollicitationRecente }
 
     /// <summary>Résultat de la préparation. <see cref="JetonBrut"/> et <see cref="Lien"/> ne sont jamais enregistrés en base.</summary>
     public sealed class InvitationPreparation
     {
-        public InvitationPreparation(StatutInvitation statut, Guid versionId, string jetonHash, DateTime? expirationUtc, string jetonBrut, string lien)
-        { Statut = statut; VersionId = versionId; JetonHash = jetonHash; ExpirationUtc = expirationUtc; JetonBrut = jetonBrut; Lien = lien; }
+        public InvitationPreparation(StatutInvitation statut, Guid versionId, string jetonHash, DateTime? expirationUtc, string jetonBrut, string lien,
+            MotifIgnore motif = MotifIgnore.Aucun)
+        { Statut = statut; VersionId = versionId; JetonHash = jetonHash; ExpirationUtc = expirationUtc; JetonBrut = jetonBrut; Lien = lien; Motif = motif; }
 
+        public MotifIgnore Motif { get; }
         public StatutInvitation Statut { get; }
         public Guid VersionId { get; }
         public string JetonHash { get; }
         public DateTime? ExpirationUtc { get; }
         public string JetonBrut { get; }
         public string Lien { get; }
+    }
+
+    /// <summary>Résultat d'une demande de relance. Sans envoi : aucun jeton, <see cref="NbRelances"/> inchangé.</summary>
+    public sealed class RelancePreparation
+    {
+        public RelancePreparation(bool envoyer, string jetonBrut, string jetonHash, DateTime? expirationUtc, string lien, int nbRelances)
+        { Envoyer = envoyer; JetonBrut = jetonBrut; JetonHash = jetonHash; ExpirationUtc = expirationUtc; Lien = lien; NbRelances = nbRelances; }
+
+        public bool Envoyer { get; }
+        public string JetonBrut { get; }
+        public string JetonHash { get; }
+        public DateTime? ExpirationUtc { get; }
+        public string Lien { get; }
+        public int NbRelances { get; }
     }
 
     public sealed class InvitationHandler
@@ -34,19 +53,48 @@ namespace Enquetes.Domain.Invitations
             if (!s.VersionPublieeId.HasValue) throw new InvalidOperationException("L'enquête n'est pas publiée.");
             var version = s.VersionPublieeId.Value;
 
-            // Téléphone : l'agent décide, pas de lien ni d'anti-sollicitation.
-            if (canal == Canal.Telephone) return new InvitationPreparation(StatutInvitation.Creee, version, null, null, null, null);
+            var now = _utcNow();
+            var motif = Motif(_store.LoadContact(contactId), s, now);
+
+            // Téléphone : l'agent décide ; le motif l'avertit seulement.
+            if (canal == Canal.Telephone) return new InvitationPreparation(StatutInvitation.Creee, version, null, null, null, null, motif);
 
             if (string.IsNullOrWhiteSpace(s.UrlPortail))
                 throw new InvalidOperationException("L'URL du portail n'est pas configurée (table inet_configuration).");
 
-            var now = _utcNow();
-            if (!SolicitationPolicy.PeutSolliciter(_store.LastSolicitationUtc(contactId), s.DelaiSollicitationJours, now))
-                return new InvitationPreparation(StatutInvitation.Ignoree, version, null, null, null, null);
+            if (motif != MotifIgnore.Aucun)
+                return new InvitationPreparation(StatutInvitation.Ignoree, version, null, null, null, null, motif);
 
             var jeton = TokenService.NewToken();
             return new InvitationPreparation(StatutInvitation.Envoyee, version, TokenService.Hash(jeton),
                 now.AddDays(s.ValiditeLiensJours), jeton, EmailLink.Build(s.UrlPortail, jeton));
+        }
+
+        /// <summary>Nombre maximal de relances par invitation.</summary>
+        public const int MaxRelances = 2;
+
+        /// <summary>Relance par e-mail avec un nouveau jeton (l'ancien lien cesse de fonctionner).</summary>
+        public RelancePreparation PrepareRelance(Guid enqueteId, StatutInvitation statut, int nbRelances)
+        {
+            bool relancable = (statut == StatutInvitation.Envoyee || statut == StatutInvitation.Ouverte) && nbRelances < MaxRelances;
+            if (!relancable) return new RelancePreparation(false, null, null, null, null, nbRelances);
+
+            var s = _store.LoadSettings(enqueteId);
+            if (string.IsNullOrWhiteSpace(s.UrlPortail))
+                throw new InvalidOperationException("L'URL du portail n'est pas configurée (table inet_configuration).");
+            var jeton = TokenService.NewToken();
+            return new RelancePreparation(true, jeton, TokenService.Hash(jeton), _utcNow().AddDays(s.ValiditeLiensJours),
+                EmailLink.Build(s.UrlPortail, jeton), nbRelances + 1);
+        }
+
+        /// <summary>Premier blocage dans l'ordre : désinscrit, sans consentement (si requis), sollicitation récente.</summary>
+        static MotifIgnore Motif(ContactPolicy c, EnqueteSettings s, DateTime now)
+        {
+            if (c == null) return MotifIgnore.Aucun;
+            if (c.Desinscrit) return MotifIgnore.Desinscrit;
+            if (s.ConsentementRequis && !c.Consentement) return MotifIgnore.SansConsentement;
+            if (!SolicitationPolicy.PeutSolliciter(c.DerniereSollicitationUtc, s.DelaiSollicitationJours, now)) return MotifIgnore.SollicitationRecente;
+            return MotifIgnore.Aucun;
         }
     }
 }

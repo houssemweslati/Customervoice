@@ -21,21 +21,21 @@ namespace Enquetes.Plugins.Crm
                 Enquete.ValiditeLiensJours, Enquete.DelaiSollicitationJours, Enquete.ModeleEmail));
             var version = e.GetAttributeValue<EntityReference>(Enquete.VersionPubliee);
             bool publiee = CrmMapping.Option(e, Enquete.Statut, Enquete.StatutBrouillon) == Enquete.StatutPubliee && version != null;
+            var config = LoadConfiguration();
             return new EnqueteSettings(publiee ? version.Id : (Guid?)null,
                 CrmMapping.Int(e, Enquete.ValiditeLiensJours, 30),
                 CrmMapping.Int(e, Enquete.DelaiSollicitationJours, 30),
-                UrlPortail(),
-                e.GetAttributeValue<string>(Enquete.ModeleEmail));
+                config == null ? null : config.GetAttributeValue<string>(Configuration.UrlPortail),
+                e.GetAttributeValue<string>(Enquete.ModeleEmail),
+                config != null && config.GetAttributeValue<bool>(Configuration.ConsentementRequis));
         }
 
-        public DateTime? LastSolicitationUtc(Guid contactId)
+        public ContactPolicy LoadContact(Guid contactId)
         {
-            var q = new QueryExpression(Invitation.Entity) { ColumnSet = new ColumnSet("createdon"), TopCount = 1 };
-            q.Criteria.AddCondition(Invitation.Contact, ConditionOperator.Equal, contactId);
-            q.Criteria.AddCondition(Invitation.Statut, ConditionOperator.NotEqual, (int)StatutInvitation.Ignoree);
-            q.AddOrder("createdon", OrderType.Descending);
-            var last = _service.RetrieveMultiple(q).Entities.FirstOrDefault();
-            return last == null ? (DateTime?)null : last.GetAttributeValue<DateTime?>("createdon");
+            var c = _service.Retrieve(ContactCols.Entity, contactId,
+                new ColumnSet(ContactCols.Desinscrit, ContactCols.Consentement, ContactCols.DerniereSollicitation));
+            return new ContactPolicy(c.GetAttributeValue<bool>(ContactCols.Desinscrit), c.GetAttributeValue<bool>(ContactCols.Consentement),
+                c.GetAttributeValue<DateTime?>(ContactCols.DerniereSollicitation));
         }
 
         public IReadOnlyDictionary<string, string> LoadVariables(Guid enqueteId, Guid contactId, Guid? incidentId)
@@ -64,12 +64,14 @@ namespace Enquetes.Plugins.Crm
 
         static void Put(Dictionary<string, string> v, string nom, string valeur) { if (!string.IsNullOrEmpty(valeur)) v[nom] = valeur; }
 
-        string UrlPortail()
+        Entity LoadConfiguration()
         {
-            var q = new QueryExpression(Configuration.Entity) { ColumnSet = new ColumnSet(Configuration.UrlPortail), TopCount = 1 };
+            var q = new QueryExpression(Configuration.Entity)
+            {
+                ColumnSet = new ColumnSet(Configuration.UrlPortail, Configuration.ConsentementRequis), TopCount = 1,
+            };
             q.Criteria.AddCondition("statecode", ConditionOperator.Equal, 0);
-            var c = _service.RetrieveMultiple(q).Entities.FirstOrDefault();
-            return c == null ? null : c.GetAttributeValue<string>(Configuration.UrlPortail);
+            return _service.RetrieveMultiple(q).Entities.FirstOrDefault();
         }
     }
 }
