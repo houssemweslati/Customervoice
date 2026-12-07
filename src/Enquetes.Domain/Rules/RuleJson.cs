@@ -64,12 +64,21 @@ namespace Enquetes.Domain.Rules
 
         public static string SerializeCondition(Condition c) { return c == null ? null : Write(FromCondition(c)); }
 
-        static Condition ToCondition(ConditionDto d)
+        /// <summary>Opérateur à partir de son nom JSON (<c>inferieurOuEgal</c>…) ; <see cref="FormatException"/> s'il est inconnu.</summary>
+        public static Operateur OperateurDepuisNom(string nom)
         {
             Operateur op;
-            if (d.Op == null || !Ops.TryGetValue(d.Op, out op))
-                throw new FormatException("Opérateur de règle inconnu : « " + d.Op + " ».");
-            return new Condition(d.Champ, op, d.Valeur);
+            if (nom == null || !Ops.TryGetValue(nom, out op))
+                throw new FormatException("Opérateur de règle inconnu : « " + nom + " ».");
+            return op;
+        }
+
+        /// <summary>Nom JSON d'un opérateur.</summary>
+        public static string NomOperateur(Operateur op) { return Ops.First(kv => kv.Value == op).Key; }
+
+        static Condition ToCondition(ConditionDto d)
+        {
+            return new Condition(d.Champ, OperateurDepuisNom(d.Op), d.Valeur);
         }
 
         static ConditionDto FromCondition(Condition c)

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Enquetes.Domain.Model;
+using Enquetes.Domain.Rules;
 
 namespace Enquetes.Domain.Publishing
 {
@@ -77,7 +78,56 @@ namespace Enquetes.Domain.Publishing
                         erreurs.Add(nom + "la condition d'affichage doit porter sur une question précédente.");
                 }
             }
+            ValidateLogic(draft, langues, erreurs);
             return erreurs;
+        }
+
+        static void ValidateLogic(SurveyDraft draft, List<string> langues, List<string> erreurs)
+        {
+            var pagesExistantes = new HashSet<int>(draft.Questions.Select(q => q.Page));
+            foreach (var p in draft.Logic.Pages)
+            {
+                var nom = "Page " + p.Numero + " : ";
+                if (!pagesExistantes.Contains(p.Numero)) { erreurs.Add(nom + "aucune question sur cette page."); continue; }
+                if (p.Condition != null)
+                {
+                    var cible = Cible(draft, p.Condition);
+                    if (cible == null || cible.Page >= p.Numero)
+                        erreurs.Add(nom + "la condition doit porter sur une question d'une page précédente.");
+                }
+            }
+            for (int i = 0; i < draft.Logic.Disqualifications.Count; i++)
+                ValidateMessage("Disqualification n°" + (i + 1) + " : ", draft, draft.Logic.Disqualifications[i].Condition,
+                    draft.Logic.Disqualifications[i].Message, langues, erreurs);
+            for (int i = 0; i < draft.Logic.Fins.Count; i++)
+                ValidateMessage("Fin conditionnelle n°" + (i + 1) + " : ", draft, draft.Logic.Fins[i].Condition,
+                    draft.Logic.Fins[i].Message, langues, erreurs);
+        }
+
+        static void ValidateMessage(string nom, SurveyDraft draft, Condition c, Libelle message, List<string> langues, List<string> erreurs)
+        {
+            if (c == null) erreurs.Add(nom + "condition manquante.");
+            else if (Cible(draft, c) == null)
+                erreurs.Add(nom + "question « " + Cle(c) + " » inconnue.");
+            foreach (var lang in langues)
+                if (string.IsNullOrWhiteSpace(message == null ? null : message.Get(lang)))
+                    erreurs.Add(nom + "message " + NomsLangues[lang] + " manquant.");
+        }
+
+        /// <summary>Clé de question visée (<c>q:cle</c> ou <c>q:cle.ligne</c>) ; le champ brut sinon.</summary>
+        static string Cle(Condition c)
+        {
+            if (c.Champ == null || !c.Champ.StartsWith("q:")) return c.Champ;
+            var cle = c.Champ.Substring(2);
+            var point = cle.IndexOf('.');
+            return point < 0 ? cle : cle.Substring(0, point);
+        }
+
+        static QuestionDefinition Cible(SurveyDraft draft, Condition c)
+        {
+            if (c.Champ == null || !c.Champ.StartsWith("q:")) return null;
+            var cle = Cle(c);
+            return draft.Questions.FirstOrDefault(q => q.Cle == cle);
         }
     }
 }

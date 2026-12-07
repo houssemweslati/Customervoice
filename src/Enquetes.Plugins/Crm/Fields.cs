@@ -32,6 +32,7 @@ namespace Enquetes.Plugins.Crm
 
         public const string Code = "inet_code";
         public const string DemandePublication = "inet_demandepublication";
+        public const string Logique = "inet_logique";
 
         public const int StatutBrouillon = 1, StatutPubliee = 2, StatutArchivee = 3;
     }

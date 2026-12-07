@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Enquetes.Domain.Json;
+using Enquetes.Domain.Logic;
 using Enquetes.Domain.Model;
 using Enquetes.Domain.Ports;
 using Enquetes.Domain.Publishing;
@@ -22,7 +23,7 @@ namespace Enquetes.Plugins.Crm
         public SurveyDraft LoadDraft(Guid enqueteId)
         {
             var e = _service.Retrieve(Enquete.Entity, enqueteId, new ColumnSet(Enquete.Name, Enquete.Langues,
-                Enquete.MessageFinFr, Enquete.MessageFinAr, Enquete.MessageFinEn));
+                Enquete.MessageFinFr, Enquete.MessageFinAr, Enquete.MessageFinEn, Enquete.Logique));
 
             var q = new QueryExpression(Question.Entity)
             {
@@ -56,13 +57,16 @@ namespace Enquetes.Plugins.Crm
                     LoadOptions(row.Id),
                     Lignes(row, cle, illisibles)));
             }
+            SurveyLogic logique = null;
+            try { logique = LogicJson.Parse(e.GetAttributeValue<string>(Enquete.Logique)); }
+            catch (Exception) { illisibles.Add("Logique de l'enquête illisible."); }
             if (illisibles.Count > 0) throw new PublicationException(illisibles);
 
             return new SurveyDraft(enqueteId, e.GetAttributeValue<string>(Enquete.Name),
                 CrmMapping.Langues(e.GetAttributeValue<string>(Enquete.Langues)),
                 new Libelle(e.GetAttributeValue<string>(Enquete.MessageFinFr), e.GetAttributeValue<string>(Enquete.MessageFinAr),
                     e.GetAttributeValue<string>(Enquete.MessageFinEn)),
-                questions);
+                questions, logique);
         }
 
         static IReadOnlyList<OptionDefinition> Lignes(Entity row, string cle, List<string> illisibles)

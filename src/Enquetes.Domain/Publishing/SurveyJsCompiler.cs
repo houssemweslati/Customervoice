@@ -25,11 +25,39 @@ namespace Enquetes.Domain.Publishing
             foreach (var page in draft.Questions.GroupBy(q => q.Page).OrderBy(g => g.Key))
             {
                 w.BeginObject().Name("name").Value("page" + page.Key.ToString(CultureInfo.InvariantCulture));
+                var pl = draft.Logic.Pages.FirstOrDefault(p => p.Numero == page.Key);
+                if (pl != null && pl.Titre != null) { w.Name("title"); Localized(w, pl.Titre, langues); }
+                var pageIf = pl == null ? null : SurveyJsExpression.From(pl.Condition, draft.Questions);
+                if (pageIf != null) w.Name("visibleIf").Value(pageIf);
                 w.Name("elements").BeginArray();
                 foreach (var q in page.OrderBy(x => x.Ordre)) Question(w, q, langues, draft.Questions);
                 w.EndArray().EndObject();
             }
             w.EndArray();
+
+            // Disqualifications : fin immédiate (trigger « complete ») et message ; puis fins conditionnelles.
+            var disq = draft.Logic.Disqualifications.Select(d => new { Expr = SurveyJsExpression.From(d.Condition, draft.Questions), d.Message })
+                .Where(x => x.Expr != null).ToList();
+            if (disq.Count > 0)
+            {
+                w.Name("triggers").BeginArray();
+                foreach (var d in disq) w.BeginObject().Name("type").Value("complete").Name("expression").Value(d.Expr).EndObject();
+                w.EndArray();
+            }
+            var fins = disq.Select(d => new { d.Expr, d.Message })
+                .Concat(draft.Logic.Fins.Select(f => new { Expr = SurveyJsExpression.From(f.Condition, draft.Questions), f.Message }).Where(x => x.Expr != null))
+                .ToList();
+            if (fins.Count > 0)
+            {
+                w.Name("completedHtmlOnCondition").BeginArray();
+                foreach (var f in fins)
+                {
+                    w.BeginObject().Name("expression").Value(f.Expr).Name("html");
+                    Localized(w, f.Message ?? new Libelle("", "", ""), langues);
+                    w.EndObject();
+                }
+                w.EndArray();
+            }
 
             return w.EndObject().ToString();
         }
@@ -110,31 +138,7 @@ namespace Enquetes.Domain.Publishing
         /// <summary>Expression SurveyJS, ou <c>null</c> (pas de condition, ou condition non exprimable).</summary>
         public static string VisibleIf(Condition c, IReadOnlyList<QuestionDefinition> all)
         {
-            if (c == null || c.Champ == null || !c.Champ.StartsWith("q:")) return null;
-            var cle = c.Champ.Substring(2);
-            var cible = all.FirstOrDefault(x => x.Cle == cle);
-            var gauche = "{" + cle + "}";
-
-            string valeur;
-            decimal n;
-            if (cible != null && cible.Type == QuestionType.OuiNon && (c.Valeur == "oui" || c.Valeur == "non"))
-                valeur = c.Valeur == "oui" ? "true" : "false";
-            else if (Nombres.TryParse(c.Valeur, out n))
-                valeur = n.ToString(CultureInfo.InvariantCulture);
-            else
-                valeur = "'" + (c.Valeur ?? "").Replace("\\", "\\\\").Replace("'", "\\'") + "'";
-
-            switch (c.Op)
-            {
-                case Operateur.Egal: return gauche + " = " + valeur;
-                case Operateur.Different: return gauche + " != " + valeur;
-                case Operateur.Inferieur: return gauche + " < " + valeur;
-                case Operateur.InferieurOuEgal: return gauche + " <= " + valeur;
-                case Operateur.Superieur: return gauche + " > " + valeur;
-                case Operateur.SuperieurOuEgal: return gauche + " >= " + valeur;
-                case Operateur.Contient: return gauche + " contains " + valeur;
-                default: return null;
-            }
+            return SurveyJsExpression.From(c, all);
         }
     }
 }

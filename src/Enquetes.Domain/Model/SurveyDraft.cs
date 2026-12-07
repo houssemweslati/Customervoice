@@ -1,16 +1,22 @@
 using System;
 using System.Collections.Generic;
+using Enquetes.Domain.Logic;
 
 namespace Enquetes.Domain.Model
 {
     /// <summary>Brouillon d'enquête tel qu'édité par le responsable métier.</summary>
     public sealed class SurveyDraft
     {
-        public SurveyDraft(Guid id, string nom, IReadOnlyList<string> langues, Libelle messageFin, IReadOnlyList<QuestionDefinition> questions)
+        public SurveyDraft(Guid id, string nom, IReadOnlyList<string> langues, Libelle messageFin, IReadOnlyList<QuestionDefinition> questions,
+            SurveyLogic logic = null)
         {
             Id = id; Nom = nom; Langues = langues ?? new List<string> { "fr" }; MessageFin = messageFin;
             Questions = questions ?? new List<QuestionDefinition>();
+            Logic = logic ?? SurveyLogic.Vide;
         }
+
+        /// <summary>Pages conditionnelles, disqualifications et fins conditionnelles.</summary>
+        public SurveyLogic Logic { get; }
 
         public Guid Id { get; }
         public string Nom { get; }

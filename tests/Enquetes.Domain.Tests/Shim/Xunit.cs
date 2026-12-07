@@ -27,6 +27,7 @@ namespace Xunit
         }
         public static void NotEqual<T>(T expected, T actual)
         { if (EqualityComparer<T>.Default.Equals(expected, actual)) throw Fail($"NotEqual: les deux valent <{actual}>"); }
+        public static void Same(object expected, object actual) { if (!ReferenceEquals(expected, actual)) throw Fail("Same: références différentes"); }
         public static void True(bool c) { if (!c) throw Fail("True: obtenu false"); }
         public static void False(bool c) { if (c) throw Fail("False: obtenu true"); }
         public static void Null(object o) { if (o != null) throw Fail($"Null: obtenu <{o}>"); }
