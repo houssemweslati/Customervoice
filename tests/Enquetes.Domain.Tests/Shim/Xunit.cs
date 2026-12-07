@@ -76,11 +76,17 @@ namespace Enquetes.Domain.Tests.Shim
             {
                 var name = $"{type.FullName}.{m.Name}";
                 if (filters.Length > 0 && !filters.Any(f => name.Contains(f))) continue;
-                try { m.Invoke(Activator.CreateInstance(type), null); passed++; }
-                catch (TargetInvocationException tie)
+                try
                 {
+                    var r = m.Invoke(Activator.CreateInstance(type), null);
+                    if (r is System.Threading.Tasks.Task t) t.GetAwaiter().GetResult(); // tests asynchrones
+                    passed++;
+                }
+                catch (Exception ex)
+                {
+                    var e = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
                     failed++;
-                    Console.WriteLine($"[ÉCHEC] {name}\n        {tie.InnerException?.GetType().Name}: {tie.InnerException?.Message}");
+                    Console.WriteLine($"[ÉCHEC] {name}\n        {e.GetType().Name}: {e.Message}");
                 }
             }
             Console.WriteLine($"Passed: {passed}, Failed: {failed}, Total: {passed + failed}");
