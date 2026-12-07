@@ -1,0 +1,167 @@
+# Schéma de la solution EnquetesCRM (source : docs/schema.md). Une ligne par table (@) ou colonne.
+# @table|Nom affiché|Nom pluriel|activités(0/1)|description
+# colonne|type|longueur ou cible|libellé|options (valeur:libellé,…)
+# Types : T texte, M multiligne, I entier, D décimal, B oui/non, DT date-heure, C choix, L recherche.
+@inet_configuration|Configuration des enquêtes|Configurations des enquêtes|0|Un seul enregistrement actif
+inet_urlportail|T|500|URL du portail
+inet_languepardefaut|C||Langue par défaut|1:Français,2:Arabe,3:Anglais
+inet_fileexpeditrice|L|queue|File expéditrice
+inet_consentementrequis|B||Consentement requis
+inet_conservationmois|I||Conservation (mois)
+inet_anonymisationauto|B||Anonymisation automatique
+inet_heuredebut|I||Heure de début d'envoi
+inet_heurefin|I||Heure de fin d'envoi
+inet_servicevu|DT||Service vu le
+inet_serviceversion|T|50|Version du service
+inet_fileattente|I||File d'attente du service
+inet_derniereerreur|M|4000|Dernière erreur du service
+@inet_enquete|Enquête|Enquêtes|0|Enquête de satisfaction
+inet_description|M|2000|Description
+inet_langues|T|20|Langues
+inet_statut|C||Statut|1:Brouillon,2:Publiée,3:Archivée
+inet_versionpubliee|L|inet_enqueteversion|Version publiée
+inet_logo|T|500|Logo
+inet_couleur|T|7|Couleur
+inet_messagefin_fr|M|4000|Message de fin (fr)
+inet_messagefin_ar|M|4000|Message de fin (ar)
+inet_messagefin_en|M|4000|Message de fin (en)
+inet_code|T|20|Code
+inet_demandepublication|B||Demande de publication
+inet_validiteliensjours|I||Validité des liens (jours)
+inet_delaisollicitationjours|I||Délai entre deux sollicitations (jours)
+inet_modeleemail|T|100|Modèle d'e-mail
+inet_logique|M|100000|Logique
+inet_estmodele|B||Modèle
+inet_categorie|T|100|Catégorie
+inet_enquetesuivi|L|inet_enquete|Enquête de suivi
+@inet_enqueteversion|Version d'enquête|Versions d'enquête|0|Version publiée et figée
+inet_enquete|L|inet_enquete|Enquête
+inet_numero|I||Numéro
+inet_definition|M|1048576|Définition
+inet_instantane|M|1048576|Instantané
+inet_publieele|DT||Publiée le
+@inet_question|Question|Questions|0|Question d'une enquête
+inet_enquete|L|inet_enquete|Enquête
+inet_cle|T|50|Clé
+inet_page|I||Page
+inet_ordre|I||Ordre
+inet_libelle_fr|T|1000|Libellé (fr)
+inet_libelle_ar|T|1000|Libellé (ar)
+inet_libelle_en|T|1000|Libellé (en)
+inet_type|C||Type|1:Choix unique,2:Choix multiple,3:Étoiles,4:NPS,5:Oui/Non,6:Texte court,7:Texte long,8:Date,9:Matrice,10:Classement,11:Émoticônes,12:Liste,13:Fichier
+inet_obligatoire|B||Obligatoire
+inet_conditionaffichage|M|2000|Condition d'affichage
+inet_indicateur|C||Indicateur|1:Aucun,2:NPS,3:CSAT,4:CES
+inet_lignes|M|100000|Lignes
+inet_bibliotheque|B||Bibliothèque
+@inet_optionreponse|Option de réponse|Options de réponse|0|Option d'une question
+inet_question|L|inet_question|Question
+inet_valeur|T|100|Valeur
+inet_libelle_fr|T|500|Libellé (fr)
+inet_libelle_ar|T|500|Libellé (ar)
+inet_libelle_en|T|500|Libellé (en)
+inet_ordre|I||Ordre
+@inet_campagne|Campagne d'enquête|Campagnes d'enquête|0|Envoi planifié à une vue de contacts
+inet_enquete|L|inet_enquete|Enquête
+inet_vue|T|100|Vue
+inet_fetchxml|M|100000|Requête figée
+inet_canaux|T|50|Canaux
+inet_envoile|DT||Envoi le
+inet_heuredebut|I||Heure de début
+inet_heurefin|I||Heure de fin
+inet_relance1jours|I||1re relance (jours)
+inet_relance2jours|I||2e relance (jours)
+inet_statut|C||Statut|1:Brouillon,2:Planifiée,3:En cours,4:Terminée,5:Annulée
+inet_nbcibles|I||Ciblés
+inet_nbexclus|I||Exclus
+inet_nbenvoyes|I||Envoyés
+inet_nbouverts|I||Ouverts
+inet_nbcommences|I||Commencés
+inet_nbtermines|I||Terminés
+inet_nbrebonds|I||Rebonds
+inet_nbdesinscrits|I||Désinscrits
+@inet_invitation|Invitation d'enquête|Invitations d'enquête|1|Envoi d'une enquête à un contact
+inet_enquete|L|inet_enquete|Enquête
+inet_version|L|inet_enqueteversion|Version
+inet_contact|L|contact|Contact
+inet_objetlie|L|incident|Incident lié
+inet_canal|C||Canal|1:E-mail,2:Téléphone
+inet_jetonhash|T|64|Empreinte du jeton
+inet_expiration|DT||Expiration
+inet_statut|C||Statut|1:Créée,2:Envoyée,3:Ouverte,4:Répondue,5:Expirée,6:Ignorée,7:Injoignable,8:Refus,9:Rebond
+inet_motifignore|C||Motif d'exclusion|1:Désinscrit,2:Sans consentement,3:Sollicitation récente
+inet_campagne|L|inet_campagne|Campagne
+inet_variables|M|10000|Variables
+inet_ouvertle|DT||Ouverte le
+inet_cliquele|DT||Cliquée le
+inet_nbrelances|I||Relances
+inet_derniererelance|DT||Dernière relance
+inet_demanderelance|B||Demande de relance
+inet_retour|L|inet_retour|Retour suivi
+@inet_reponse|Réponse d'enquête|Réponses d'enquête|0|Réponse d'un contact
+inet_invitation|L|inet_invitation|Invitation
+inet_version|L|inet_enqueteversion|Version
+inet_contact|L|contact|Contact
+inet_canal|C||Canal|1:E-mail,2:Téléphone
+inet_agent|L|systemuser|Agent
+inet_donnees|M|1048576|Données
+inet_statut|C||Statut|1:Partielle,2:Terminée
+inet_ignorerregles|B||Ignorer les règles
+inet_npsbrut|I||NPS (note)
+inet_npscontribution|I||NPS (contribution)
+inet_csatnote|D||CSAT (note)
+inet_csatcontribution|I||CSAT (contribution)
+inet_ces|D||CES
+@inet_reponsequestion|Réponse à une question|Réponses aux questions|0|Une ligne par question répondue
+inet_reponse|L|inet_reponse|Réponse
+inet_cle|T|50|Clé
+inet_valeurtexte|M|10000|Valeur (texte)
+inet_valeurnombre|D||Valeur (nombre)
+@inet_regle|Règle d'enquête|Règles d'enquête|0|Action déclenchée par les réponses
+inet_enquete|L|inet_enquete|Enquête
+inet_conditions|M|10000|Conditions
+inet_typeaction|C||Action|1:Incident,2:Tâche,3:Notification,4:Retour à traiter
+inet_titremodele|T|300|Modèle de titre
+inet_file|L|queue|File d'attente
+inet_priorite|I||Priorité
+inet_destinataire|L|systemuser|Destinataire
+inet_active|B||Active
+inet_delaiheures|I||Délai de traitement (heures)
+inet_attribution|C||Attribution|1:Propriétaire du contact,2:Utilisateur,3:Équipe
+inet_attribueutilisateur|L|systemuser|Utilisateur attribué
+inet_attribueequipe|L|team|Équipe attribuée
+inet_escaladeheures|I||Escalade (heures)
+inet_escaladeutilisateur|L|systemuser|Utilisateur d'escalade
+@inet_regleexecution|Exécution de règle|Exécutions de règle|0|Journal : une exécution par règle et par réponse
+inet_regle|L|inet_regle|Règle
+inet_reponse|L|inet_reponse|Réponse
+inet_resultat|C||Résultat|1:Succès,2:Erreur,3:En cours
+inet_enregistrementcree|T|100|Enregistrement créé
+inet_erreur|M|4000|Erreur
+@inet_causeracine|Cause racine|Causes racines|0|Référentiel des causes racines
+inet_active|B||Active
+@inet_retour|Retour à traiter|Retours à traiter|1|Boucle fermée : retour client à traiter
+inet_reponse|L|inet_reponse|Réponse
+inet_contact|L|contact|Contact
+inet_enquete|L|inet_enquete|Enquête
+inet_statut|C||Statut|1:Nouveau,2:En cours,3:Client rappelé,4:Clôturé
+inet_echeance|DT||Échéance
+inet_escalade|B||Escaladé
+inet_causeracine|L|inet_causeracine|Cause racine
+inet_compterendu|M|4000|Compte rendu
+inet_rappelele|DT||Client rappelé le
+inet_cloturele|DT||Clôturé le
+inet_envoyersuivi|B||Envoyer l'enquête de suivi
+inet_suivienvoye|B||Suivi envoyé
+inet_notesuivi|I||Note de suivi
+@inet_demandergpd|Demande RGPD|Demandes RGPD|0|Accès ou effacement des données d'un contact
+inet_contact|L|contact|Contact
+inet_type|C||Type|1:Accès,2:Effacement
+inet_statut|C||Statut|1:Ouverte,2:Traitée
+inet_traiteele|DT||Traitée le
+@contact|||-|Table standard : colonnes ajoutées
+inet_consentementenquete|B||Consentement aux enquêtes
+inet_desinscrit|B||Désinscrit des enquêtes
+inet_desinscritle|DT||Désinscrit le
+inet_langue|C||Langue des enquêtes|1:Français,2:Arabe,3:Anglais
+inet_dernieresollicitation|DT||Dernière sollicitation

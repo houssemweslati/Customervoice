@@ -1,0 +1,292 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text.RegularExpressions;
+using Enquetes.Installateur.Core;
+using Xunit;
+
+namespace Enquetes.Installateur.Tests
+{
+    public class SchemaTests
+    {
+        static string Racine()
+        {
+            var d = new DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !File.Exists(Path.Combine(d.FullName, "Enquetes.sln"))) d = d.Parent;
+            return d.FullName;
+        }
+
+        [Fact] public void Schema_charge_14_tables_et_contact()
+        {
+            var s = Schema.Charger();
+            Assert.Equal(15, s.Tables.Count);
+            Assert.True(s.Table("contact").Standard);
+            Assert.Equal("inet_name", s.Table("inet_enquete").Colonnes[0].Nom);
+            Assert.Equal(13, s.Table("inet_question").Colonnes.First(c => c.Nom == "inet_type").Options.Count);
+            Assert.True(s.Table("inet_invitation").Activites);
+            Assert.Equal("inet_Enquete", Schema.NomSchema("inet_enquete"));
+        }
+
+        [Fact] public void Chaque_nom_utilise_par_le_code_est_dans_le_schema()
+        {
+            var s = Schema.Charger();
+            var connus = new HashSet<string>(s.Tables.Select(t => t.Nom).Concat(s.Tables.SelectMany(t => t.Colonnes.Select(c => c.Nom))).Concat(s.Tables.SelectMany(t => t.Cles.Select(k => k.Nom))));
+            var r = Racine();
+            var sources = new[] { "src/Enquetes.Plugins/Crm/Fields.cs" }
+                .Concat(Directory.GetFiles(Path.Combine(r, "src/Enquetes.Service"), "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("/obj/") && !f.Contains("/bin/")))
+                .Concat(Directory.GetFiles(Path.Combine(r, "webresources/src"), "*.js", SearchOption.AllDirectories));
+            var manquants = new SortedSet<string>();
+            foreach (var f in sources)
+                foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(r, f)), "inet_[a-z0-9_]+"))
+                {
+                    var n = m.Value.TrimEnd('_'); if (n.EndsWith("_value")) n = n.Substring(0, n.Length - 6);
+                    if (n.EndsWith("id") && connus.Contains(n.Substring(0, n.Length - 2))) continue; // clé primaire
+                    if (n.EndsWith("s") && connus.Contains(n.Substring(0, n.Length - 1))) continue; // ensemble d'entités
+                    if (n.StartsWith("inet_sa_") || n.StartsWith("inet_cle_") || n == "inet_name" || n == "inet_" || n == "inet_libelle" || n == "inet_messagefin" || n == "inet_nb") continue;
+                    if (!connus.Contains(n)) manquants.Add(n + " (" + Path.GetFileName(f) + ")");
+                }
+            Assert.Equal("", string.Join(", ", manquants));
+        }
+
+        static EtatSchema ToutInstalle(Schema s) => new EtatSchema(s.Tables.ToDictionary(t => t.Nom, t => new TableExistante(t.Activites,
+            t.Colonnes.ToDictionary(c => c.Nom, c => new ColonneExistante(c.Type, c.Longueur, c.Libelle, c.Options.Select(o => o.Valeur).ToList())), t.Cles.Select(k => k.Nom).ToList(), true)));
+
+        [Fact] public void Crm_vide_tout_est_a_creer_dans_l_ordre()
+        {
+            var p = ComparaisonSchema.Calculer(Schema.Charger(), new EtatSchema(new Dictionary<string, TableExistante>()));
+            Assert.True(p.All(x => x.Action == ActionPlan.Creer));
+            var cats = p.Select(x => x.Categorie == Categorie.Colonne && ((ColonneDef)x.Definition).Type == TypeColonne.Recherche ? "R" : x.Categorie.ToString()).ToList();
+            Assert.True(cats.LastIndexOf("Table") < cats.IndexOf("Colonne"));
+            Assert.True(cats.LastIndexOf("Colonne") < cats.IndexOf("R"));
+            Assert.True(cats.LastIndexOf("R") < cats.IndexOf("Cle"));
+            Assert.DoesNotContain("inet_enquete.inet_name", string.Join(",", p.Select(x => x.Cible)));
+        }
+
+        [Fact] public void Crm_a_jour_zero_ecriture_de_schema()   // Review Focus 3
+        {
+            var s = Schema.Charger();
+            Assert.True(ComparaisonSchema.Calculer(s, ToutInstalle(s)).All(x => x.Action == ActionPlan.AJour));
+        }
+
+        [Fact] public void Existant_partiel_mise_a_jour_ou_conflit_jamais_de_retrecissement()   // Review Focus 2
+        {
+            var s = Schema.Charger();
+            var e = ToutInstalle(s);
+            var cols = e.Tables["inet_enquete"].Colonnes;
+            cols["inet_langues"] = new ColonneExistante(TypeColonne.Texte, 10, "Langues", null);
+            cols["inet_logo"] = new ColonneExistante(TypeColonne.Texte, 4000, "Logo", null);
+            cols["inet_code"] = new ColonneExistante(TypeColonne.Entier, null, "Code", null);
+            cols["inet_statut"] = new ColonneExistante(TypeColonne.Choix, null, "Statut", new[] { 1, 2, 99 });
+            cols.Remove("inet_categorie");
+            var p = ComparaisonSchema.Calculer(s, e).ToDictionary(x => x.Cible);
+            Assert.Equal(ActionPlan.MettreAJour, p["inet_enquete.inet_langues"].Action);
+            Assert.Equal(ActionPlan.AJour, p["inet_enquete.inet_logo"].Action);
+            Assert.Equal(ActionPlan.Conflit, p["inet_enquete.inet_code"].Action);
+            Assert.Equal("options 3", p["inet_enquete.inet_statut"].Detail);
+            Assert.Equal(ActionPlan.Creer, p["inet_enquete.inet_categorie"].Action);
+        }
+    }
+
+    public class ConnexionTests
+    {
+        [Fact] public void Secret_avec_caracteres_speciaux_jamais_affiche()   // Review Focus 1
+        {
+            var p = new ProfilConnexion { Mode = ModeConnexion.SecretClient, Url = "https://org.crm4.dynamics.com", ClientId = "c", Autorite = "t", SecretClient = "a;b=c'd e\"f", MotDePasse = "p;w=d" };
+            var m = p.Masque();
+            Assert.DoesNotContain("a;b=c", m);
+            Assert.DoesNotContain("p;w=d", m);
+            Assert.Contains("SecretClient=****", m);
+        }
+
+        [Fact] public void Profil_enregistre_secret_protege_et_restitue_exactement()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "profils-" + Guid.NewGuid().ToString("N"));
+            var m = new MagasinProfils(dir, new ProtecteurTest());
+            m.Enregistrer(new ProfilConnexion { Nom = "Recette", Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Utilisateur = "DOM\\x", MotDePasse = "a;b=c'd \"e\\" });
+            Assert.DoesNotContain("a;b=c'd", File.ReadAllText(Directory.GetFiles(dir).Single()));
+            Assert.Equal("a;b=c'd \"e\\", m.Tous().Single().MotDePasse);
+        }
+
+        sealed class ProtecteurTest : IProtecteur
+        {
+            public string Proteger(string c) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(c).Reverse().ToArray());
+            public string Deproteger(string p) => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p).Reverse().ToArray());
+        }
+
+        [Fact] public void Garde_fou_production()   // Review Focus 4
+        {
+            Assert.True(GardeFouProduction.ConfirmationRequise("ContosoPROD", "https://crm", false));
+            Assert.True(GardeFouProduction.ConfirmationRequise("Contoso", "https://crm.exemple.tn/Prod", false));
+            Assert.True(GardeFouProduction.ConfirmationRequise("Contoso", "https://crm", true));
+            Assert.False(GardeFouProduction.ConfirmationRequise("Recette", "https://crm-rec", false));
+            Assert.True(GardeFouProduction.Confirme("  ContosoPROD ", "ContosoPROD"));
+            Assert.False(GardeFouProduction.Confirme("contosoprod", "ContosoPROD"));
+            Assert.False(GardeFouProduction.Confirme("", "ContosoPROD"));
+        }
+
+        [Fact] public void Profil_incomplet_signale()
+        {
+            Assert.Equal(3, new ProfilConnexion { Mode = ModeConnexion.SecretClient, Url = "https://org.crm4.dynamics.com" }.Erreurs().Count);
+            Assert.Empty(new ProfilConnexion { Mode = ModeConnexion.AdUtilisateurCourant, Url = "https://crm.exemple.tn/Org" }.Erreurs());
+            Assert.NotEmpty(new ProfilConnexion { Mode = ModeConnexion.OAuth, Url = "pas une url" }.Erreurs());
+        }
+
+        [Fact] public void Assertion_certificat_jwt_signee()
+        {
+            using var rsa = RSA.Create(2048);
+            var cert = new CertificateRequest("CN=test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1).CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(1));
+            var jwt = Authentification.Assertion("client", "https://login/aud", cert);
+            var p = jwt.Split('.');
+            Assert.Equal(3, p.Length);
+            Func<string, byte[]> d = s => Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/') + new string('=', (4 - s.Length % 4) % 4));
+            Assert.Contains("\"alg\":\"RS256\"", System.Text.Encoding.UTF8.GetString(d(p[0])));
+            Assert.True(rsa.VerifyData(System.Text.Encoding.UTF8.GetBytes(p[0] + "." + p[1]), d(p[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+        }
+
+        [Fact] public void Json_aller_retour()
+        {
+            var o = Json.Objet("{\"a\":\"x\\u00e9\\n\\\"\",\"b\":[1,2.5,true,null],\"c\":{\"d\":\"سلام\"}}");
+            Assert.Equal("xé\n\"", o.S("a"));
+            Assert.Equal(4, o.A("b").Count);
+            Assert.Equal("سلام", o.O("c").S("d"));
+            Assert.Equal(o.S("a"), Json.Objet(Json.Ecrire(o)).S("a"));
+        }
+    }
+
+    public class DemoEtPlanTests
+    {
+        static readonly DateTime T0 = new(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc);
+
+        [Fact] public void Jeu_de_demo_conforme()
+        {
+            var j = Demo.Generer(T0);
+            Assert.Equal(40, j.Contacts.Count);
+            Assert.Equal(40, j.Contacts.Select(c => c.Email).Distinct().Count());
+            Assert.True(j.Contacts.All(c => Regex.IsMatch(c.Email, "^[a-z]+\\.[a-z]+@exemple\\.invalid$")));
+            Assert.Equal(300, j.Reponses.Count);
+            Assert.True(j.Reponses.All(r => r.Le <= T0 && r.Le > T0.AddMonths(-12).AddDays(-31)));
+            Assert.Equal(30, j.Reponses.Count(r => !r.IgnorerRegles));
+            Assert.True(j.Reponses.Where(r => !r.IgnorerRegles).Min(r => r.Le) >= j.Reponses.Where(r => r.IgnorerRegles).Max(r => r.Le));
+            Assert.True(j.Reponses.Where(r => r.Note <= 2).All(r => r.Motifs.Count > 0));
+            Assert.True(j.Reponses.Count(r => r.Commentaire != null && Regex.IsMatch(r.Commentaire, "\\p{IsArabic}")) > 20);
+            Func<IEnumerable<ReponseDemo>, double> nps = rs => 100.0 * (rs.Count(r => r.Nps >= 9) - rs.Count(r => r.Nps <= 6)) / rs.Count();
+            Assert.True(nps(j.Reponses.Take(75)) < nps(j.Reponses.Skip(225)));
+            Assert.Contains("\"motifs\":[", j.Reponses.First(r => r.Motifs.Count > 0).Donnees());
+        }
+
+        [Fact] public void Seul_le_marqueur_exact_designe_un_contact_de_demo()   // Review Focus 5
+        {
+            Assert.True(Demo.EstContactDemo("[ENQUETES-DEMO] Contact de démonstration"));
+            Assert.False(Demo.EstContactDemo("Client réel vu à la démo du salon"));
+            Assert.False(Demo.EstContactDemo("voir [ENQUETES-DEMO]"));
+            Assert.False(Demo.EstContactDemo("[enquetes-demo] x"));
+            Assert.False(Demo.EstContactDemo(null));
+        }
+
+        [Fact] public void Onglet_ajoute_une_seule_fois()
+        {
+            const string f = "<form><tabs><tab name=\"general\"><columns/></tab></tabs></form>";
+            var x = Backend.AjouterOnglet(f, 1036);
+            Assert.Contains("inet_onglet_enquetes", x);
+            Assert.Contains("inet_/enquetes/questionnaire.html", x);
+            Assert.Contains("{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}", x);
+            Assert.Contains("name=\"general\"", x);
+        }
+
+        sealed class FauxBackend : IBackend
+        {
+            public bool Installe; public bool AvecAssembly = true; public string Echec;
+            public List<string> Executes = new();
+            readonly Schema _s = Schema.Charger();
+            public Task<InfosConnexion> Connecter(CancellationToken ct) => Task.FromResult(new InfosConnexion { Organisation = "Org", Version = "9.0.2.3034" });
+            public Task<bool> SolutionExiste(CancellationToken ct) => Task.FromResult(Installe);
+            public Task<EtatSchema> LireSchema(Schema s, CancellationToken ct) => Task.FromResult(Installe
+                ? new EtatSchema(s.Tables.ToDictionary(t => t.Nom, t => new TableExistante(t.Activites, t.Colonnes.ToDictionary(c => c.Nom, c => new ColonneExistante(c.Type, c.Longueur, c.Libelle, c.Options.Select(o => o.Valeur).ToList())), t.Cles.Select(k => k.Nom).ToList(), true)))
+                : new EtatSchema(new Dictionary<string, TableExistante>()));
+            public Task<bool> AuditOrganisation(CancellationToken ct) => Task.FromResult(Installe);
+            public Task<AssemblyExistante> LireAssembly(CancellationToken ct) => Task.FromResult(new AssemblyExistante(Installe, "2.0.0.0", Installe ? Empreinte.Sha256(new byte[] { 1 }) : null));
+            public Task<IReadOnlyList<EtapeDef>> LireEtapes(CancellationToken ct) => Task.FromResult<IReadOnlyList<EtapeDef>>(Installe ? Plugins.Etapes : new EtapeDef[0]);
+            public Task<IReadOnlyList<string>> LireRoles(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Installe ? Roles.Construire(_s).Select(r => r.Nom).ToList() : new List<string>());
+            public Task<IDictionary<string, string>> LireWebResources(IEnumerable<string> n, CancellationToken ct) => Task.FromResult<IDictionary<string, string>>(Installe ? new Dictionary<string, string> { ["inet_/enquetes/accueil.html"] = Convert.ToBase64String(new byte[] { 2 }) } : new Dictionary<string, string>());
+            public Task<bool> ApplicationExiste(CancellationToken ct) => Task.FromResult(Installe);
+            public Task<IReadOnlyList<string>> FormulairesSansOnglet(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Installe ? new string[0] : new[] { "contact « Contact »" });
+            public Task<int> NombreCausesRacines(CancellationToken ct) => Task.FromResult(Installe ? 5 : 0);
+            public Task Executer(ElementPlan e, OptionsInstallation o, IProgress<LigneJournal> j, CancellationToken ct)
+            {
+                if (e.Cible == Echec) throw new InvalidOperationException("refus simulé");
+                Executes.Add(e.Categorie + ":" + e.Cible); return Task.CompletedTask;
+            }
+            public Task<bool> DemoPresente(CancellationToken ct) => Task.FromResult(false);
+            public Task<int> SupprimerDemo(IProgress<LigneJournal> j, CancellationToken ct) => Task.FromResult(0);
+        }
+
+        static OptionsInstallation Options(bool assembly = true) => new OptionsInstallation
+        {
+            AssemblyPlugins = assembly ? new byte[] { 1 } : null, VersionPlugins = "2.0.0.0", UrlPortail = "https://enq.exemple.tn",
+            WebResources = new[] { new WebResourceDef("inet_/enquetes/accueil.html", 1, new byte[] { 2 }) },
+        };
+
+        sealed class Journal : IProgress<LigneJournal> { public List<LigneJournal> L = new(); public void Report(LigneJournal v) => L.Add(v); }
+
+        [Fact] public async Task Installation_complete_dans_l_ordre()
+        {
+            var b = new FauxBackend();
+            var plan = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
+            var r = await Executeur.Executer(plan, b, Options(), new Journal(), default);
+            Assert.True(r.Reussi);
+            var ordre = b.Executes.Select(x => x.Split(':')[0]).Distinct().ToList();
+            Assert.Equal(new[] { "Solution", "Table", "Colonne", "Cle", "Publication", "Assembly", "Etape", "Role", "WebResource", "Formulaire", "Application", "Audit", "Reference", "Configuration", "Verification" }, ordre.ToArray());
+            Assert.Equal("Publication:finale", b.Executes[b.Executes.Count - 2]);
+        }
+
+        [Fact] public async Task Relance_sur_crm_a_jour_ne_reecrit_que_le_necessaire()   // Review Focus 3
+        {
+            var b = new FauxBackend { Installe = true };
+            var plan = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
+            await Executeur.Executer(plan, b, Options(), new Journal(), default);
+            // Rôles (privilèges réappliqués, idempotent), application (plan de site), configuration, publication finale et contrôle.
+            Assert.False(b.Executes.Any(x => x.StartsWith("Table") || x.StartsWith("Colonne") || x.StartsWith("Etape") || x.StartsWith("Assembly") || x.StartsWith("WebResource") || x.StartsWith("Publication:schéma")));
+        }
+
+        [Fact] public async Task Sans_assembly_les_etapes_sont_en_conflit_et_l_installation_continue()
+        {
+            var b = new FauxBackend();
+            var plan = await Planificateur.Construire(b, Schema.Charger(), Options(assembly: false), default);
+            Assert.Equal(ActionPlan.Conflit, plan.Single(x => x.Categorie == Categorie.Assembly).Action);
+            Assert.True(plan.Where(x => x.Categorie == Categorie.Etape).All(x => x.Action == ActionPlan.Conflit));
+            var j = new Journal();
+            Assert.True((await Executeur.Executer(plan, b, Options(assembly: false), j, default)).Reussi);
+            Assert.Contains(j.L, l => l.Niveau == "attention" && l.Texte.Contains("Enquetes.Plugins.dll"));
+        }
+
+        [Fact] public async Task Arret_a_la_premiere_erreur()
+        {
+            var b = new FauxBackend { Echec = "inet_retour" };
+            var plan = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
+            var r = await Executeur.Executer(plan, b, Options(), new Journal(), default);
+            Assert.False(r.Reussi);
+            Assert.Equal("inet_retour", r.EnEchec.Cible);
+            Assert.False(b.Executes.Any(x => x.StartsWith("Colonne")));
+        }
+
+        [Fact] public void Appsettings_sans_secret()
+        {
+            var p = new ProfilConnexion { Mode = ModeConnexion.SecretClient, Url = "https://org.crm4.dynamics.com", ClientId = "x", SecretClient = "S3cr3t;=", Autorite = "contoso.onmicrosoft.com" };
+            var a = ConfigurationService.AppSettings(p, "11111111-1111-1111-1111-111111111111", "W. Central Africa Standard Time");
+            Assert.DoesNotContain("S3cr3t", a);
+            Assert.Contains("\"Authentification\":\"ClientSecret\"", a);
+            Assert.Contains("\"ClientId\":\"11111111-1111-1111-1111-111111111111\"", a);
+        }
+
+        [Fact] public void Roles_et_etapes()
+        {
+            var r = Roles.Construire(Schema.Charger());
+            Assert.Equal(4, r.Count);
+            var portail = r.Single(x => x.Nom == Roles.Portail);
+            Assert.Contains(portail.Privileges, p => p.NomStandard == "prvCreateNote");
+            Assert.Contains(portail.Privileges, p => p.Table == "inet_retour" && p.Type == TypePrivilege.Assign);
+            Assert.Equal(9, Plugins.Etapes.Count);
+            Assert.True(Plugins.Etapes.Single(e => e.Nom == "Enquêtes · relance (pré)").Equivalent(new EtapeDef("x", "Enquetes.Plugins.InvitationPlugin", "Update", "inet_invitation", 20, 0, "inet_demanderelance", "inet_expiration, inet_contact,inet_enquete,inet_nbrelances,inet_statut")));
+            Assert.Contains("$webresource:inet_/enquetes/tableau.html", Application.PlanDeSite());
+        }
+    }
+}

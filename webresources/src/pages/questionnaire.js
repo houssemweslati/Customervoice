@@ -92,7 +92,9 @@ async function demarrer(e) {
     const version = await definitionPubliee(api(), e);
     if (!version) throw new Error(L('Cette enquête n\'a pas de version publiée.', 'لا توجد نسخة منشورة.', 'This survey has no published version.'));
     const langues = parseLangues(e.inet_langues);
-    const lgClient = contact.inet_langue && langues.includes(contact.inet_langue) ? contact.inet_langue : (langues.includes(getLangue()) ? getLangue() : 'fr');
+    // inet_langue est un choix : 1 Français, 2 Arabe, 3 Anglais.
+    const lgContact = { 1: 'fr', 2: 'ar', 3: 'en' }[contact.inet_langue];
+    const lgClient = lgContact && langues.includes(lgContact) ? lgContact : (langues.includes(getLangue()) ? getLangue() : 'fr');
     const langue = liste(langues.map(l => ({ value: l, label: { fr: 'Français', ar: 'العربية', en: 'English' }[l] })), lgClient, { style: { width: 'auto' } });
     let agence = null;
     const bu = lookupId(contact, 'owningbusinessunit');

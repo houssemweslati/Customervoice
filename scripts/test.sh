@@ -9,3 +9,6 @@ dotnet tests/Enquetes.Domain.Tests/bin/Debug/net8.0/Enquetes.Domain.Tests.dll "$
 # Service Enquêtes
 dotnet build tests/Enquetes.Service.Tests -p:UseXunitShim=true -p:DomainTfm=net8.0 -p:RestoreConfigFile=$PWD/scripts/nuget.offline.config -v q -nologo -clp:ErrorsOnly
 dotnet tests/Enquetes.Service.Tests/bin/Debug/net8.0/Enquetes.Service.Tests.dll "$@"
+# Installateur
+dotnet build tests/Enquetes.Installateur.Tests -p:UseXunitShim=true -p:DomainTfm=net8.0 -p:RestoreConfigFile=$PWD/scripts/nuget.offline.config -v q -nologo -clp:ErrorsOnly
+dotnet tests/Enquetes.Installateur.Tests/bin/Debug/net8.0/Enquetes.Installateur.Tests.dll "$@"

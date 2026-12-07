@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Logique de l'installateur : netstandard2.0, utilisée par l'application WPF .NET Framework 4.7.1.
+       Hors ligne (sans NuGet) : -p:DomainTfm=net8.0 pour compiler et tester. C# 7.3 : compatible avec les outils du poste Windows. -->
+  <PropertyGroup>
+    <DomainTfm Condition="'$(DomainTfm)' == ''">netstandard2.0</DomainTfm>
+    <TargetFramework>$(DomainTfm)</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Enquetes.Installateur.Core</RootNamespace>
+    <Version>2.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="schema.txt" LogicalName="Enquetes.Installateur.Core.schema.txt" />
+  </ItemGroup>
+</Project>
