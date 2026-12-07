@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Enquetes.Domain.Invitations;
 using Enquetes.Domain.Ports;
@@ -35,6 +37,32 @@ namespace Enquetes.Plugins.Crm
             var last = _service.RetrieveMultiple(q).Entities.FirstOrDefault();
             return last == null ? (DateTime?)null : last.GetAttributeValue<DateTime?>("createdon");
         }
+
+        public IReadOnlyDictionary<string, string> LoadVariables(Guid enqueteId, Guid contactId, Guid? incidentId)
+        {
+            var v = new Dictionary<string, string>();
+            var enquete = _service.Retrieve(Enquete.Entity, enqueteId, new ColumnSet(Enquete.Name));
+            Put(v, "enquete.nom", enquete.GetAttributeValue<string>(Enquete.Name));
+
+            var contact = _service.Retrieve("contact", contactId, new ColumnSet("firstname", "lastname", "owningbusinessunit"));
+            Put(v, "contact.prenom", contact.GetAttributeValue<string>("firstname"));
+            Put(v, "contact.nom", contact.GetAttributeValue<string>("lastname"));
+            var bu = contact.GetAttributeValue<EntityReference>("owningbusinessunit");
+            if (bu != null)
+                Put(v, "agence", _service.Retrieve("businessunit", bu.Id, new ColumnSet("name")).GetAttributeValue<string>("name"));
+
+            if (incidentId.HasValue)
+            {
+                var incident = _service.Retrieve("incident", incidentId.Value, new ColumnSet("ticketnumber", "title", "modifiedon"));
+                Put(v, "incident.numero", incident.GetAttributeValue<string>("ticketnumber"));
+                Put(v, "incident.titre", incident.GetAttributeValue<string>("title"));
+                var modifie = incident.GetAttributeValue<DateTime?>("modifiedon");
+                if (modifie.HasValue) Put(v, "date.intervention", modifie.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+            }
+            return v;
+        }
+
+        static void Put(Dictionary<string, string> v, string nom, string valeur) { if (!string.IsNullOrEmpty(valeur)) v[nom] = valeur; }
 
         string UrlPortail()
         {

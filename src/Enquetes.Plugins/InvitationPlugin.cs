@@ -1,5 +1,6 @@
 using System;
 using Enquetes.Domain.Invitations;
+using Enquetes.Domain.Variables;
 using Enquetes.Plugins.Crm;
 using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
@@ -35,9 +36,15 @@ namespace Enquetes.Plugins
             if (contact == null) throw new InvalidPluginExecutionException("L'invitation doit indiquer un contact.");
 
             var canal = CrmMapping.Canal(CrmMapping.Option(target, Invitation.Canal, Invitation.CanalEmail));
+            var store = new CrmInvitationStore(system);
             InvitationPreparation p;
-            try { p = new InvitationHandler(new CrmInvitationStore(system), () => DateTime.UtcNow).Prepare(enquete.Id, contact.Id, canal); }
+            try { p = new InvitationHandler(store, () => DateTime.UtcNow).Prepare(enquete.Id, contact.Id, canal); }
             catch (InvalidOperationException ex) { throw new InvalidPluginExecutionException(ex.Message); }
+
+            // Variables figées à la création : le portail et le questionnaire agent les reprennent telles quelles.
+            var objetLie = target.GetAttributeValue<EntityReference>(Invitation.ObjetLie);
+            var incidentId = objetLie != null && objetLie.LogicalName == "incident" ? objetLie.Id : (Guid?)null;
+            target[Invitation.Variables] = InvitationVariables.ToJson(store.LoadVariables(enquete.Id, contact.Id, incidentId));
 
             target[Invitation.Canal] = new OptionSetValue(CrmMapping.Canal(canal));
             target[Invitation.Statut] = new OptionSetValue((int)p.Statut);
@@ -74,7 +81,9 @@ namespace Enquetes.Plugins
                 email["description"] = "<p>Bonjour,</p><p>Merci de prendre deux minutes pour répondre à notre enquête :</p>" + EmailLink.Marqueur;
             }
 
-            email["description"] = EmailLink.Insert(email.GetAttributeValue<string>("description"), lien);
+            var variables = InvitationVariables.FromJson(target.GetAttributeValue<string>(Invitation.Variables));
+            email["subject"] = VariableTemplate.ApplyToText(email.GetAttributeValue<string>("subject"), variables);
+            email["description"] = EmailLink.Insert(VariableTemplate.ApplyToText(email.GetAttributeValue<string>("description"), variables), lien);
             email["to"] = Parties(contact);
             email["from"] = Parties(CrmConfiguration.Expediteur(system, new EntityReference("systemuser", context.UserId)));
             email["regardingobjectid"] = new EntityReference(Invitation.Entity, context.PrimaryEntityId);

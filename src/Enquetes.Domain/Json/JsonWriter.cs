@@ -40,6 +40,15 @@ namespace Enquetes.Domain.Json
             else _sb.Append(',');
         }
 
+        /// <summary>Contenu échappé d'une chaîne JSON, sans les guillemets qui l'entourent.</summary>
+        public static string Escape(string s)
+        {
+            var w = new JsonWriter();
+            w.WriteString(s ?? "");
+            var t = w._sb.ToString();
+            return t.Substring(1, t.Length - 2);
+        }
+
         void WriteString(string s)
         {
             _sb.Append('"');

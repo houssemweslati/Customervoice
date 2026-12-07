@@ -92,6 +92,7 @@ namespace Enquetes.Plugins.Crm
         public const string JetonHash = "inet_jetonhash";
         public const string Expiration = "inet_expiration";
         public const string Statut = "inet_statut";
+        public const string Variables = "inet_variables";
 
         public const int CanalEmail = 1, CanalTelephone = 2;
     }

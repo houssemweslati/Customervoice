@@ -16,6 +16,7 @@ namespace Enquetes.Domain.Tests
             public EnqueteSettings LoadSettings(Guid enqueteId) =>
                 new EnqueteSettings(Publiee ? V : (Guid?)null, 30, 30, Url, "modele-1");
             public DateTime? LastSolicitationUtc(Guid contactId) => Last;
+            public IReadOnlyDictionary<string, string> LoadVariables(Guid enqueteId, Guid contactId, Guid? incidentId) => new Dictionary<string, string>();
         }
 
         static InvitationHandler Handler(DateTime? lastSolicitation, bool publiee = true) =>

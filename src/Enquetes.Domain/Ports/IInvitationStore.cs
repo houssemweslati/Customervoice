@@ -23,5 +23,9 @@ namespace Enquetes.Domain.Ports
         EnqueteSettings LoadSettings(Guid enqueteId);
         /// <summary>Date de la dernière invitation non « Ignorée » du contact, toutes enquêtes confondues.</summary>
         DateTime? LastSolicitationUtc(Guid contactId);
+        /// <summary>
+        /// Valeurs des variables CRM (noms de <c>VariableTemplate.Noms</c>) pour une invitation ; une valeur introuvable est omise.
+        /// </summary>
+        System.Collections.Generic.IReadOnlyDictionary<string, string> LoadVariables(Guid enqueteId, Guid contactId, Guid? incidentId);
     }
 }
