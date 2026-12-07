@@ -54,3 +54,9 @@ test('langues et lignes', () => {
   assert.deepEqual(M.parseLignes('{'), []);
   assert.deepEqual(M.indicateursPermis(11), [1, 3, 4]);
 });
+
+test('champs de condition : libellé trilingue affiché en texte', () => {
+  const c = M.champs([{ cle: 'sat', page: 1, ordre: 1, type: 3, libelle: { fr: 'Satisfaction', ar: 'رضا' } }, { cle: 'x', page: 1, ordre: 2, type: 3, libelle: 'Texte' }]);
+  assert.equal(c[0].label, 'sat — Satisfaction');
+  assert.equal(c[1].label, 'x — Texte');
+});

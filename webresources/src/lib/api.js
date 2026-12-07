@@ -48,7 +48,7 @@ export function createApi({ baseUrl, fetchImpl = globalThis.fetch.bind(globalThi
       'Accept': 'application/json',
       'OData-MaxVersion': '4.0',
       'OData-Version': '4.0',
-      'Prefer': 'odata.include-annotations="OData.Community.Display.V1.FormattedValue"',
+      'Prefer': 'odata.include-annotations="*"',
       ...extraHeaders,
     };
     if (body !== undefined) headers['Content-Type'] = 'application/json; charset=utf-8';

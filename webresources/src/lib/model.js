@@ -1,6 +1,6 @@
 // Modèle des enquêtes côté navigateur : types, indicateurs, conditions, logique et règles.
 // Les formats JSON sont ceux du domaine C# (RuleJson, LogicJson, LignesJson) : le plugin de publication reste l'arbitre.
-import { L } from './i18n.js';
+import { L, lib } from './i18n.js';
 
 export const LANGUES = ['fr', 'ar', 'en'];
 export const NOMS_LANGUES = { fr: 'français', ar: 'arabe', en: 'anglais' };
@@ -134,8 +134,9 @@ export function champs(questions, { avant = null, pagesAvant = null, regle = fal
     if (avant && (q.page > avant.page || (q.page === avant.page && q.ordre >= avant.ordre))) continue;
     if (pagesAvant != null && q.page >= pagesAvant) continue;
     if (Number(q.type) === 13) continue; // fichier : rien à comparer
-    out.push({ champ: 'q:' + q.cle, label: q.cle + ' — ' + (q.libelle || '') });
-    if (Number(q.type) === 9) for (const l of q.lignes || []) out.push({ champ: 'q:' + q.cle + '.' + l.valeur, label: q.cle + '.' + l.valeur + ' — ' + (l.fr || '') });
+    const texte = q.libelle && typeof q.libelle === 'object' ? (lib(q.libelle) || '') : (q.libelle || '');
+    out.push({ champ: 'q:' + q.cle, label: q.cle + ' — ' + texte });
+    if (Number(q.type) === 9) for (const l of q.lignes || []) out.push({ champ: 'q:' + q.cle + '.' + l.valeur, label: q.cle + '.' + l.valeur + ' — ' + (lib(l) || '') });
   }
   if (regle) {
     out.push({ champ: 'canal', label: L('Canal (email / telephone)', 'القناة (email / telephone)', 'Channel (email / telephone)') });
