@@ -1,0 +1,19 @@
+{
+  "name": "enquetes-crm-webresources",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Web resources Dynamics 365 de la solution Enquêtes CRM (préfixe inet_)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4",
+    "survey-core": "3.3.0",
+    "survey-js-ui": "3.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
