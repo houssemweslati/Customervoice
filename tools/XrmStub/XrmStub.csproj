@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Imitation MINIMALE de Microsoft.Xrm.Sdk, uniquement pour vérifier la compilation des plugins hors ligne.
+       Jamais déployée. Le vrai build cible net462 + Microsoft.CrmSdk.CoreAssemblies. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Microsoft.Xrm.Sdk.Stub</AssemblyName>
+  </PropertyGroup>
+</Project>

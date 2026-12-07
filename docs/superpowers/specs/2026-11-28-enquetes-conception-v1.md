@@ -132,7 +132,7 @@ Préfixe éditeur `new_` en attendant le préfixe réel.
 ### 7.2 Canal e-mail
 1. Une invitation est créée : manuellement (fiche contact ou incident, ou en masse depuis une vue) ou automatiquement (workflow, par exemple à la résolution d'un incident).
 2. Contrôle anti-sollicitation : si le client a déjà été sollicité dans le délai minimal, l'invitation n'est pas créée (journalisé).
-3. Le CRM génère un jeton aléatoire, stocke uniquement son hash et crée une activité e-mail à partir d'un modèle contenant le lien `https://<portail>/r/<jeton>`. L'envoi passe par la messagerie déjà configurée du CRM (synchronisation côté serveur / Exchange).
+3. Le CRM génère un jeton aléatoire, stocke uniquement son hash (le lien figure toutefois dans le corps de l'e-mail envoyé : risque accepté, lecture de ces e-mails à restreindre) et crée une activité e-mail à partir d'un modèle contenant le lien `https://<portail>/r/<jeton>`. L'envoi passe par la messagerie déjà configurée du CRM (synchronisation côté serveur / Exchange).
 4. Le client ouvre le lien → le portail valide le jeton (existe, non expiré, non utilisé), affiche l'enquête dans la langue choisie.
 5. Le client soumet → le portail écrit la réponse dans le CRM ; l'invitation passe à « répondue » ; le lien devient inutilisable.
 
