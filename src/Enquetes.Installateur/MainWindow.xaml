@@ -1,0 +1,144 @@
+<Window x:Class="Enquetes.Installateur.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Enquêtes CRM 2.0 — Installation" Width="980" Height="720" MinWidth="820" MinHeight="600"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13" Background="#F5F6F8">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#D6D9DE" BorderThickness="0,0,0,1" Padding="16,10">
+      <StackPanel>
+        <TextBlock Text="Enquêtes CRM 2.0" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Etapes" Foreground="#5F6B7A" Text="1 Connexion  ›  2 Options  ›  3 Plan  ›  4 Installation  ›  5 Terminé"/>
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#D6D9DE" BorderThickness="0,1,0,0" Padding="16,10">
+      <DockPanel>
+        <TextBlock x:Name="Statut" VerticalAlignment="Center" Foreground="#5F6B7A" TextTrimming="CharacterEllipsis"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button x:Name="BoutonRetour" Content="‹ Retour" Click="Retour_Click"/>
+          <Button x:Name="BoutonSuivant" Content="Suivant ›" Click="Suivant_Click" IsDefault="True" Background="#0F6CBD" Foreground="White"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <TabControl x:Name="Assistant" Margin="16" BorderThickness="0" Background="Transparent">
+      <TabControl.ItemContainerStyle>
+        <Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed"/></Style>
+      </TabControl.ItemContainerStyle>
+
+      <!-- 1. Connexion -->
+      <TabItem>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Connexion au CRM" FontSize="16" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Etiquette}" Text="Profil enregistré"/>
+              <ComboBox x:Name="Profils" DisplayMemberPath="Nom" SelectionChanged="Profils_SelectionChanged"/>
+              <TextBlock Style="{StaticResource Etiquette}" Text="Nom du profil"/>
+              <TextBox x:Name="NomProfil"/>
+              <TextBlock Style="{StaticResource Etiquette}" Text="Mode d'authentification"/>
+              <ComboBox x:Name="Mode" SelectionChanged="Mode_SelectionChanged">
+                <ComboBoxItem Content="On-prem — compte Windows courant"/>
+                <ComboBoxItem Content="On-prem — domaine, utilisateur et mot de passe"/>
+                <ComboBoxItem Content="On-prem IFD — ADFS (OAuth)"/>
+                <ComboBoxItem Content="Online — connexion interactive (MFA)"/>
+                <ComboBoxItem Content="Online — application et secret client"/>
+                <ComboBoxItem Content="Online — application et certificat"/>
+              </ComboBox>
+              <TextBlock Style="{StaticResource Etiquette}" Text="URL de l'organisation (ex. https://crm.exemple.tn/Contoso ou https://org.crm4.dynamics.com)"/>
+              <TextBox x:Name="Url"/>
+              <StackPanel x:Name="BlocIdentifiants">
+                <TextBlock Style="{StaticResource Etiquette}" Text="Domaine"/>
+                <TextBox x:Name="Domaine"/>
+                <TextBlock Style="{StaticResource Etiquette}" Text="Utilisateur"/>
+                <TextBox x:Name="Utilisateur"/>
+                <TextBlock Style="{StaticResource Etiquette}" Text="Mot de passe"/>
+                <PasswordBox x:Name="MotDePasse"/>
+              </StackPanel>
+              <StackPanel x:Name="BlocApplication">
+                <TextBlock Style="{StaticResource Etiquette}" x:Name="EtiquetteClient" Text="Identifiant d'application (client)"/>
+                <TextBox x:Name="ClientId"/>
+                <TextBlock Style="{StaticResource Etiquette}" x:Name="EtiquetteAutorite" Text="Locataire Entra ID (domaine ou GUID)"/>
+                <TextBox x:Name="Autorite"/>
+                <StackPanel x:Name="BlocSecret">
+                  <TextBlock Style="{StaticResource Etiquette}" Text="Secret client"/>
+                  <PasswordBox x:Name="Secret"/>
+                </StackPanel>
+                <StackPanel x:Name="BlocCertificat">
+                  <TextBlock Style="{StaticResource Etiquette}" Text="Empreinte du certificat (magasin Personnel)"/>
+                  <TextBox x:Name="Empreinte"/>
+                </StackPanel>
+              </StackPanel>
+              <CheckBox x:Name="Production" Margin="0,10,0,0" Content="Organisation de production"/>
+              <CheckBox x:Name="Memoriser" Margin="0,6,0,0" Content="Enregistrer ce profil (secrets protégés pour mon compte Windows)" IsChecked="True"/>
+              <Button x:Name="BoutonTester" Content="Tester la connexion" HorizontalAlignment="Left" Margin="0,12,0,0" Click="Tester_Click"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Vérifications" FontSize="16" FontWeight="SemiBold"/>
+              <TextBlock x:Name="CodeAppareil" TextWrapping="Wrap" Margin="0,8" Foreground="#0F6CBD" FontWeight="SemiBold"/>
+              <TextBlock x:Name="InfosOrg" TextWrapping="Wrap" Margin="0,8"/>
+              <StackPanel x:Name="BlocProduction" Visibility="Collapsed" Margin="0,8">
+                <TextBlock TextWrapping="Wrap" Foreground="#C4314B" FontWeight="SemiBold" Text="Organisation de production : recopiez son nom exact pour autoriser l'installation."/>
+                <TextBox x:Name="ConfirmationProd" Margin="0,4"/>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 2. Options -->
+      <TabItem>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+            <TextBlock Text="Options" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Style="{StaticResource Etiquette}" Text="URL publique du portail (Service Enquêtes), ex. https://enquetes.exemple.tn"/>
+            <TextBox x:Name="UrlPortail"/>
+            <TextBlock Style="{StaticResource Etiquette}" Text="File expéditrice des e-mails (boîte aux lettres approuvée)"/>
+            <ComboBox x:Name="Files" DisplayMemberPath="Value" SelectedValuePath="Key"/>
+            <TextBlock Style="{StaticResource Etiquette}" Text="Compte du Service Enquêtes — on-prem : DOMAINE\compte existant dans le CRM ; online : identifiant d'application (GUID)"/>
+            <TextBox x:Name="CompteService"/>
+            <CheckBox x:Name="Onglets" Margin="0,10,0,0" IsChecked="True" Content="Ajouter l'onglet « Enquêtes » aux formulaires Contact et Incident"/>
+            <CheckBox x:Name="ChargerDemo" Margin="0,6,0,0" Content="Charger le jeu de démonstration (40 contacts, 300 réponses sur 12 mois)"/>
+            <TextBlock x:Name="Paquet" Margin="0,16,0,0" TextWrapping="Wrap" Foreground="#5F6B7A"/>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- 3. Plan -->
+      <TabItem>
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Ce qui va être fait" FontSize="16" FontWeight="SemiBold"/>
+          <TextBlock DockPanel.Dock="Top" x:Name="ResumePlan" Margin="0,6" TextWrapping="Wrap"/>
+          <DataGrid x:Name="GrillePlan" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="White">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Catégorie" Binding="{Binding Categorie}" Width="110"/>
+              <DataGridTextColumn Header="Élément" Binding="{Binding Cible}" Width="*"/>
+              <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="110"/>
+              <DataGridTextColumn Header="Détail" Binding="{Binding Detail}" Width="2*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+
+      <!-- 4. Installation -->
+      <TabItem>
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Installation" FontSize="16" FontWeight="SemiBold"/>
+          <ProgressBar DockPanel.Dock="Top" x:Name="Progression" Height="8" Margin="0,8"/>
+          <ListBox x:Name="Journal" FontFamily="Consolas" FontSize="12" Background="White"/>
+        </DockPanel>
+      </TabItem>
+
+      <!-- 5. Terminé -->
+      <TabItem>
+        <StackPanel MaxWidth="700" HorizontalAlignment="Left">
+          <TextBlock x:Name="TitreFin" Text="Installation terminée" FontSize="16" FontWeight="SemiBold"/>
+          <TextBlock x:Name="TexteFin" TextWrapping="Wrap" Margin="0,8"/>
+          <Button Content="Enregistrer l'appsettings.json du Service Enquêtes…" HorizontalAlignment="Left" Margin="0,8,0,0" Click="AppSettings_Click"/>
+          <Button Content="Enregistrer le journal…" HorizontalAlignment="Left" Margin="0,8,0,0" Click="EnregistrerJournal_Click"/>
+          <Button x:Name="BoutonSupprimerDemo" Content="Supprimer le jeu de démonstration" HorizontalAlignment="Left" Margin="0,24,0,0" Click="SupprimerDemo_Click"/>
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
