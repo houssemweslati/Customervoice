@@ -13,7 +13,7 @@ namespace Enquetes.Domain.Responses
         public decimal? Nombre { get; }
     }
 
-    /// <summary>Lignes new_reponsequestion : une par question du questionnaire ayant une réponse, texte borné.</summary>
+    /// <summary>Lignes inet_reponsequestion : une par question du questionnaire ayant une réponse, texte borné.</summary>
     public static class AnswerLines
     {
         public static IReadOnlyList<LigneReponse> Build(IReadOnlyList<QuestionDefinition> questions, ResponseData data, int maxTexte)

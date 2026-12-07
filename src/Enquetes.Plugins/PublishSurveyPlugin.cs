@@ -5,22 +5,29 @@ using Microsoft.Xrm.Sdk;
 
 namespace Enquetes.Plugins
 {
-    /// <summary>Action new_PublierEnquete (liée à new_enquete), post-opération synchrone.</summary>
+    /// <summary>
+    /// Update de inet_enquete filtré sur inet_demandepublication, PRÉ-opération (20) synchrone.
+    /// Quand l'utilisateur (ou l'éditeur) passe la colonne à « oui », publie une version figée et écrit
+    /// dans la cible : demande remise à « non », version publiée et statut Publiée. Remplace l'action
+    /// personnalisée du plan 1, impossible à créer de façon fiable par l'API en on-prem 9.0.
+    /// </summary>
     public sealed class PublishSurveyPlugin : PluginBase
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, IOrganizationService system, ITracingService tracing)
         {
-            var target = context.InputParameters.Contains("Target") ? context.InputParameters["Target"] as EntityReference : null;
-            if (target == null || target.LogicalName != Enquete.Entity)
-                throw new InvalidPluginExecutionException("new_PublierEnquete doit être appelée sur une enquête.");
+            if (context.MessageName != "Update") return;
+            var target = context.InputParameters.Contains("Target") ? context.InputParameters["Target"] as Entity : null;
+            if (target == null || target.LogicalName != Enquete.Entity) return;
+            if (!target.Contains(Enquete.DemandePublication) || !target.GetAttributeValue<bool>(Enquete.DemandePublication)) return;
+
+            target[Enquete.DemandePublication] = false;
             try
             {
-                var versionId = new PublishHandler(new CrmSurveyStore(service), () => DateTime.UtcNow).Publish(target.Id);
-                context.OutputParameters[Enquete.SortieVersionId] = versionId.ToString();
+                new PublishHandler(new CrmSurveyStore(service, target), () => DateTime.UtcNow).Publish(target.Id);
             }
             catch (PublicationException ex)
             {
-                // Une ligne par problème : affichées telles quelles à l'éditeur (plan 4).
+                // Une ligne par problème : affichées telles quelles à l'utilisateur (et à l'éditeur).
                 throw new InvalidPluginExecutionException(string.Join("\n", ex.Erreurs));
             }
         }

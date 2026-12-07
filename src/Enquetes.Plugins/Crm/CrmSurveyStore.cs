@@ -13,8 +13,10 @@ namespace Enquetes.Plugins.Crm
     public sealed class CrmSurveyStore : ISurveyStore
     {
         readonly IOrganizationService _service;
+        readonly Entity _target;
 
-        public CrmSurveyStore(IOrganizationService service) { _service = service; }
+        /// <param name="target">Cible de la mise à jour en cours (pré-opération) : la publication y est écrite.</param>
+        public CrmSurveyStore(IOrganizationService service, Entity target) { _service = service; _target = target; }
 
         public SurveyDraft LoadDraft(Guid enqueteId)
         {
@@ -101,10 +103,9 @@ namespace Enquetes.Plugins.Crm
 
         public void MarkPublished(Guid enqueteId, Guid versionId)
         {
-            var e = new Entity(Enquete.Entity, enqueteId);
-            e[Enquete.VersionPubliee] = new EntityReference(EnqueteVersion.Entity, versionId);
-            e[Enquete.Statut] = new OptionSetValue(Enquete.StatutPubliee);
-            _service.Update(e);
+            // Écrit dans la cible de la pré-opération : enregistré avec la mise à jour elle-même, sans second Update.
+            _target[Enquete.VersionPubliee] = new EntityReference(EnqueteVersion.Entity, versionId);
+            _target[Enquete.Statut] = new OptionSetValue(Enquete.StatutPubliee);
         }
     }
 }

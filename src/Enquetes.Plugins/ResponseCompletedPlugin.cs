@@ -5,7 +5,7 @@ using Microsoft.Xrm.Sdk;
 namespace Enquetes.Plugins
 {
     /// <summary>
-    /// Create et Update (filtre new_statut) de new_reponse, post-opération ASYNCHRONE.
+    /// Create et Update (filtre inet_statut) de inet_reponse, post-opération ASYNCHRONE.
     /// Ne fait rien tant que la réponse n'est pas « Terminée ». Tourne en compte système :
     /// le compte du portail ou l'agent n'ont pas le droit de créer incidents, tâches et journaux.
     /// </summary>

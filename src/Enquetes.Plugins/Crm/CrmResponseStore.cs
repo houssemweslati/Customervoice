@@ -22,12 +22,12 @@ namespace Enquetes.Plugins.Crm
 
         /// <summary>
         /// Charge la réponse et l'instantané de sa version. Effets de bord idempotents : crée les lignes
-        /// new_reponsequestion si elles n'existent pas encore et passe l'invitation au statut « Répondue ».
+        /// inet_reponsequestion si elles n'existent pas encore et passe l'invitation au statut « Répondue ».
         /// </summary>
         public ResponseContext Load(Guid reponseId)
         {
             var r = _service.Retrieve(Reponse.Entity, reponseId, new ColumnSet(Reponse.Version, Reponse.Contact,
-                Reponse.Canal, Reponse.Donnees, Reponse.Invitation));
+                Reponse.Canal, Reponse.Donnees, Reponse.Invitation, Reponse.IgnorerRegles));
             var versionRef = r.GetAttributeValue<EntityReference>(Reponse.Version);
             if (versionRef == null) throw new InvalidPluginExecutionException("La réponse n'indique pas de version d'enquête.");
 
@@ -47,7 +47,8 @@ namespace Enquetes.Plugins.Crm
             MarkInvitationAnswered(r.GetAttributeValue<EntityReference>(Reponse.Invitation));
 
             return new ResponseContext(reponseId, contactRef == null ? Guid.Empty : contactRef.Id, nomContact,
-                enquete.GetAttributeValue<string>(Enquete.Name), questions, data, enqueteRef.Id);
+                enquete.GetAttributeValue<string>(Enquete.Name), questions, data, enqueteRef.Id,
+                r.GetAttributeValue<bool>(Reponse.IgnorerRegles));
         }
 
         void CreateAnswerLines(Guid reponseId, IReadOnlyList<QuestionDefinition> questions, ResponseData data)
@@ -130,7 +131,7 @@ namespace Enquetes.Plugins.Crm
             }
             catch (Exception)
             {
-                // Clé alternative (new_regle, new_reponse) violée : une autre exécution a déjà réservé.
+                // Clé alternative (inet_regle, inet_reponse) violée : une autre exécution a déjà réservé.
                 var existante = Existing(regleId, reponseId);
                 if (existante == null) throw;
                 if (CrmMapping.Option(existante, RegleExecution.Resultat, RegleExecution.ResultatEnCours) != RegleExecution.ResultatErreur)

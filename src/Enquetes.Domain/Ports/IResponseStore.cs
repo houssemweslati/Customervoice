@@ -6,7 +6,7 @@ using Enquetes.Domain.Scoring;
 
 namespace Enquetes.Domain.Ports
 {
-    /// <summary>Valeurs CRM de <c>new_regle.new_typeaction</c>.</summary>
+    /// <summary>Valeurs CRM de <c>inet_regle.inet_typeaction</c>.</summary>
     public enum TypeAction { Incident = 1, Tache = 2, Notification = 3 }
 
     public sealed class ActionRegle
@@ -37,11 +37,17 @@ namespace Enquetes.Domain.Ports
     public sealed class ResponseContext
     {
         public ResponseContext(Guid reponseId, Guid contactId, string nomContact, string nomEnquete,
-            IReadOnlyList<QuestionDefinition> questions, ResponseData data, Guid enqueteId)
+            IReadOnlyList<QuestionDefinition> questions, ResponseData data, Guid enqueteId,
+            bool ignorerRegles = false, Guid? retourId = null)
         {
             ReponseId = reponseId; ContactId = contactId; NomContact = nomContact; NomEnquete = nomEnquete;
-            Questions = questions; Data = data; EnqueteId = enqueteId;
+            Questions = questions; Data = data; EnqueteId = enqueteId; IgnorerRegles = ignorerRegles; RetourId = retourId;
         }
+
+        /// <summary>Réponse de démonstration (ou historique) : scores calculés, règles jamais exécutées.</summary>
+        public bool IgnorerRegles { get; }
+        /// <summary>Retour à traiter dont cette réponse est l'enquête de suivi, le cas échéant.</summary>
+        public Guid? RetourId { get; }
 
         public Guid ReponseId { get; }
         public Guid ContactId { get; }

@@ -9,7 +9,7 @@ using Enquetes.Domain.Rules;
 
 namespace Enquetes.Domain.Json
 {
-    /// <summary>Instantané interne des questions, stocké sur la version publiée (<c>new_instantane</c>).</summary>
+    /// <summary>Instantané interne des questions, stocké sur la version publiée (<c>inet_instantane</c>).</summary>
     public static class SnapshotJson
     {
         /// <summary>DTO de sérialisation (public : exigé par le bac à sable).</summary>

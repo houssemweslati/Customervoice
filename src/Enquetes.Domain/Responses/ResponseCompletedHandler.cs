@@ -24,6 +24,7 @@ namespace Enquetes.Domain.Responses
             var ctx = _store.Load(reponseId);
             var scores = ScoreCalculator.Compute(ctx.Questions, ctx.Data);
             _store.SaveScores(reponseId, scores);
+            if (ctx.IgnorerRegles) return;
 
             string description = null;
             foreach (var regle in _store.ActiveRules(ctx.EnqueteId))

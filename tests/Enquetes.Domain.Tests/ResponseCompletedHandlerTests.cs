@@ -63,7 +63,7 @@ namespace Enquetes.Domain.Tests
             Regle(TypeAction.Tache, champ, op, valeur, titre);
 
         static Result Run(decimal sat, decimal nps, RegleActive[] regles = null, bool executorThrowsOnFirst = false,
-            Action<FakeResponseStore> preparer = null, string avertissement = null)
+            Action<FakeResponseStore> preparer = null, string avertissement = null, bool ignorerRegles = false, Guid? retourId = null)
         {
             var reponseId = Guid.NewGuid();
             var data = new ResponseData(Canal.Email, new Dictionary<string, AnswerValue>
@@ -73,7 +73,7 @@ namespace Enquetes.Domain.Tests
             var store = new FakeResponseStore
             {
                 Context = new ResponseContext(reponseId, Guid.NewGuid(), "Amira Ben Salah", "Satisfaction après intervention",
-                    DraftExemple().Questions, data, EnqueteId),
+                    DraftExemple().Questions, data, EnqueteId, ignorerRegles, retourId),
                 Regles = regles ?? new RegleActive[0],
             };
             preparer?.Invoke(store);
@@ -156,6 +156,13 @@ namespace Enquetes.Domain.Tests
             var regle = new RegleActive(Guid.NewGuid(), "r", null, new ActionRegle(TypeAction.Incident, "x", null, null, null));
             var r = Run(sat: 2, nps: 3, regles: new[] { regle });
             Assert.Empty(r.Exec.Calls); Assert.Equal(Etat.Erreur, LigneDe(r, regle).Etat);
+        }
+
+        [Fact] public void Reponse_de_demo_scores_sans_regles()
+        {
+            var regles = RegleIncident("q:sat","inferieurOuEgal","2","x");
+            var r = Run(sat: 2, nps: 3, regles: regles, ignorerRegles: true);
+            Assert.Equal(-100, r.Store.SavedScores.NpsContribution); Assert.Empty(r.Exec.Calls); Assert.Empty(r.Store.Lignes);
         }
 
         [Fact] public void Regle_valeur_non_numerique_ne_bloque_pas()  // Review Focus 5

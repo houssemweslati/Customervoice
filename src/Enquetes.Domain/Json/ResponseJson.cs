@@ -7,7 +7,7 @@ using Enquetes.Domain.Model;
 namespace Enquetes.Domain.Json
 {
     /// <summary>
-    /// Lit <c>new_reponse.new_donnees</c> (format SurveyJS <c>{cle: valeur}</c>) sans dépendance externe.
+    /// Lit <c>inet_reponse.inet_donnees</c> (format SurveyJS <c>{cle: valeur}</c>) sans dépendance externe.
     /// Nombres → Nombre, tableaux → Choix, booléens → Booleen, chaînes → Texte ; null et objets imbriqués ignorés.
     /// </summary>
     public static class ResponseJson

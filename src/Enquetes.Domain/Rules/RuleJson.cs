@@ -9,7 +9,7 @@ using System.Text;
 namespace Enquetes.Domain.Rules
 {
     /// <summary>
-    /// Format stocké dans <c>new_regle.new_conditions</c> :
+    /// Format stocké dans <c>inet_regle.inet_conditions</c> :
     /// <c>{"logique":"et","conditions":[{"champ":"q:sat","op":"inferieurOuEgal","valeur":"2"}]}</c>
     /// </summary>
     public static class RuleJson

@@ -8,7 +8,7 @@ using Microsoft.Xrm.Sdk.Query;
 namespace Enquetes.Plugins
 {
     /// <summary>
-    /// Create de new_invitation. Pré-opération (20) : statut, version, hash et expiration.
+    /// Create de inet_invitation. Pré-opération (20) : statut, version, hash et expiration.
     /// Post-opération (40), si « Envoyée » : e-mail depuis le modèle de l'enquête, avec le lien, puis envoi.
     /// Le jeton brut ne transite que par SharedVariables, jamais en base.
     /// </summary>

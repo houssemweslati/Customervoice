@@ -4,7 +4,7 @@ using Enquetes.Domain.Ports;
 
 namespace Enquetes.Domain.Invitations
 {
-    /// <summary>Valeurs CRM de <c>new_invitation.new_statut</c>.</summary>
+    /// <summary>Valeurs CRM de <c>inet_invitation.inet_statut</c>.</summary>
     public enum StatutInvitation { Creee = 1, Envoyee = 2, Ouverte = 3, Repondue = 4, Expiree = 5, Ignoree = 6, Injoignable = 7, Refus = 8 }
 
     /// <summary>Résultat de la préparation. <see cref="JetonBrut"/> et <see cref="Lien"/> ne sont jamais enregistrés en base.</summary>
@@ -38,7 +38,7 @@ namespace Enquetes.Domain.Invitations
             if (canal == Canal.Telephone) return new InvitationPreparation(StatutInvitation.Creee, version, null, null, null, null);
 
             if (string.IsNullOrWhiteSpace(s.UrlPortail))
-                throw new InvalidOperationException("L'URL du portail n'est pas configurée (table new_configuration).");
+                throw new InvalidOperationException("L'URL du portail n'est pas configurée (table inet_configuration).");
 
             var now = _utcNow();
             if (!SolicitationPolicy.PeutSolliciter(_store.LastSolicitationUtc(contactId), s.DelaiSollicitationJours, now))

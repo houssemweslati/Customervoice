@@ -5,9 +5,9 @@ Plugin Registration Tool : isolation **Sandbox**, stockage **Database**.
 
 | Plugin | Message / table | Étape | Mode | Filtre |
 |---|---|---|---|---|
-| PublishSurveyPlugin | `new_PublierEnquete` / `new_enquete` | Post-opération (40) | Sync | — |
-| InvitationPlugin | Create / `new_invitation` | Pré-opération (20) **et** Post-opération (40) | Sync | — |
-| ResponseCompletedPlugin | Update / `new_reponse` | Post-opération (40) | **Async** | `new_statut` |
-| ResponseCompletedPlugin | Create / `new_reponse` | Post-opération (40) | **Async** | — |
+| PublishSurveyPlugin | Update / `inet_enquete` | Pré-opération (20) | Sync | `inet_demandepublication` |
+| InvitationPlugin | Create / `inet_invitation` | Pré-opération (20) **et** Post-opération (40) | Sync | — |
+| ResponseCompletedPlugin | Update / `inet_reponse` | Post-opération (40) | **Async** | `inet_statut` |
+| ResponseCompletedPlugin | Create / `inet_reponse` | Post-opération (40) | **Async** | — |
 
 Les étapes asynchrones : cocher « Supprimer la tâche système en cas de succès » selon la politique de l'organisation.
