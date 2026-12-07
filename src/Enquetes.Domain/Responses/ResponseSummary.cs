@@ -28,9 +28,16 @@ namespace Enquetes.Domain.Responses
         {
             if (v.Nombre.HasValue) return v.Nombre.Value.ToString("0.##", CultureInfo.InvariantCulture);
             if (v.Booleen.HasValue) return v.Booleen.Value ? "Oui" : "Non";
+            if (v.Lignes != null)
+                return string.Join("; ", q.Lignes.OrderBy(l => l.Ordre).Where(l => v.Lignes.ContainsKey(l.Valeur))
+                    .Select(l => Libelle(l) + " = " + Option(q, v.Lignes[l.Valeur])));
+            if (v.Choix != null && q.Type == QuestionType.Classement)
+                return string.Join(", ", v.Choix.Select((c, i) => (i + 1).ToString(CultureInfo.InvariantCulture) + ". " + Option(q, c)));
             if (v.Choix != null) return string.Join(", ", v.Choix.Select(c => Option(q, c)));
-            return q.Type == QuestionType.ChoixUnique ? Option(q, v.Texte) : v.Texte;
+            return q.Type == QuestionType.ChoixUnique || q.Type == QuestionType.Liste ? Option(q, v.Texte) : v.Texte;
         }
+
+        static string Libelle(OptionDefinition o) { return o.Libelle == null || string.IsNullOrEmpty(o.Libelle.Fr) ? o.Valeur : o.Libelle.Fr; }
 
         static string Option(QuestionDefinition q, string valeur)
         {

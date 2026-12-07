@@ -8,7 +8,8 @@ namespace Enquetes.Domain.Json
 {
     /// <summary>
     /// Lit <c>inet_reponse.inet_donnees</c> (format SurveyJS <c>{cle: valeur}</c>) sans dépendance externe.
-    /// Nombres → Nombre, tableaux → Choix, booléens → Booleen, chaînes → Texte ; null et objets imbriqués ignorés.
+    /// Nombres → Nombre, tableaux → Choix, booléens → Booleen, chaînes → Texte ; objet (matrice) → Lignes ;
+    /// tableau d'objets (fichiers SurveyJS) → Texte = noms des fichiers ; null ignoré.
     /// </summary>
     public static class ResponseJson
     {
@@ -38,16 +39,47 @@ namespace Enquetes.Domain.Json
             if (v is decimal) return AnswerValue.FromNombre((decimal)v);
             if (v is bool) return AnswerValue.FromBooleen((bool)v);
             if (v is string) return AnswerValue.FromTexte((string)v);
+            var obj = v as Dictionary<string, object>;
+            if (obj != null)
+            {
+                var lignes = new Dictionary<string, string>();
+                foreach (var kv in obj)
+                {
+                    var t = Scalaire(kv.Value);
+                    if (t != null) lignes[kv.Key] = t;
+                }
+                return lignes.Count == 0 ? null : AnswerValue.FromLignes(lignes);
+            }
             var list = v as List<object>;
             if (list != null)
             {
+                if (list.Count > 0 && list.TrueForAll(x => x is Dictionary<string, object>))
+                {
+                    var noms = new List<string>();
+                    foreach (Dictionary<string, object> f in list)
+                    {
+                        object n;
+                        if (f.TryGetValue("name", out n) && n is string) noms.Add((string)n);
+                    }
+                    return AnswerValue.FromTexte(string.Join(", ", noms));
+                }
                 var choix = new List<string>();
                 foreach (var x in list)
-                    if (x is string) choix.Add((string)x);
-                    else if (x is decimal) choix.Add(((decimal)x).ToString(CultureInfo.InvariantCulture));
+                {
+                    var t = Scalaire(x);
+                    if (t != null) choix.Add(t);
+                }
                 return AnswerValue.FromChoix(choix);
             }
-            return null; // null ou objet imbriqué
+            return null; // null
+        }
+
+        static string Scalaire(object x)
+        {
+            if (x is string) return (string)x;
+            if (x is decimal) return ((decimal)x).ToString(CultureInfo.InvariantCulture);
+            if (x is bool) return (bool)x ? "oui" : "non";
+            return null;
         }
 
         sealed class Reader
@@ -68,7 +100,7 @@ namespace Enquetes.Domain.Json
                 if (_i >= _s.Length) throw Err("valeur attendue");
                 var c = _s[_i];
                 if (c == '"') return ReadString();
-                if (c == '{') { SkipObject(); return new object(); }
+                if (c == '{') return ReadObject();
                 if (c == '[')
                 {
                     _i++;
@@ -84,12 +116,14 @@ namespace Enquetes.Domain.Json
                 return ReadNumber();
             }
 
-            void SkipObject()
+            Dictionary<string, object> ReadObject()
             {
+                var d = new Dictionary<string, object>();
                 Expect('{');
-                if (TryConsume('}')) return;
-                do { ReadString(); Expect(':'); ReadValue(); } while (TryConsume(','));
+                if (TryConsume('}')) return d;
+                do { var k = ReadString(); Expect(':'); d[k] = ReadValue(); } while (TryConsume(','));
                 Expect('}');
+                return d;
             }
 
             bool Lit(string w)

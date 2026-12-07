@@ -15,8 +15,10 @@ namespace Enquetes.Domain.Model
     public sealed class QuestionDefinition
     {
         public QuestionDefinition(string cle, int page, int ordre, Libelle libelle, QuestionType type, bool obligatoire,
-            Condition conditionAffichage, Indicateur indicateur, IReadOnlyList<OptionDefinition> options)
+            Condition conditionAffichage, Indicateur indicateur, IReadOnlyList<OptionDefinition> options,
+            IReadOnlyList<OptionDefinition> lignes = null)
         {
+            Lignes = lignes ?? new List<OptionDefinition>();
             Cle = cle; Page = page; Ordre = ordre; Libelle = libelle; Type = type; Obligatoire = obligatoire;
             ConditionAffichage = conditionAffichage; Indicateur = indicateur;
             Options = options ?? new List<OptionDefinition>();
@@ -32,6 +34,9 @@ namespace Enquetes.Domain.Model
         /// <summary>Condition d'affichage, ou <c>null</c> si la question est toujours affichée.</summary>
         public Condition ConditionAffichage { get; }
         public Indicateur Indicateur { get; }
+        /// <summary>Pour un choix : les choix ; pour une matrice : les colonnes.</summary>
         public IReadOnlyList<OptionDefinition> Options { get; }
+        /// <summary>Lignes d'une matrice (vide pour les autres types).</summary>
+        public IReadOnlyList<OptionDefinition> Lignes { get; }
     }
 }

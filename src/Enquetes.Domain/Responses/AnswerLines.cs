@@ -25,6 +25,7 @@ namespace Enquetes.Domain.Responses
                 if (!data.Reponses.TryGetValue(q.Cle, out v) || v == null) continue;
                 var texte = v.Nombre.HasValue ? v.Nombre.Value.ToString(CultureInfo.InvariantCulture)
                     : v.Booleen.HasValue ? (v.Booleen.Value ? "oui" : "non")
+                    : v.Lignes != null ? string.Join("; ", v.Lignes.Select(kv => kv.Key + "=" + kv.Value))
                     : v.Choix != null ? string.Join(", ", v.Choix) : v.Texte;
                 lignes.Add(new LigneReponse(q.Cle, Texte.Tronquer(texte, maxTexte), v.Nombre));
             }

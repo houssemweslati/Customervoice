@@ -48,6 +48,7 @@ namespace Enquetes.Domain.Json
             [DataMember(Name = "condition", Order = 7, EmitDefaultValue = false)] public ConditionDto Condition { get; set; }
             [DataMember(Name = "indicateur", Order = 8)] public int Indicateur { get; set; }
             [DataMember(Name = "options", Order = 9)] public List<OptionDto> Options { get; set; }
+            [DataMember(Name = "lignes", Order = 10, EmitDefaultValue = false)] public List<OptionDto> Lignes { get; set; }
         }
 
         public static string Serialize(IReadOnlyList<QuestionDefinition> questions)
@@ -59,6 +60,7 @@ namespace Enquetes.Domain.Json
                     : new ConditionDto { Champ = q.ConditionAffichage.Champ, Op = (int)q.ConditionAffichage.Op, Valeur = q.ConditionAffichage.Valeur },
                 Indicateur = (int)q.Indicateur,
                 Options = q.Options.Select(o => new OptionDto { Valeur = o.Valeur, Libelle = L(o.Libelle), Ordre = o.Ordre }).ToList(),
+                Lignes = q.Lignes.Count == 0 ? null : q.Lignes.Select(o => new OptionDto { Valeur = o.Valeur, Libelle = L(o.Libelle), Ordre = o.Ordre }).ToList(),
             }).ToList();
             using (var ms = new MemoryStream())
             {
@@ -75,7 +77,8 @@ namespace Enquetes.Domain.Json
             return dtos.Select(d => new QuestionDefinition(d.Cle, d.Page, d.Ordre, L(d.Libelle), (QuestionType)d.Type, d.Obligatoire,
                 d.Condition == null ? null : new Condition(d.Condition.Champ, (Operateur)d.Condition.Op, d.Condition.Valeur),
                 (Indicateur)d.Indicateur,
-                (d.Options ?? new List<OptionDto>()).Select(o => new OptionDefinition(o.Valeur, L(o.Libelle), o.Ordre)).ToList())).ToList();
+                (d.Options ?? new List<OptionDto>()).Select(o => new OptionDefinition(o.Valeur, L(o.Libelle), o.Ordre)).ToList(),
+                (d.Lignes ?? new List<OptionDto>()).Select(o => new OptionDefinition(o.Valeur, L(o.Libelle), o.Ordre)).ToList())).ToList();
         }
 
         static LibelleDto L(Libelle l) { return l == null ? null : new LibelleDto { Fr = l.Fr, Ar = l.Ar, En = l.En }; }

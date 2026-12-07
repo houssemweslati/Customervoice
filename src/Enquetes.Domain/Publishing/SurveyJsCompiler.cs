@@ -49,12 +49,28 @@ namespace Enquetes.Domain.Publishing
                 case QuestionType.TexteCourt: w.Name("type").Value("text"); break;
                 case QuestionType.TexteLong: w.Name("type").Value("comment"); break;
                 case QuestionType.Date: w.Name("type").Value("text").Name("inputType").Value("date"); break;
+                case QuestionType.Matrice: w.Name("type").Value("matrix"); break;
+                case QuestionType.Classement: w.Name("type").Value("ranking"); break;
+                case QuestionType.Emoticones:
+                    w.Name("type").Value("rating").Name("rateMin").Value(1).Name("rateMax").Value(5).Name("rateType").Value("smileys");
+                    break;
+                case QuestionType.Liste: w.Name("type").Value("dropdown"); break;
+                case QuestionType.Fichier:
+                    w.Name("type").Value("file").Name("maxSize").Value(5242880).Name("acceptedTypes").Value(".pdf,.jpg,.jpeg,.png")
+                     .Name("storeDataAsText").Value(false);
+                    break;
             }
             w.Name("name").Value(q.Cle);
             w.Name("title"); Localized(w, q.Libelle, langues);
             w.Name("isRequired").Value(q.Obligatoire);
 
-            if (q.Type == QuestionType.ChoixUnique || q.Type == QuestionType.ChoixMultiple)
+            if (q.Type == QuestionType.Matrice)
+            {
+                w.Name("columns"); Options(w, q.Options, langues);
+                w.Name("rows"); Options(w, q.Lignes, langues);
+            }
+            else if (q.Type == QuestionType.ChoixUnique || q.Type == QuestionType.ChoixMultiple
+                || q.Type == QuestionType.Classement || q.Type == QuestionType.Liste)
             {
                 w.Name("choices").BeginArray();
                 foreach (var o in q.Options.OrderBy(x => x.Ordre))
@@ -69,6 +85,18 @@ namespace Enquetes.Domain.Publishing
             var visibleIf = VisibleIf(q.ConditionAffichage, all);
             if (visibleIf != null) w.Name("visibleIf").Value(visibleIf);
             w.EndObject();
+        }
+
+        static void Options(JsonWriter w, IReadOnlyList<OptionDefinition> options, List<string> langues)
+        {
+            w.BeginArray();
+            foreach (var o in options.OrderBy(x => x.Ordre))
+            {
+                w.BeginObject().Name("value").Value(o.Valeur).Name("text");
+                Localized(w, o.Libelle, langues);
+                w.EndObject();
+            }
+            w.EndArray();
         }
 
         static void Localized(JsonWriter w, Libelle l, List<string> langues)

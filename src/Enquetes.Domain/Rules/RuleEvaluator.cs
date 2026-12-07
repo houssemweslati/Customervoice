@@ -77,8 +77,16 @@ namespace Enquetes.Domain.Rules
             if (champ == "score:ces") return Num(scores == null ? null : scores.Ces);
             if (champ.StartsWith("q:", StringComparison.Ordinal))
             {
+                var cle = champ.Substring(2);
+                var point = cle.IndexOf('.');
                 AnswerValue v;
-                return data.Reponses.TryGetValue(champ.Substring(2), out v) ? v : null;
+                if (point < 0) return data.Reponses.TryGetValue(cle, out v) ? v : null;
+                // q:cle.ligne → ligne d'une matrice, comparée comme un nombre si possible.
+                string valeur;
+                if (!data.Reponses.TryGetValue(cle.Substring(0, point), out v) || v == null || v.Lignes == null
+                    || !v.Lignes.TryGetValue(cle.Substring(point + 1), out valeur)) return null;
+                decimal n;
+                return Nombres.TryParse(valeur, out n) ? AnswerValue.FromNombre(n) : AnswerValue.FromTexte(valeur);
             }
             return null;
         }

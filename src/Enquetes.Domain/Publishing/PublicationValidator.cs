@@ -41,7 +41,17 @@ namespace Enquetes.Domain.Publishing
                     if (string.IsNullOrWhiteSpace(q.Libelle == null ? null : q.Libelle.Get(lang)))
                         erreurs.Add(nom + "libellé " + NomsLangues[lang] + " manquant.");
 
-                if (q.Type == QuestionType.ChoixUnique || q.Type == QuestionType.ChoixMultiple)
+                if (q.Type == QuestionType.Matrice)
+                {
+                    if (q.Lignes.Count < 1) erreurs.Add(nom + "la matrice doit avoir au moins une ligne.");
+                    if (q.Options.Count < 2) erreurs.Add(nom + "la matrice doit avoir au moins 2 colonnes.");
+                    foreach (var o in q.Lignes.Concat(q.Options))
+                        foreach (var lang in langues)
+                            if (string.IsNullOrWhiteSpace(o.Libelle == null ? null : o.Libelle.Get(lang)))
+                                erreurs.Add(nom + "libellé " + NomsLangues[lang] + " manquant pour « " + o.Valeur + " ».");
+                }
+                else if (q.Type == QuestionType.ChoixUnique || q.Type == QuestionType.ChoixMultiple
+                    || q.Type == QuestionType.Classement || q.Type == QuestionType.Liste)
                 {
                     if (q.Options.Count < 2) erreurs.Add(nom + "au moins 2 options sont nécessaires.");
                     foreach (var o in q.Options)
@@ -54,8 +64,8 @@ namespace Enquetes.Domain.Publishing
 
                 if (q.Indicateur == Indicateur.Nps && q.Type != QuestionType.Nps)
                     erreurs.Add(nom + "l'indicateur NPS exige une question de type NPS (0 à 10).");
-                if ((q.Indicateur == Indicateur.Csat || q.Indicateur == Indicateur.Ces) && q.Type != QuestionType.Etoiles)
-                    erreurs.Add(nom + "les indicateurs CSAT et CES exigent une question de type étoiles (1 à 5).");
+                if ((q.Indicateur == Indicateur.Csat || q.Indicateur == Indicateur.Ces) && q.Type != QuestionType.Etoiles && q.Type != QuestionType.Emoticones)
+                    erreurs.Add(nom + "les indicateurs CSAT et CES exigent une question de type étoiles ou émoticônes (1 à 5).");
 
                 var c = q.ConditionAffichage;
                 if (c != null)

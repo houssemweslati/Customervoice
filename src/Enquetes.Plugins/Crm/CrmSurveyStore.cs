@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Enquetes.Domain.Json;
 using Enquetes.Domain.Model;
 using Enquetes.Domain.Ports;
 using Enquetes.Domain.Publishing;
@@ -26,7 +27,7 @@ namespace Enquetes.Plugins.Crm
             var q = new QueryExpression(Question.Entity)
             {
                 ColumnSet = new ColumnSet(Question.Cle, Question.Page, Question.Ordre, Question.LibelleFr, Question.LibelleAr,
-                    Question.LibelleEn, Question.Type, Question.Obligatoire, Question.ConditionAffichage, Question.Indicateur),
+                    Question.LibelleEn, Question.Type, Question.Obligatoire, Question.ConditionAffichage, Question.Indicateur, Question.Lignes),
             };
             q.Criteria.AddCondition(Question.Enquete, ConditionOperator.Equal, enqueteId);
             q.Criteria.AddCondition("statecode", ConditionOperator.Equal, 0);
@@ -52,7 +53,8 @@ namespace Enquetes.Plugins.Crm
                     row.GetAttributeValue<bool>(Question.Obligatoire),
                     condition,
                     (Indicateur)(CrmMapping.Option(row, Question.Indicateur, 1) - 1),
-                    LoadOptions(row.Id)));
+                    LoadOptions(row.Id),
+                    Lignes(row, cle, illisibles)));
             }
             if (illisibles.Count > 0) throw new PublicationException(illisibles);
 
@@ -61,6 +63,12 @@ namespace Enquetes.Plugins.Crm
                 new Libelle(e.GetAttributeValue<string>(Enquete.MessageFinFr), e.GetAttributeValue<string>(Enquete.MessageFinAr),
                     e.GetAttributeValue<string>(Enquete.MessageFinEn)),
                 questions);
+        }
+
+        static IReadOnlyList<OptionDefinition> Lignes(Entity row, string cle, List<string> illisibles)
+        {
+            try { return LignesJson.Parse(row.GetAttributeValue<string>(Question.Lignes)); }
+            catch (Exception) { illisibles.Add("Question « " + cle + " » : lignes de la matrice illisibles."); return new List<OptionDefinition>(); }
         }
 
         IReadOnlyList<OptionDefinition> LoadOptions(Guid questionId)

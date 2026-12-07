@@ -63,6 +63,8 @@ namespace Enquetes.Plugins.Crm
         public const string Obligatoire = "inet_obligatoire";
         public const string ConditionAffichage = "inet_conditionaffichage";
         public const string Indicateur = "inet_indicateur";
+        public const string Lignes = "inet_lignes";
+        public const string Bibliotheque = "inet_bibliotheque";
     }
 
     public static class OptionReponse
