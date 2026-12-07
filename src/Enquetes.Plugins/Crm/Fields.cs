@@ -33,6 +33,8 @@ namespace Enquetes.Plugins.Crm
         public const string Langues = "inet_langues";
         public const string Statut = "inet_statut";
         public const string VersionPubliee = "inet_versionpubliee";
+        /// <summary>Enquête de suivi envoyée à la clôture d'un retour.</summary>
+        public const string EnqueteSuivi = "inet_enquetesuivi";
         public const string Logo = "inet_logo";
         public const string Couleur = "inet_couleur";
         public const string MessageFinFr = "inet_messagefin_fr";
@@ -110,6 +112,8 @@ namespace Enquetes.Plugins.Crm
         public const string DemandeRelance = "inet_demanderelance";
         /// <summary>Choix : 1 Désinscrit, 2 Sans consentement, 3 Sollicitation récente (vide = aucun).</summary>
         public const string MotifIgnore = "inet_motifignore";
+        /// <summary>Retour à traiter dont cette invitation est l'enquête de suivi.</summary>
+        public const string Retour = "inet_retour";
 
         public const int CanalEmail = 1, CanalTelephone = 2;
     }
@@ -169,6 +173,42 @@ namespace Enquetes.Plugins.Crm
         public const string File = "inet_file";
         public const string Priorite = "inet_priorite";
         public const string Destinataire = "inet_destinataire";
+        public const string Active = "inet_active";
+        public const string DelaiHeures = "inet_delaiheures";
+        public const string Attribution = "inet_attribution";
+        public const string AttribueUtilisateur = "inet_attribueutilisateur";
+        public const string AttribueEquipe = "inet_attribueequipe";
+        public const string EscaladeHeures = "inet_escaladeheures";
+        public const string EscaladeUtilisateur = "inet_escaladeutilisateur";
+    }
+
+    /// <summary>Retour à traiter (boucle fermée).</summary>
+    public static class Retour
+    {
+        public const string Entity = "inet_retour";
+        public const string Id = "inet_retourid";
+        public const string Name = "inet_name";
+        public const string Reponse = "inet_reponse";
+        public const string Contact = "inet_contact";
+        public const string Enquete = "inet_enquete";
+        public const string Statut = "inet_statut";
+        public const string Echeance = "inet_echeance";
+        public const string Escalade = "inet_escalade";
+        public const string CauseRacine = "inet_causeracine";
+        public const string CompteRendu = "inet_compterendu";
+        public const string RappeleLe = "inet_rappelele";
+        public const string ClotureLe = "inet_cloturele";
+        public const string EnvoyerSuivi = "inet_envoyersuivi";
+        public const string SuiviEnvoye = "inet_suivienvoye";
+        public const string NoteSuivi = "inet_notesuivi";
+    }
+
+    /// <summary>Référentiel des causes racines.</summary>
+    public static class CauseRacine
+    {
+        public const string Entity = "inet_causeracine";
+        public const string Id = "inet_causeracineid";
+        public const string Name = "inet_name";
         public const string Active = "inet_active";
     }
 

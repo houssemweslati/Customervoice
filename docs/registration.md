@@ -11,5 +11,7 @@ Plugin Registration Tool : isolation **Sandbox**, stockage **Database**.
 | InvitationPlugin | Update / `inet_invitation` | Post-opération (40) | Sync | `inet_demanderelance` |
 | ResponseCompletedPlugin | Update / `inet_reponse` | Post-opération (40) | **Async** | `inet_statut` |
 | ResponseCompletedPlugin | Create / `inet_reponse` | Post-opération (40) | **Async** | — |
+| RetourPlugin | Update / `inet_retour` | Pré-opération (20), image avant `PreImage` (`inet_causeracine`) | Sync | `inet_statut` |
+| RetourPlugin | Update / `inet_retour` | Post-opération (40) | Sync | `inet_statut` |
 
 Les étapes asynchrones : cocher « Supprimer la tâche système en cas de succès » selon la politique de l'organisation.

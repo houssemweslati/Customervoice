@@ -36,6 +36,11 @@ namespace Enquetes.Domain.Tests
             { var r = Handler(null).PrepareRelance(E, s, 0); Assert.False(r.Envoyer); Assert.Null(r.JetonHash); Assert.Equal(0, r.NbRelances); }
             Assert.False(Handler(null).PrepareRelance(E, StatutInvitation.Envoyee, 2).Envoyer);
         }
+        [Fact] public void Suivi_de_retour_passe_la_sollicitation_recente_pas_la_desinscription()
+        {
+            Assert.Equal(StatutInvitation.Envoyee, Handler(contact: new ContactPolicy(false, true, T0.AddDays(-3))).Prepare(E, C, Canal.Email, suiviRetour: true).Statut);
+            Assert.Equal(MotifIgnore.Desinscrit, Handler(contact: new ContactPolicy(true, true, T0.AddDays(-3))).Prepare(E, C, Canal.Email, suiviRetour: true).Motif);
+        }
         [Fact] public void Sollicitation_recente_motif() => Assert.Equal(MotifIgnore.SollicitationRecente, Handler(contact: new ContactPolicy(false, true, T0.AddDays(-3))).Prepare(E, C, Canal.Email).Motif);
 
         [Fact] public void Email_envoye_avec_jeton_et_expiration()

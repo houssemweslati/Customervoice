@@ -1,5 +1,6 @@
 using System;
 using Enquetes.Domain.Ports;
+using Enquetes.Domain.Retours;
 using Enquetes.Domain.Rules;
 using Enquetes.Domain.Scoring;
 
@@ -24,6 +25,11 @@ namespace Enquetes.Domain.Responses
             var ctx = _store.Load(reponseId);
             var scores = ScoreCalculator.Compute(ctx.Questions, ctx.Data);
             _store.SaveScores(reponseId, scores);
+            if (ctx.RetourId.HasValue)
+            {
+                var note = RetourPolicy.NoteDeSuivi(scores);
+                if (note.HasValue) _store.SetFollowUpNote(ctx.RetourId.Value, note.Value);
+            }
             if (ctx.IgnorerRegles) return;
 
             string description = null;

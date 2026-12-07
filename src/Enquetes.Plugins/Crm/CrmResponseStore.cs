@@ -44,11 +44,26 @@ namespace Enquetes.Plugins.Crm
                 nomContact = _service.Retrieve("contact", contactRef.Id, new ColumnSet("fullname")).GetAttributeValue<string>("fullname");
 
             CreateAnswerLines(reponseId, questions, data);
-            MarkInvitationAnswered(r.GetAttributeValue<EntityReference>(Reponse.Invitation));
+            var invitation = r.GetAttributeValue<EntityReference>(Reponse.Invitation);
+            MarkInvitationAnswered(invitation);
+            Guid? retourId = null;
+            if (invitation != null)
+            {
+                var retour = _service.Retrieve(Invitation.Entity, invitation.Id, new ColumnSet(Invitation.Retour))
+                    .GetAttributeValue<EntityReference>(Invitation.Retour);
+                if (retour != null) retourId = retour.Id;
+            }
 
             return new ResponseContext(reponseId, contactRef == null ? Guid.Empty : contactRef.Id, nomContact,
                 enquete.GetAttributeValue<string>(Enquete.Name), questions, data, enqueteRef.Id,
-                r.GetAttributeValue<bool>(Reponse.IgnorerRegles));
+                r.GetAttributeValue<bool>(Reponse.IgnorerRegles), retourId);
+        }
+
+        public void SetFollowUpNote(Guid retourId, int note)
+        {
+            var e = new Entity(Retour.Entity, retourId);
+            e[Retour.NoteSuivi] = note;
+            _service.Update(e);
         }
 
         void CreateAnswerLines(Guid reponseId, IReadOnlyList<QuestionDefinition> questions, ResponseData data)
@@ -94,7 +109,8 @@ namespace Enquetes.Plugins.Crm
             var q = new QueryExpression(Regle.Entity)
             {
                 ColumnSet = new ColumnSet(Regle.Name, Regle.Conditions, Regle.TypeAction, Regle.TitreModele, Regle.File,
-                    Regle.Priorite, Regle.Destinataire),
+                    Regle.Priorite, Regle.Destinataire, Regle.DelaiHeures, Regle.Attribution, Regle.AttribueUtilisateur,
+                    Regle.AttribueEquipe, Regle.EscaladeHeures, Regle.EscaladeUtilisateur),
             };
             q.Criteria.AddCondition(Regle.Enquete, ConditionOperator.Equal, enqueteId);
             q.Criteria.AddCondition(Regle.Active, ConditionOperator.Equal, true);
@@ -108,12 +124,20 @@ namespace Enquetes.Plugins.Crm
                 catch (Exception) { conditions = null; }
                 var file = e.GetAttributeValue<EntityReference>(Regle.File);
                 var dest = e.GetAttributeValue<EntityReference>(Regle.Destinataire);
+                var attribution = (Attribution)CrmMapping.Option(e, Regle.Attribution, (int)Attribution.ProprietaireContact);
+                var attribue = e.GetAttributeValue<EntityReference>(attribution == Attribution.Equipe ? Regle.AttribueEquipe : Regle.AttribueUtilisateur);
+                var escalade = e.GetAttributeValue<EntityReference>(Regle.EscaladeUtilisateur);
                 return new RegleActive(e.Id, e.GetAttributeValue<string>(Regle.Name), conditions,
                     new ActionRegle((TypeAction)CrmMapping.Option(e, Regle.TypeAction, (int)TypeAction.Incident),
                         e.GetAttributeValue<string>(Regle.TitreModele),
                         file == null ? (Guid?)null : file.Id,
                         e.GetAttributeValue<int?>(Regle.Priorite),
-                        dest == null ? (Guid?)null : dest.Id));
+                        dest == null ? (Guid?)null : dest.Id,
+                        e.GetAttributeValue<int?>(Regle.DelaiHeures),
+                        attribution,
+                        attribue == null ? (Guid?)null : attribue.Id,
+                        e.GetAttributeValue<int?>(Regle.EscaladeHeures),
+                        escalade == null ? (Guid?)null : escalade.Id));
             }).ToList();
         }
 

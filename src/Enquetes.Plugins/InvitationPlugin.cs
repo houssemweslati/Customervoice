@@ -111,7 +111,7 @@ namespace Enquetes.Plugins
             var canal = CrmMapping.Canal(CrmMapping.Option(target, Invitation.Canal, Invitation.CanalEmail));
             var store = new CrmInvitationStore(system);
             InvitationPreparation p;
-            try { p = new InvitationHandler(store, () => DateTime.UtcNow).Prepare(enquete.Id, contact.Id, canal); }
+            try { p = new InvitationHandler(store, () => DateTime.UtcNow).Prepare(enquete.Id, contact.Id, canal, target.GetAttributeValue<EntityReference>(Invitation.Retour) != null); }
             catch (InvalidOperationException ex) { throw new InvalidPluginExecutionException(ex.Message); }
 
             // Variables figées à la création : le portail et le questionnaire agent les reprennent telles quelles.

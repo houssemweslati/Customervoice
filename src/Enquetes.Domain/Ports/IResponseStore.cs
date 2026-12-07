@@ -7,12 +7,29 @@ using Enquetes.Domain.Scoring;
 namespace Enquetes.Domain.Ports
 {
     /// <summary>Valeurs CRM de <c>inet_regle.inet_typeaction</c>.</summary>
-    public enum TypeAction { Incident = 1, Tache = 2, Notification = 3 }
+    public enum TypeAction { Incident = 1, Tache = 2, Notification = 3, Retour = 4 }
+
+    /// <summary>Valeurs CRM de <c>inet_regle.inet_attribution</c>.</summary>
+    public enum Attribution { ProprietaireContact = 1, Utilisateur = 2, Equipe = 3 }
 
     public sealed class ActionRegle
     {
-        public ActionRegle(TypeAction type, string titreModele, Guid? fileId, int? priorite, Guid? destinataireId)
-        { Type = type; TitreModele = titreModele; FileId = fileId; Priorite = priorite; DestinataireId = destinataireId; }
+        public ActionRegle(TypeAction type, string titreModele, Guid? fileId, int? priorite, Guid? destinataireId,
+            int? delaiHeures = null, Attribution attribution = Attribution.ProprietaireContact, Guid? attribueId = null,
+            int? escaladeHeures = null, Guid? escaladeUtilisateurId = null)
+        {
+            Type = type; TitreModele = titreModele; FileId = fileId; Priorite = priorite; DestinataireId = destinataireId;
+            DelaiHeures = delaiHeures; Attribution = attribution; AttribueId = attribueId;
+            EscaladeHeures = escaladeHeures; EscaladeUtilisateurId = escaladeUtilisateurId;
+        }
+
+        /// <summary>Retour à traiter : délai de traitement (SLA) en heures.</summary>
+        public int? DelaiHeures { get; }
+        public Attribution Attribution { get; }
+        /// <summary>Utilisateur ou équipe selon <see cref="Attribution"/>.</summary>
+        public Guid? AttribueId { get; }
+        public int? EscaladeHeures { get; }
+        public Guid? EscaladeUtilisateurId { get; }
 
         public TypeAction Type { get; }
         /// <summary>Titre avec les marqueurs <c>{contact}</c> et <c>{enquete}</c>.</summary>
@@ -75,6 +92,9 @@ namespace Enquetes.Domain.Ports
 
         /// <summary>Clôt la ligne réservée : succès (avec l'enregistrement créé et un éventuel avertissement) ou erreur.</summary>
         void Complete(Guid regleId, Guid reponseId, bool succes, string enregistrementCree, string message);
+
+        /// <summary>Note de l'enquête de suivi, portée sur le retour à traiter.</summary>
+        void SetFollowUpNote(Guid retourId, int note);
     }
 
     /// <summary>Résultat d'une action : l'enregistrement créé et, le cas échéant, un avertissement (ex. mise en file impossible).</summary>

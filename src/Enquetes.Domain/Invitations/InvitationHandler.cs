@@ -47,14 +47,16 @@ namespace Enquetes.Domain.Invitations
 
         public InvitationHandler(IInvitationStore store, Func<DateTime> utcNow) { _store = store; _utcNow = utcNow; }
 
-        public InvitationPreparation Prepare(Guid enqueteId, Guid contactId, Canal canal)
+        /// <param name="suiviRetour">Enquête de suivi d'un retour clôturé : elle répond à la sollicitation précédente,
+        /// donc le délai anti-sollicitation ne s'applique pas (désinscription et consentement, si).</param>
+        public InvitationPreparation Prepare(Guid enqueteId, Guid contactId, Canal canal, bool suiviRetour = false)
         {
             var s = _store.LoadSettings(enqueteId);
             if (!s.VersionPublieeId.HasValue) throw new InvalidOperationException("L'enquête n'est pas publiée.");
             var version = s.VersionPublieeId.Value;
 
             var now = _utcNow();
-            var motif = Motif(_store.LoadContact(contactId), s, now);
+            var motif = Motif(_store.LoadContact(contactId), s, now, suiviRetour);
 
             // Téléphone : l'agent décide ; le motif l'avertit seulement.
             if (canal == Canal.Telephone) return new InvitationPreparation(StatutInvitation.Creee, version, null, null, null, null, motif);
@@ -88,12 +90,12 @@ namespace Enquetes.Domain.Invitations
         }
 
         /// <summary>Premier blocage dans l'ordre : désinscrit, sans consentement (si requis), sollicitation récente.</summary>
-        static MotifIgnore Motif(ContactPolicy c, EnqueteSettings s, DateTime now)
+        static MotifIgnore Motif(ContactPolicy c, EnqueteSettings s, DateTime now, bool suiviRetour)
         {
             if (c == null) return MotifIgnore.Aucun;
             if (c.Desinscrit) return MotifIgnore.Desinscrit;
             if (s.ConsentementRequis && !c.Consentement) return MotifIgnore.SansConsentement;
-            if (!SolicitationPolicy.PeutSolliciter(c.DerniereSollicitationUtc, s.DelaiSollicitationJours, now)) return MotifIgnore.SollicitationRecente;
+            if (!suiviRetour && !SolicitationPolicy.PeutSolliciter(c.DerniereSollicitationUtc, s.DelaiSollicitationJours, now)) return MotifIgnore.SollicitationRecente;
             return MotifIgnore.Aucun;
         }
     }

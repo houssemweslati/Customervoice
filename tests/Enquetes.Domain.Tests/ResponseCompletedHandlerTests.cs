@@ -18,6 +18,8 @@ namespace Enquetes.Domain.Tests
         {
             public ResponseContext Context; public IReadOnlyList<RegleActive> Regles;
             public Scores SavedScores; public bool ThrowOnFirstSuccessWrite;
+            public Dictionary<Guid, int> FollowUpNotes { get; } = new Dictionary<Guid, int>();
+            public void SetFollowUpNote(Guid retourId, int note) => FollowUpNotes[retourId] = note;
             public Dictionary<Guid, Ligne> Lignes { get; } = new Dictionary<Guid, Ligne>();
             public ResponseContext Load(Guid reponseId) => Context;
             public void SaveScores(Guid reponseId, Scores s) => SavedScores = s;
@@ -170,5 +172,7 @@ namespace Enquetes.Domain.Tests
             var r = Run(sat: 2, nps: 3, regles: new[] { RegleIncident("q:sat","inferieur","abc","a")[0], RegleTache("q:sat","inferieurOuEgal","2","b") });
             Assert.Single(r.Exec.Calls);
         }
+
+        [Fact] public void Reponse_de_suivi_note_le_retour() { var retour = Guid.NewGuid(); var r = Run(sat: 4, nps: 9, retourId: retour); Assert.Equal(4, r.Store.FollowUpNotes[retour]); }
     }
 }
