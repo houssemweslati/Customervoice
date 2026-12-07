@@ -61,15 +61,18 @@ namespace Enquetes.Plugins
             target[Invitation.DemandeRelance] = false;   // toujours remis à non
             if (!demandee) return;
 
-            var avant = Avant(context, system, new ColumnSet(Invitation.Statut, Invitation.NbRelances, Invitation.Enquete));
+            var avant = Avant(context, system, new ColumnSet(Invitation.Statut, Invitation.NbRelances, Invitation.Enquete,
+                Invitation.Contact, Invitation.Expiration));
             var enquete = avant.GetAttributeValue<EntityReference>(Invitation.Enquete);
-            if (enquete == null) return;
+            var contact = avant.GetAttributeValue<EntityReference>(Invitation.Contact);
+            if (enquete == null || contact == null) return;
             var statut = (StatutInvitation)CrmMapping.Option(avant, Invitation.Statut, (int)StatutInvitation.Creee);
             RelancePreparation r;
             try
             {
                 r = new InvitationHandler(new CrmInvitationStore(system), () => DateTime.UtcNow)
-                    .PrepareRelance(enquete.Id, statut, CrmMapping.Int(avant, Invitation.NbRelances, 0));
+                    .PrepareRelance(enquete.Id, contact.Id, statut, CrmMapping.Int(avant, Invitation.NbRelances, 0),
+                        avant.GetAttributeValue<DateTime?>(Invitation.Expiration));
             }
             catch (InvalidOperationException ex) { throw new InvalidPluginExecutionException(ex.Message); }
             if (!r.Envoyer) return;
@@ -136,6 +139,8 @@ namespace Enquetes.Plugins
             // Ne jamais laisser le lien (jeton brut) se propager aux pipelines enfants ou aux tâches asynchrones.
             context.SharedVariables.Remove(VarLien);
 
+            // E-mail créé et envoyé en SYSTEM : l'appelant peut être le compte du Service Enquêtes (rôle Portail, sans droit e-mail).
+            service = system;
             var reglages = service.Retrieve(Enquete.Entity, enquete.Id, new ColumnSet(Enquete.ModeleEmail, Enquete.Name));
             Guid modeleId;
             Entity email;
@@ -155,10 +160,10 @@ namespace Enquetes.Plugins
             }
 
             var variables = InvitationVariables.FromJson(variablesJson);
-            email["subject"] = (prefixeObjet ?? "") + VariableTemplate.ApplyToText(email.GetAttributeValue<string>("subject"), variables);
-            email["description"] = EmailLink.Insert(VariableTemplate.ApplyToText(email.GetAttributeValue<string>("description"), variables), lien);
+            email["subject"] = VariableTemplate.Sujet(prefixeObjet, email.GetAttributeValue<string>("subject"), variables, Limites.SujetActivite);
+            email["description"] = EmailLink.Insert(VariableTemplate.ApplyToHtml(email.GetAttributeValue<string>("description"), variables), lien);
             email["to"] = Parties(contact);
-            email["from"] = Parties(CrmConfiguration.Expediteur(system, new EntityReference("systemuser", context.UserId)));
+            email["from"] = Parties(CrmConfiguration.Expediteur(system, new EntityReference("systemuser", context.InitiatingUserId)));
             email["regardingobjectid"] = new EntityReference(Invitation.Entity, context.PrimaryEntityId);
             var emailId = service.Create(email);
             service.Execute(new SendEmailRequest { EmailId = emailId, IssueSend = true, TrackingToken = "" });

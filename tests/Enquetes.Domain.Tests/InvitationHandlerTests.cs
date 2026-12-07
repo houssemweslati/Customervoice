@@ -29,17 +29,28 @@ namespace Enquetes.Domain.Tests
         [Fact] public void Desinscrit_ignore_par_email() { var p = Handler(contact: new ContactPolicy(true, true, null)).Prepare(E, C, Canal.Email); Assert.Equal(StatutInvitation.Ignoree, p.Statut); Assert.Equal(MotifIgnore.Desinscrit, p.Motif); Assert.Null(p.JetonHash); }
         [Fact] public void Sans_consentement_ignore_si_requis() { Assert.Equal(MotifIgnore.SansConsentement, Handler(contact: new ContactPolicy(false, false, null), consentementRequis: true).Prepare(E, C, Canal.Email).Motif); Assert.Equal(StatutInvitation.Envoyee, Handler(contact: new ContactPolicy(false, false, null), consentementRequis: false).Prepare(E, C, Canal.Email).Statut); }
         [Fact] public void Telephone_jamais_bloque_mais_motif_signale() { var p = Handler(contact: new ContactPolicy(true, true, null)).Prepare(E, C, Canal.Telephone); Assert.Equal(StatutInvitation.Creee, p.Statut); Assert.Equal(MotifIgnore.Desinscrit, p.Motif); }
-        [Fact] public void Relance_nouveau_jeton() { var r = Handler(null).PrepareRelance(E, StatutInvitation.Ouverte, 1); Assert.True(r.Envoyer); Assert.Equal(TokenService.Hash(r.JetonBrut), r.JetonHash); Assert.Equal(2, r.NbRelances); Assert.Equal(T0.AddDays(30), r.ExpirationUtc); Assert.StartsWith("https://enq.exemple.tn/r/", r.Lien); }
+        [Fact] public void Relance_nouveau_jeton() { var r = Handler(null).PrepareRelance(E, C, StatutInvitation.Ouverte, 1, T0.AddDays(5)); Assert.True(r.Envoyer); Assert.Equal(TokenService.Hash(r.JetonBrut), r.JetonHash); Assert.Equal(2, r.NbRelances); Assert.Equal(T0.AddDays(30), r.ExpirationUtc); Assert.StartsWith("https://enq.exemple.tn/r/", r.Lien); }
         [Fact] public void Relance_refusee_apres_reponse_ou_deux_relances()   // Review Focus 2
         {
             foreach (var s in new[]{ StatutInvitation.Repondue, StatutInvitation.Expiree, StatutInvitation.Rebond, StatutInvitation.Ignoree })
-            { var r = Handler(null).PrepareRelance(E, s, 0); Assert.False(r.Envoyer); Assert.Null(r.JetonHash); Assert.Equal(0, r.NbRelances); }
-            Assert.False(Handler(null).PrepareRelance(E, StatutInvitation.Envoyee, 2).Envoyer);
+            { var r = Handler(null).PrepareRelance(E, C, s, 0, T0.AddDays(5)); Assert.False(r.Envoyer); Assert.Null(r.JetonHash); Assert.Equal(0, r.NbRelances); }
+            Assert.False(Handler(null).PrepareRelance(E, C, StatutInvitation.Envoyee, 2, T0.AddDays(5)).Envoyer);
         }
         [Fact] public void Suivi_de_retour_passe_la_sollicitation_recente_pas_la_desinscription()
         {
             Assert.Equal(StatutInvitation.Envoyee, Handler(contact: new ContactPolicy(false, true, T0.AddDays(-3))).Prepare(E, C, Canal.Email, suiviRetour: true).Statut);
             Assert.Equal(MotifIgnore.Desinscrit, Handler(contact: new ContactPolicy(true, true, T0.AddDays(-3))).Prepare(E, C, Canal.Email, suiviRetour: true).Motif);
+        }
+        [Fact] public void Relance_refusee_si_desinscrit_ou_sans_consentement()   // revue I1
+        {
+            Assert.False(Handler(contact: new ContactPolicy(true, true, null)).PrepareRelance(E, C, StatutInvitation.Envoyee, 0, T0.AddDays(5)).Envoyer);
+            Assert.False(Handler(contact: new ContactPolicy(false, false, null), consentementRequis: true).PrepareRelance(E, C, StatutInvitation.Envoyee, 0, T0.AddDays(5)).Envoyer);
+            Assert.True(Handler(contact: new ContactPolicy(false, true, T0.AddDays(-1))).PrepareRelance(E, C, StatutInvitation.Envoyee, 0, T0.AddDays(5)).Envoyer);
+        }
+        [Fact] public void Relance_refusee_si_lien_expire()   // revue I2
+        {
+            var r = Handler(null).PrepareRelance(E, C, StatutInvitation.Envoyee, 0, T0.AddDays(-1));
+            Assert.False(r.Envoyer); Assert.Null(r.JetonHash); Assert.Equal(0, r.NbRelances);
         }
         [Fact] public void Sollicitation_recente_motif() => Assert.Equal(MotifIgnore.SollicitationRecente, Handler(contact: new ContactPolicy(false, true, T0.AddDays(-3))).Prepare(E, C, Canal.Email).Motif);
 

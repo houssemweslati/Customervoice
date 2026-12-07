@@ -75,17 +75,25 @@ namespace Enquetes.Domain.Invitations
         /// <summary>Nombre maximal de relances par invitation.</summary>
         public const int MaxRelances = 2;
 
-        /// <summary>Relance par e-mail avec un nouveau jeton (l'ancien lien cesse de fonctionner).</summary>
-        public RelancePreparation PrepareRelance(Guid enqueteId, StatutInvitation statut, int nbRelances)
+        /// <summary>
+        /// Relance par e-mail avec un nouveau jeton (l'ancien lien cesse de fonctionner). Refusée si l'invitation n'est plus
+        /// Envoyée ou Ouverte, déjà relancée <see cref="MaxRelances"/> fois, si son lien a expiré, ou si le contact s'est désinscrit
+        /// ou n'a pas donné son consentement requis (le délai anti-sollicitation ne s'applique pas à une relance).
+        /// </summary>
+        public RelancePreparation PrepareRelance(Guid enqueteId, Guid contactId, StatutInvitation statut, int nbRelances, DateTime? expirationUtc)
         {
+            var refus = new RelancePreparation(false, null, null, null, null, nbRelances);
             bool relancable = (statut == StatutInvitation.Envoyee || statut == StatutInvitation.Ouverte) && nbRelances < MaxRelances;
-            if (!relancable) return new RelancePreparation(false, null, null, null, null, nbRelances);
+            if (!relancable) return refus;
+            var now = _utcNow();
+            if (expirationUtc.HasValue && expirationUtc.Value <= now) return refus;
 
             var s = _store.LoadSettings(enqueteId);
+            if (Motif(_store.LoadContact(contactId), s, now, suiviRetour: true) != MotifIgnore.Aucun) return refus;
             if (string.IsNullOrWhiteSpace(s.UrlPortail))
                 throw new InvalidOperationException("L'URL du portail n'est pas configurée (table inet_configuration).");
             var jeton = TokenService.NewToken();
-            return new RelancePreparation(true, jeton, TokenService.Hash(jeton), _utcNow().AddDays(s.ValiditeLiensJours),
+            return new RelancePreparation(true, jeton, TokenService.Hash(jeton), now.AddDays(s.ValiditeLiensJours),
                 EmailLink.Build(s.UrlPortail, jeton), nbRelances + 1);
         }
 

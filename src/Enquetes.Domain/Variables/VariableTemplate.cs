@@ -57,6 +57,20 @@ namespace Enquetes.Domain.Variables
             return Marqueur.Replace(texte, m => Connus.Contains(m.Groups[1].Value) ? Valeur(valeurs, m.Groups[1].Value) : m.Value);
         }
 
+        /// <summary>Même remplacement dans du HTML (corps d'e-mail) : chaque valeur est encodée en HTML.</summary>
+        public static string ApplyToHtml(string html, IReadOnlyDictionary<string, string> valeurs)
+        {
+            if (string.IsNullOrEmpty(html)) return html;
+            return Marqueur.Replace(html, m => Connus.Contains(m.Groups[1].Value)
+                ? System.Net.WebUtility.HtmlEncode(Valeur(valeurs, m.Groups[1].Value)) : m.Value);
+        }
+
+        /// <summary>Objet d'e-mail : préfixe + modèle avec variables, tronqué à <paramref name="max"/> caractères.</summary>
+        public static string Sujet(string prefixe, string modele, IReadOnlyDictionary<string, string> valeurs, int max)
+        {
+            return Responses.Texte.Tronquer((prefixe ?? "") + ApplyToText(modele, valeurs), max);
+        }
+
         static string Valeur(IReadOnlyDictionary<string, string> valeurs, string nom)
         {
             string v;

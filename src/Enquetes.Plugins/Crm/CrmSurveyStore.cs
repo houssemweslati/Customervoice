@@ -24,6 +24,10 @@ namespace Enquetes.Plugins.Crm
         {
             var e = _service.Retrieve(Enquete.Entity, enqueteId, new ColumnSet(Enquete.Name, Enquete.Langues,
                 Enquete.MessageFinFr, Enquete.MessageFinAr, Enquete.MessageFinEn, Enquete.Logique));
+            // Valeurs envoyées dans la même requête que la demande de publication : pas encore enregistrées en pré-opération.
+            if (_target != null)
+                foreach (var col in new[] { Enquete.Name, Enquete.Langues, Enquete.MessageFinFr, Enquete.MessageFinAr, Enquete.MessageFinEn, Enquete.Logique })
+                    if (_target.Contains(col)) e[col] = _target[col];
 
             var q = new QueryExpression(Question.Entity)
             {
