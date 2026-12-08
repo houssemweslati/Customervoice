@@ -205,6 +205,8 @@ namespace Enquetes.Installateur.Tests
             public Task<bool> AuditOrganisation(CancellationToken ct) => Task.FromResult(Installe);
             public Task<AssemblyExistante> LireAssembly(CancellationToken ct) => Task.FromResult(new AssemblyExistante(Installe, "2.0.0.0", Installe ? Empreinte.Sha256(new byte[] { 1 }) : null));
             public Task<IReadOnlyList<EtapeDef>> LireEtapes(CancellationToken ct) => Task.FromResult<IReadOnlyList<EtapeDef>>(Installe ? Plugins.Etapes : new EtapeDef[0]);
+            public bool CloudApis;
+            public Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(CloudApis ? (Installe ? CustomApis.Toutes.Select(a => a.NomUnique).ToList() : new List<string>()) : null);
             public Task<IReadOnlyList<string>> LireRoles(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Installe ? Roles.Construire(_s).Select(r => r.Nom).ToList() : new List<string>());
             public Task<IDictionary<string, string>> LireWebResources(IEnumerable<string> n, CancellationToken ct) => Task.FromResult<IDictionary<string, string>>(Installe ? new Dictionary<string, string> { ["inet_/enquetes/accueil.html"] = Convert.ToBase64String(new byte[] { 2 }) } : new Dictionary<string, string>());
             public Task<bool> ApplicationExiste(CancellationToken ct) => Task.FromResult(Installe);
@@ -287,6 +289,20 @@ namespace Enquetes.Installateur.Tests
             Assert.Equal(9, Plugins.Etapes.Count);
             Assert.True(Plugins.Etapes.Single(e => e.Nom == "Enquêtes · relance (pré)").Equivalent(new EtapeDef("x", "Enquetes.Plugins.InvitationPlugin", "Update", "inet_invitation", 20, 0, "inet_demanderelance", "inet_expiration, inet_contact,inet_enquete,inet_nbrelances,inet_statut")));
             Assert.Contains("$webresource:inet_/enquetes/tableau.html", Application.PlanDeSite());
+        }
+
+        [Fact] public async Task Custom_apis_creees_en_ligne_ignorees_on_prem()
+        {
+            var onprem = await Planificateur.Construire(new FauxBackend(), Schema.Charger(), Options(), default);
+            Assert.Equal(ActionPlan.AJour, onprem.Single(x => x.Categorie == Categorie.CustomApi).Action);
+            var b = new FauxBackend { CloudApis = true };
+            var cloud = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
+            Assert.Equal(3, cloud.Count(x => x.Categorie == Categorie.CustomApi && x.Action == ActionPlan.Creer));
+            await Executeur.Executer(cloud, b, Options(), new Journal(), default);
+            var i = b.Executes.FindIndex(x => x.StartsWith("CustomApi"));
+            Assert.True(i > b.Executes.FindLastIndex(x => x.StartsWith("Etape")) && i < b.Executes.FindIndex(x => x.StartsWith("Role")));
+            Assert.True(Plugins.Types.Contains("Enquetes.Plugins.PublierEnqueteApi"));
+            Assert.True(CustomApis.Comparer(new List<string>(), false).All(x => x.Action == ActionPlan.Conflit));
         }
     }
 }

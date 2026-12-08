@@ -26,3 +26,17 @@ dotnet build src/Enquetes.Plugins -c Release   # → src/Enquetes.Plugins/bin/Re
 scripts/test.sh [filtre]           # mêmes tests, via un mini-exécuteur compatible avec la syntaxe xUnit
 scripts/build-plugins-stub.sh      # compile les plugins contre une imitation du SDK CRM (tools/XrmStub), non déployable
 ```
+
+## Solution Visual Studio (`Enquetes.sln`)
+
+| Projet | Rôle | Cible |
+|---|---|---|
+| `src/Enquetes.Domain` | Logique métier commune | netstandard2.0 |
+| `src/Enquetes.Plugins` | Plugins CRM et Custom APIs (online) | .NET Framework 4.6.2, signé |
+| `src/Enquetes.Service` | Portail public + tâches planifiées | ASP.NET Core 8 |
+| `webresources/Enquetes.WebResources` | Les 8 web resources (build npm intégré) | Node.js 18+ |
+| `src/Enquetes.Installateur.Core` | Logique de l'installateur (Web API) | netstandard2.0 |
+| `src/Enquetes.Installateur` | Assistant d'installation WPF | .NET Framework 4.7.1 |
+| `tests/*` | Tests du domaine, du service et de l'installateur | net8.0 |
+
+Sous Windows (Visual Studio 2022 ou `dotnet build Enquetes.sln -c Release`) : SDK .NET 8, pack de ciblage .NET Framework 4.7.1, Node.js et accès à nuget.org.

@@ -60,7 +60,8 @@ namespace Enquetes.Installateur.Core
             new EtapeDef("Enquêtes · retour (post)", P + "RetourPlugin", "Update", "inet_retour", 40, 0, "inet_statut"),
         };
 
-        public static IReadOnlyList<string> Types { get { return Etapes.Select(e => e.Type).Distinct().ToList(); } }
+        /// <summary>Types à enregistrer : plugins des étapes et des Custom APIs.</summary>
+        public static IReadOnlyList<string> Types { get { return Etapes.Select(e => e.Type).Concat(CustomApis.Toutes.Select(a => a.Type)).Distinct().ToList(); } }
 
         public static IReadOnlyList<ElementPlan> Comparer(IReadOnlyList<EtapeDef> existantes)
         {
@@ -80,6 +81,55 @@ namespace Enquetes.Installateur.Core
             if (a == null || !a.Existe) return new ElementPlan(Categorie.Assembly, Assembly, ActionPlan.Creer, "version " + version);
             if (a.Version != version || a.Empreinte != empreinte) return new ElementPlan(Categorie.Assembly, Assembly, ActionPlan.MettreAJour, a.Version + " → " + version);
             return new ElementPlan(Categorie.Assembly, Assembly, ActionPlan.AJour, version);
+        }
+    }
+
+    // ---------- Custom APIs (online, ou on-prem si la table customapi existe) ----------
+
+    /// <summary>Types Dataverse des paramètres : 0 Boolean, 7 Integer, 10 String, 12 Guid.</summary>
+    public sealed class ParametreApi
+    {
+        public ParametreApi(string nom, int type, bool facultatif = false, string description = null) { Nom = nom; Type = type; Facultatif = facultatif; Description = description ?? nom; }
+        public string Nom { get; }
+        public int Type { get; }
+        public bool Facultatif { get; }
+        public string Description { get; }
+    }
+
+    public sealed class CustomApiDef
+    {
+        public CustomApiDef(string nomUnique, string libelle, string description, string type, IReadOnlyList<ParametreApi> entrees, IReadOnlyList<ParametreApi> sorties)
+        { NomUnique = nomUnique; Libelle = libelle; Description = description; Type = type; Entrees = entrees; Sorties = sorties; }
+        public string NomUnique { get; }
+        public string Libelle { get; }
+        public string Description { get; }
+        public string Type { get; }
+        public IReadOnlyList<ParametreApi> Entrees { get; }
+        public IReadOnlyList<ParametreApi> Sorties { get; }
+    }
+
+    public static class CustomApis
+    {
+        public const int Booleen = 0, Entier = 7, Texte = 10, Guid = 12;
+
+        public static readonly IReadOnlyList<CustomApiDef> Toutes = new[]
+        {
+            new CustomApiDef("inet_PublierEnquete", "Publier une enquête", "Publie une nouvelle version figée de l'enquête (erreurs : une par ligne).", "Enquetes.Plugins.PublierEnqueteApi",
+                new[] { new ParametreApi("EnqueteId", Guid) }, new[] { new ParametreApi("VersionId", Guid), new ParametreApi("Numero", Entier) }),
+            new CustomApiDef("inet_EnvoyerEnquete", "Envoyer une enquête", "Crée une invitation pour un contact (exclusions appliquées) et envoie l'e-mail.", "Enquetes.Plugins.EnvoyerEnqueteApi",
+                new[] { new ParametreApi("EnqueteId", Guid), new ParametreApi("ContactId", Guid), new ParametreApi("Canal", Entier, true), new ParametreApi("IncidentId", Guid, true) },
+                new[] { new ParametreApi("InvitationId", Guid), new ParametreApi("Statut", Entier), new ParametreApi("Motif", Entier) }),
+            new CustomApiDef("inet_RelancerInvitation", "Relancer une invitation", "Relance avec un nouveau lien si la relance est permise.", "Enquetes.Plugins.RelancerInvitationApi",
+                new[] { new ParametreApi("InvitationId", Guid) }, new[] { new ParametreApi("Relancee", Booleen) }),
+        };
+
+        /// <summary>existantes = null : la table customapi n'existe pas (on-prem 9.0) → rien à faire.</summary>
+        public static IReadOnlyList<ElementPlan> Comparer(IReadOnlyList<string> existantes, bool assemblyDisponible)
+        {
+            if (existantes == null) return new[] { new ElementPlan(Categorie.CustomApi, "Custom APIs", ActionPlan.AJour, "non disponibles sur cette version (déclencheurs de colonnes utilisés)") };
+            return Toutes.Select(a => !assemblyDisponible
+                ? new ElementPlan(Categorie.CustomApi, a.NomUnique, ActionPlan.Conflit, "assembly des plugins absente", a)
+                : new ElementPlan(Categorie.CustomApi, a.NomUnique, existantes.Contains(a.NomUnique) ? ActionPlan.AJour : ActionPlan.Creer, a.Libelle, a)).ToList();
         }
     }
 

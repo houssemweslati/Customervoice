@@ -17,3 +17,16 @@ Plugin Registration Tool : isolation **Sandbox**, stockage **Database**.
 Images : les étapes avec image avant fonctionnent aussi sans elle (le plugin relit l'enregistrement), mais l'image évite une lecture.
 
 Les étapes asynchrones : cocher « Supprimer la tâche système en cas de succès » selon la politique de l'organisation.
+
+## Custom APIs (Dataverse online, ou on-prem quand la table `customapi` existe)
+
+Enregistrées par l'installateur, non liées, de type action, exécutées par l'assembly `Enquetes.Plugins` (aucune étape à enregistrer) :
+
+| Nom unique | Type de plugin | Entrées | Sorties |
+|---|---|---|---|
+| `inet_PublierEnquete` | `Enquetes.Plugins.PublierEnqueteApi` | `EnqueteId` (Guid) | `VersionId` (Guid), `Numero` (Integer) |
+| `inet_EnvoyerEnquete` | `Enquetes.Plugins.EnvoyerEnqueteApi` | `EnqueteId`, `ContactId` (Guid) ; `Canal` (Integer, 1 e-mail / 2 téléphone), `IncidentId` (Guid) facultatifs | `InvitationId` (Guid), `Statut`, `Motif` (Integer) |
+| `inet_RelancerInvitation` | `Enquetes.Plugins.RelancerInvitationApi` | `InvitationId` (Guid) | `Relancee` (Boolean) |
+
+Elles passent par les déclencheurs déjà en place (`inet_demandepublication`, création d'invitation, `inet_demanderelance`) :
+mêmes contrôles et mêmes plugins qu'en on-prem 9.0. L'éditeur appelle `inet_PublierEnquete` quand elle existe, sinon le déclencheur de colonne.

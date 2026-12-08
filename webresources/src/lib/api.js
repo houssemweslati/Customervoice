@@ -150,6 +150,11 @@ export function createApi({ baseUrl, fetchImpl = globalThis.fetch.bind(globalThi
       await http('DELETE', (await entitySet(entity)) + '(' + clean(id) + ')');
     },
 
+    /** Action ou Custom API non liée (POST), renvoie la réponse JSON. */
+    async action(nom, corps) {
+      return json(await http('POST', nom, corps || {}));
+    },
+
     /** Utilisateur connecté. */
     async whoAmI() { return json(await http('GET', 'WhoAmI')); },
 

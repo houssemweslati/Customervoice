@@ -155,6 +155,26 @@ namespace Enquetes.Installateur.Core
             return r;
         }
 
+        public async Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct)
+        {
+            if (await _api.GetOuNull("EntityDefinitions(LogicalName='customapi')?$select=LogicalName", ct).ConfigureAwait(false) == null) return null;
+            return (await _api.Liste("customapis?$select=uniquename&$filter=startswith(uniquename,'inet_')", ct).ConfigureAwait(false)).Select(a => a.S("uniquename")).ToList();
+        }
+
+        /// <summary>Custom API non liée, action (pas une fonction), exécutée par le plugin indiqué ; paramètres et propriétés de réponse.</summary>
+        async Task CustomApi(CustomApiDef a, CancellationToken ct)
+        {
+            var type = (await _api.Liste("plugintypes?$select=plugintypeid&$filter=typename eq '" + a.Type + "'", ct).ConfigureAwait(false)).First().G("plugintypeid").Value;
+            var id = await _api.Creer("customapis", D("uniquename", a.NomUnique, "name", a.NomUnique, "displayname", a.Libelle, "description", a.Description,
+                "bindingtype", 0, "isfunction", false, "isprivate", false, "allowedcustomprocessingsteptype", 0, "plugintypeid@odata.bind", Bind("plugintypes", type)), ct, solution: true).ConfigureAwait(false);
+            foreach (var p in a.Entrees)
+                await _api.Creer("customapirequestparameters", D("uniquename", p.Nom, "name", a.NomUnique + "." + p.Nom, "displayname", p.Nom, "description", p.Description,
+                    "type", p.Type, "isoptional", p.Facultatif, "customapiid@odata.bind", Bind("customapis", id)), ct, solution: true).ConfigureAwait(false);
+            foreach (var p in a.Sorties)
+                await _api.Creer("customapiresponseproperties", D("uniquename", p.Nom, "name", a.NomUnique + "." + p.Nom, "displayname", p.Nom, "description", p.Description,
+                    "type", p.Type, "customapiid@odata.bind", Bind("customapis", id)), ct, solution: true).ConfigureAwait(false);
+        }
+
         public async Task<IReadOnlyList<string>> LireRoles(CancellationToken ct)
         {
             return (await _api.Liste("roles?$select=name&$filter=startswith(name,'Enquêtes') and _parentroleid_value eq null", ct).ConfigureAwait(false)).Select(r => r.S("name")).ToList();
@@ -206,6 +226,7 @@ namespace Enquetes.Installateur.Core
                 case Categorie.Publication: await _api.Action("PublishAllXml", null, ct).ConfigureAwait(false); break;
                 case Categorie.Assembly: await Assembly(o, ct).ConfigureAwait(false); break;
                 case Categorie.Etape: await Etape((EtapeDef)e.Definition, ct).ConfigureAwait(false); break;
+                case Categorie.CustomApi: await CustomApi((CustomApiDef)e.Definition, ct).ConfigureAwait(false); break;
                 case Categorie.Role: await Role((RoleDef)e.Definition, ct).ConfigureAwait(false); break;
                 case Categorie.WebResource: await WebResource((WebResourceDef)e.Definition, ct).ConfigureAwait(false); break;
                 case Categorie.Formulaire: await Onglets(ct).ConfigureAwait(false); break;

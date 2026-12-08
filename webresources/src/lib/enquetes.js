@@ -111,9 +111,18 @@ export async function dupliquer(api, sourceId, nom) {
   return id;
 }
 
-/** Demande de publication : le plugin compile, contrôle et crée la version (ou renvoie la liste des erreurs). */
+/**
+ * Publication : Custom API inet_PublierEnquete quand elle existe (online), sinon déclencheur de colonne (on-prem 9.0).
+ * Dans les deux cas le plugin compile, contrôle et crée la version, ou renvoie la liste des erreurs.
+ */
 export async function publier(api, enqueteId) {
+  try {
+    return await api.action('inet_PublierEnquete', { EnqueteId: enqueteId });
+  } catch (e) {
+    if (e.status !== 404 && !/inet_PublierEnquete|Resource not found|not found for the segment/i.test(e.message || '')) throw e;
+  }
   await api.update('inet_enquete', enqueteId, { inet_demandepublication: true });
+  return null;
 }
 
 /** Erreurs de publication : le plugin les renvoie dans un seul message, une par ligne. */

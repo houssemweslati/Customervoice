@@ -52,6 +52,8 @@ namespace Enquetes.Installateur.Core
         Task<bool> AuditOrganisation(CancellationToken ct);
         Task<AssemblyExistante> LireAssembly(CancellationToken ct);
         Task<IReadOnlyList<EtapeDef>> LireEtapes(CancellationToken ct);
+        /// <summary>Custom APIs de la solution déjà présentes ; null si la table customapi n'existe pas (on-prem 9.0).</summary>
+        Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct);
         Task<IReadOnlyList<string>> LireRoles(CancellationToken ct);
         Task<IDictionary<string, string>> LireWebResources(IEnumerable<string> noms, CancellationToken ct);
         Task<bool> ApplicationExiste(CancellationToken ct);
@@ -82,6 +84,7 @@ namespace Enquetes.Installateur.Core
             plan.Add(assembly);
             if (assembly.Action != ActionPlan.Conflit) plan.AddRange(Plugins.Comparer(await b.LireEtapes(ct).ConfigureAwait(false)));
             else plan.AddRange(Plugins.Etapes.Select(e => new ElementPlan(Categorie.Etape, e.Nom, ActionPlan.Conflit, "assembly des plugins absente", e)));
+            plan.AddRange(CustomApis.Comparer(await b.LireCustomApis(ct).ConfigureAwait(false), assembly.Action != ActionPlan.Conflit));
 
             var roles = await b.LireRoles(ct).ConfigureAwait(false);
             foreach (var r in Roles.Construire(s))

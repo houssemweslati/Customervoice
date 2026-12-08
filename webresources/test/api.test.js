@@ -49,3 +49,19 @@ test('message d\'erreur du CRM remonté tel quel', async () => {
   const api = createApi({ baseUrl: 'https://x', fetchImpl: f });
   await assert.rejects(api.update('inet_enquete', 'e', { inet_demandepublication: true }), /libellé arabe manquant/);
 });
+
+test('publication : Custom API si présente, sinon déclencheur de colonne', async () => {
+  const { publier } = await import('../src/lib/enquetes.js');
+  const appels = [];
+  const faux = absente => ({
+    action: async (nom, corps) => { appels.push(['action', nom, corps]); if (absente) { const e = new Error("Resource not found for the segment 'inet_PublierEnquete'."); e.status = 404; throw e; } return { VersionId: 'v' }; },
+    update: async (t, id, c) => appels.push(['update', t, id, c]),
+  });
+  assert.deepEqual(await publier(faux(false), 'e1'), { VersionId: 'v' });
+  assert.equal(appels.length, 1);
+  appels.length = 0;
+  assert.equal(await publier(faux(true), 'e1'), null);
+  assert.deepEqual(appels[1], ['update', 'inet_enquete', 'e1', { inet_demandepublication: true }]);
+  const refus = { action: async () => { const e = new Error('Question « sat » : libellé arabe manquant.'); e.status = 400; throw e; }, update: async () => assert.fail('pas de repli') };
+  await assert.rejects(publier(refus, 'e1'), /libellé arabe/);
+});
