@@ -17,7 +17,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XrmStub", "tools\XrmStub\Xr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomerVoice.Workflows", "src\CustomerVoice.Workflows\CustomerVoice.Workflows.csproj", "{154ACFB5-672B-401C-93AC-BC6112F439F6}"
 EndProject
-Project("{fae04ec0-301f-11d3-bf4b-00c04f79efbc}") = "CustomerVoice.Portal", "src\CustomerVoice.Portal\CustomerVoice.Portal.csproj", "{A404C3A2-2D8B-46F9-BB73-E1384C2D6CCC}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CustomerVoice.Portal", "src\CustomerVoice.Portal\CustomerVoice.Portal.csproj", "{A404C3A2-2D8B-46F9-BB73-E1384C2D6CCC}"
 EndProject
 Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "CustomerVoice.Shared", "src\CustomerVoice.Shared\CustomerVoice.Shared.shproj", "{DC268525-F00D-45DC-B3F8-EEA1D954A7DD}"
 EndProject

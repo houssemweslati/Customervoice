@@ -23,7 +23,7 @@ le bac à sable des plugins — chaque DLL enregistrée dans le CRM est autonome
 
 ## Construire (Windows)
 
-`scripts\construire.cmd` : MSBuild de Visual Studio 2022 / Build Tools (charges web ASP.NET et .NET desktop, packs de
+`scripts\construire.cmd` : MSBuild de Visual Studio 2022 / Build Tools (charge .NET desktop, packs de
 ciblage 4.6.2, 4.7.1, 4.8), Node.js et accès à nuget.org. Produit `crm\plugins\*.dll`, `portail\` et `installateur\`.
 
 ## Tester sans accès à NuGet

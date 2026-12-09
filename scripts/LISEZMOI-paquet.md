@@ -15,7 +15,7 @@
 
 ## 1. Compiler (une fois, sous Windows)
 
-Sur un poste avec Visual Studio 2022 ou les Build Tools 2022 (charges « Développement web ASP.NET » et « .NET desktop »,
+Sur un poste avec Visual Studio 2022 ou les Build Tools 2022 (charge « .NET desktop »,
 packs de ciblage 4.6.2, 4.7.1 et 4.8) et l'accès à nuget.org :
 
 ```
