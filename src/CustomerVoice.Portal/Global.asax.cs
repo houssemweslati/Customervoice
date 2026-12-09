@@ -2,6 +2,7 @@ using System;
 using System.Configuration;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Threading;
 using System.Web;
 using System.Web.Hosting;
@@ -9,40 +10,60 @@ using System.Web.Mvc;
 using System.Web.Routing;
 using CustomerVoice.Crm;
 using CustomerVoice.Portal.Logique;
+using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Tooling.Connector;
 
 namespace CustomerVoice.Portal
 {
     /// <summary>
-    /// Démarrage du portail : routes, connexion au CRM (CrmServiceClient, chaîne « CustomerVoice.Crm » du Web.config, à chiffrer
+    /// Démarrage du portail : routes, pool de connexions au CRM (CrmServiceClient, chaîne « CustomerVoice.Crm » du Web.config, à chiffrer
     /// avec aspnet_regiis -pe "connectionStrings"), file locale, et chaque minute : rejeu de la file + supervision.
     /// Le pool IIS doit être en démarrage « AlwaysRunning » avec le préchargement activé (fait par l'installateur).
     /// </summary>
     public class MvcApplication : HttpApplication
     {
         static readonly object Verrou = new object();
-        static CrmServiceClient _client;
+        static PoolCrm _pool;
         static Timer _minuteur;
         public static FileAttente File { get; private set; }
         public static LimiteDebit Lecture { get; private set; }
         public static LimiteDebit Ecriture { get; private set; }
         public const string Version = "portail 2.0.0";
 
-        /// <summary>Service CRM partagé ; reconstruit si la connexion est tombée.</summary>
+        /// <summary>Accès CRM partagé : un pool de connexions (voir <see cref="PoolCrm"/>) créé au premier besoin.</summary>
         public static IEnquetesStore Store()
         {
             lock (Verrou)
             {
-                if (_client == null || !_client.IsReady)
+                if (_pool == null)
                 {
                     var cs = ConfigurationManager.ConnectionStrings["CustomerVoice.Crm"];
                     if (cs == null || string.IsNullOrWhiteSpace(cs.ConnectionString)) throw new CrmIndisponibleException("Chaîne de connexion « CustomerVoice.Crm » absente du Web.config.");
-                    var c = new CrmServiceClient(cs.ConnectionString);
-                    if (!c.IsReady) throw new CrmIndisponibleException("Connexion au CRM impossible : " + c.LastCrmError, c.LastCrmException);
-                    _client = c;
+                    var chaine = cs.ConnectionString;
+                    _pool = new PoolCrm("CustomerVoice.Crm", PoolCrm.Taille(ConfigurationManager.AppSettings["CustomerVoice:ConnexionsCrm"]), () => Connecter(chaine));
                 }
-                return new SdkStore(_client);
+                return new SdkStore(_pool);
             }
+        }
+
+        /// <summary>
+        /// Ouvre UNE connexion indépendante (RequireNewInstance=True : sans cela le SDK partage la connexion sous-jacente entre
+        /// clients, et en libérer un coupe les autres). La validation des certificats TLS reste celle de Windows.
+        /// </summary>
+        static ConnexionCrm Connecter(string chaine)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            if (chaine.IndexOf("RequireNewInstance", StringComparison.OrdinalIgnoreCase) < 0) chaine = chaine.TrimEnd(';') + ";RequireNewInstance=True";
+            var client = new CrmServiceClient(chaine);
+            if (!client.IsReady)
+            {
+                var erreur = client.LastCrmError;
+                client.Dispose();
+                throw new CrmIndisponibleException("Connexion au CRM impossible : " + PoolCrm.Masquer(erreur));
+            }
+            var service = (IOrganizationService)client.OrganizationWebProxyClient ?? client.OrganizationServiceProxy;
+            if (service == null) { client.Dispose(); throw new CrmIndisponibleException("Connexion au CRM sans proxy de service."); }
+            return new ConnexionCrm(service, client);
         }
 
         public static PortailService Portail()
@@ -55,7 +76,14 @@ namespace CustomerVoice.Portal
             MvcHandler.DisableMvcResponseHeader = true;
             RouteConfig.RegisterRoutes(RouteTable.Routes);
             var dossier = ConfigurationManager.AppSettings["CustomerVoice:DossierFile"];
-            File = new FileAttente(string.IsNullOrWhiteSpace(dossier) ? Path.Combine(HostingEnvironment.MapPath("~/App_Data"), "file-attente") : dossier);
+            var chemin = string.IsNullOrWhiteSpace(dossier) ? Path.Combine(HostingEnvironment.MapPath("~/App_Data"), "file-attente") : dossier;
+            try { File = new FileAttente(chemin); }
+            catch (UnauthorizedAccessException e)
+            {
+                // Ce n'est pas un dossier manquant : le compte du pool IIS n'a pas le droit d'écrire.
+                throw new InvalidOperationException("Accès refusé à " + chemin + " : donnez le droit Modification au compte du pool IIS "
+                    + "(« IIS AppPool\\<nom du pool> ») sur App_Data — l'installateur le fait (icacls).", e);
+            }
             int parMinute;
             if (!int.TryParse(ConfigurationManager.AppSettings["CustomerVoice:RequetesParMinute"], out parMinute)) parMinute = 60;
             Lecture = new LimiteDebit(parMinute);
@@ -80,7 +108,7 @@ namespace CustomerVoice.Portal
             finally { Interlocked.Exchange(ref _enCours, 0); }
         }
 
-        protected void Application_End() { if (_minuteur != null) _minuteur.Dispose(); }
+        protected void Application_End() { if (_minuteur != null) _minuteur.Dispose(); lock (Verrou) if (_pool != null) _pool.Dispose(); }
 
         protected void Application_PreSendRequestHeaders()
         {

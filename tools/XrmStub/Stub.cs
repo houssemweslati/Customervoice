@@ -16,7 +16,12 @@ namespace Microsoft.Xrm.Sdk
         void Delete(string entityName, Guid id);
         OrganizationResponse Execute(OrganizationRequest request);
         EntityCollection RetrieveMultiple(Query.QueryBase query);
+        void Associate(string entityName, Guid entityId, Relationship relationship, EntityReferenceCollection relatedEntities);
+        void Disassociate(string entityName, Guid entityId, Relationship relationship, EntityReferenceCollection relatedEntities);
     }
+
+    public sealed class Relationship { public Relationship() { } public Relationship(string schemaName) { SchemaName = schemaName; } public string SchemaName { get; set; } }
+    public sealed class EntityReferenceCollection : System.Collections.ObjectModel.Collection<EntityReference> { }
 
     public interface IOrganizationServiceFactory { IOrganizationService CreateOrganizationService(Guid? userId); }
 
