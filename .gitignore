@@ -1,5 +1,86 @@
+# ---- Projet ----
 .superpowers/
-bin/
-obj/
 out/
+
+# ---- Visual Studio ----
+.vs/
+*.suo
 *.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.rsuser
+launchSettings.json
+*.DotSettings.user
+
+# Sorties de compilation
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ll]og/
+[Ll]ogs/
+*.pdb
+*.ilk
+*.obj
+*.cache
+*.tlog
+*.log
+*.vspscc
+*.vssscc
+*_i.c
+*_p.c
+*.tmp
+*.tmp_proj
+
+# NuGet
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+
+# Tests et couverture
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+
+# Publication web / IIS
+[Pp]ublish[Pp]rofiles/*.pubxml.user
+*.[Pp]ublish.xml
+*.azurePubxml
+*.pubxml.user
+*.publishproj
+App_Data/file-attente/
+*.illisible
+
+# ReSharper / Rider / VS Code
+_ReSharper*/
+*.[Rr]e[Ss]harper
+.idea/
+*.sln.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Node (web resources)
+node_modules/
+npm-debug.log*
+
+# Divers Windows / macOS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
