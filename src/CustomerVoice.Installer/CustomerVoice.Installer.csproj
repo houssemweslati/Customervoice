@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Assistant d'installation : WPF, .NET Framework 4.7.1. À compiler sous Windows :
-       dotnet build src\CustomerVoice.Installer -c Release   (ou Visual Studio 2019/2022). -->
+       Visual Studio 2022 ou scripts\construire.cmd. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net471</TargetFramework>
@@ -12,7 +12,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\CustomerVoice.Installer.Logique\CustomerVoice.Installer.Logique.csproj" />
+    <!-- Seul code commun utilisé : le lecteur/écrivain JSON du projet partagé (pas de référence de projet). -->
+    <Compile Include="..\CustomerVoice.Shared\JsonLibre.cs" Link="Shared\JsonLibre.cs" />
+    <EmbeddedResource Include="Logique\schema.txt" LogicalName="CustomerVoice.Installer.Logique.schema.txt" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <Reference Include="System.Security" />
     <Reference Include="System.Net.Http" />
   </ItemGroup>
