@@ -33,11 +33,20 @@ namespace CustomerVoice.Tests.Installer
                 if (r is RetrieveEntityRequest)
                 {
                     var n = ((RetrieveEntityRequest)r).LogicalName;
+                    if (!TableExiste(n)) throw new InvalidOperationException("Could not find entity with name " + n + ".");
                     return new RetrieveEntityResponse { EntityMetadata = new Microsoft.Xrm.Sdk.Metadata.EntityMetadata { LogicalName = n, ObjectTypeCode = n == "contact" ? 2 : n == "incident" ? 112 : 10000 } };
                 }
                 return new OrganizationResponse();
             }
-            public EntityCollection RetrieveMultiple(QueryBase q) { var f = ((FetchExpression)q).Query; Fetchs.Add(f); return new EntityCollection(Reponses(f).ToList()); }
+            public Func<string, bool> TableExiste = t => true;
+            public EntityCollection RetrieveMultiple(QueryBase q)
+            {
+                var f = q is FetchExpression ? ((FetchExpression)q).Query : "<fetch><entity name='" + ((QueryExpression)q).EntityName + "'></entity></fetch>";
+                Fetchs.Add(f);
+                var t = System.Text.RegularExpressions.Regex.Match(f, "entity name='([^']+)'").Groups[1].Value;
+                if (!TableExiste(t)) throw new InvalidOperationException("The entity with a name = '" + t + "' with namemapping = 'Logical' was not found in the MetadataCache.");
+                return new EntityCollection(Reponses(f).ToList());
+            }
             public void Associate(string n, Guid id, Relationship r, EntityReferenceCollection c) { }
             public void Disassociate(string n, Guid id, Relationship r, EntityReferenceCollection c) { }
         }
@@ -85,6 +94,15 @@ namespace CustomerVoice.Tests.Installer
             Assert.Equal(2, f.Count);
             Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='2' />", f[0]);
             Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='112' />", f[1]);
+        }
+
+        [Fact] public void Tables_de_la_solution_absentes_sans_exception_ni_requete()
+        {
+            var s = new FauxService { TableExiste = t => !t.StartsWith("inet_") };
+            var b = new BackendSdk(s, Schema.Charger(), "https://crm/Org");
+            Assert.Equal(0, b.NombreCausesRacines(CancellationToken.None).Result);
+            Assert.False(b.DemoPresente(CancellationToken.None).Result);
+            Assert.False(s.Fetchs.Any(f => f.Contains("entity name='inet_")));
         }
 
         [Fact] public void Web_resource_creee_dans_la_solution()
