@@ -105,7 +105,7 @@ namespace CustomerVoice.Tests.Installer
         {
             var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm.exemple.tn/Contoso", Domaine = "EXEMPLE", Utilisateur = "admin", MotDePasse = "x" };
             Assert.Empty(p.Erreurs());
-            Assert.Equal("AuthType=AD;Url=https://crm.exemple.tn/Contoso;Domain=EXEMPLE;Username=svc;Password=…;RequireNewInstance=true", PortailIis.ModeleChaine(p, "EXEMPLE\\svc"));
+            Assert.Equal("AuthType=AD;Url=https://crm.exemple.tn/Contoso;Domain=EXEMPLE;Username=EXEMPLE\\svc;Password=…;RequireNewInstance=true", PortailIis.ModeleChaine(p, "EXEMPLE\\svc"));
         }
 
 
@@ -127,16 +127,27 @@ namespace CustomerVoice.Tests.Installer
             Assert.NotEmpty(new ProfilConnexion { Mode = ModeConnexion.OAuth, Url = "pas une url" }.Erreurs());
         }
 
-        [Fact] public void Chaine_ad_comme_crmfactory_domaine_en_prefixe_et_mot_de_passe_echappe()
+        [Fact] public void Chaine_ad_comme_crmfactory_login_garde_son_domaine_et_mot_de_passe_echappe()
         {
+            // Comme Synchro2CRM : Username = login complet (DOMAINE\\compte) — ADFS (revendications) refuse un compte sans domaine (ID3242).
             var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crmprod365.meditel.int", Domaine = "Meditel", Utilisateur = "MEDITEL\\crmadminREC", MotDePasse = "a;b='c" };
             var b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = p.Chaine() };
             Assert.Equal("AD", b["AuthType"]);
             Assert.Equal("https://crmprod365.meditel.int", b["Url"]);
-            Assert.Equal("MEDITEL", b["Domain"]);
-            Assert.Equal("crmadminREC", b["Username"]);
+            Assert.Equal("Meditel", b["Domain"]);
+            Assert.Equal("MEDITEL\\crmadminREC", b["Username"]);
             Assert.Equal("a;b='c", b["Password"]);
             Assert.Equal("True", b["RequireNewInstance"]);
+        }
+
+        [Fact] public void Chaine_ad_login_sans_domaine_prefixe_par_le_domaine_saisi()
+        {
+            var b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Domaine = "MEDITEL", Utilisateur = "crmadminREC", MotDePasse = "x" }.Chaine() };
+            Assert.Equal("MEDITEL\\crmadminREC", b["Username"]); Assert.Equal("MEDITEL", b["Domain"]);
+            var sansDomaine = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Utilisateur = "MEDITEL\\crmadminREC", MotDePasse = "x" }.Chaine() };
+            Assert.Equal("MEDITEL", sansDomaine["Domain"]); Assert.Equal("MEDITEL\\crmadminREC", sansDomaine["Username"]);
+            var upn = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Domaine = "MEDITEL", Utilisateur = "crmadmin@meditel.int", MotDePasse = "x" }.Chaine() };
+            Assert.Equal("crmadmin@meditel.int", upn["Username"]);
         }
 
         [Fact] public void Chaine_par_mode()

@@ -74,11 +74,14 @@ namespace CustomerVoice.Installer.Logique
                 case ModeConnexion.AdUtilisateurCourant:
                     b["AuthType"] = "AD"; b["Url"] = UrlOrganisation; break;
                 case ModeConnexion.AdIdentifiants:
+                    // Comme Synchro2CRM : le login part complet (DOMAINE\compte). Un serveur en authentification par
+                    // revendications (ADFS) refuse un compte sans domaine (ID3242).
                     var u = (Utilisateur ?? "").Trim(); var d = (Domaine ?? "").Trim();
                     var i = u.IndexOf('\\');
-                    if (i > 0) { d = u.Substring(0, i); u = u.Substring(i + 1); }
+                    if (i > 0 && d.Length == 0) d = u.Substring(0, i);
+                    else if (i < 0 && !u.Contains("@") && d.Length > 0) u = d + "\\" + u;
                     b["AuthType"] = "AD"; b["Url"] = UrlOrganisation;
-                    if (d.Length > 0 && !u.Contains("@")) b["Domain"] = d;
+                    if (d.Length > 0) b["Domain"] = d;
                     b["Username"] = u; b["Password"] = MotDePasse ?? "";
                     break;
                 case ModeConnexion.OAuth:
