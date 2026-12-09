@@ -27,9 +27,10 @@ Le code commun (domaine, accès CRM) est un **projet partagé** compilé dans ch
 
 ## 2. Installer dans le CRM (installateur web)
 
-1. Créer dans IIS un site ou une application pointant sur `installateur\` : pool .NET 4.0 intégré, **authentification
-   Windows activée, anonyme désactivée**. L'accès est réservé aux administrateurs du serveur (`Web.config`).
-   À n'ouvrir que sur le réseau interne, le temps de l'installation.
+1. Créer dans IIS un site ou une application pointant sur `installateur\` : pool .NET 4.0 intégré, authentification
+   anonyme (pas d'authentification Windows). Par défaut l'installateur ne répond qu'au serveur lui-même : l'ouvrir dans un
+   navigateur sur ce serveur, ou mettre `CustomerVoice:AccesDistant` à `true` dans le `Web.config` (réseau interne, le temps
+   de l'installation).
 2. Ouvrir le site dans le navigateur, avec un compte **Administrateur système** du CRM :
    1. **Connexion** par le SDK CRM (`CrmServiceClient`, comme les autres applications .NET) : on-prem AD (domaine,
       utilisateur, mot de passe — l'URL peut ne pas nommer l'organisation) ou compte du pool IIS ; online : utilisateur et

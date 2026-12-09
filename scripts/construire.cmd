@@ -2,7 +2,7 @@
 rem Compile sous Windows toute la solution CustomerVoice.sln et prépare le paquet :
 rem   crm\plugins\CustomerVoice.Plugins.dll et CustomerVoice.Workflows.dll (net462, signées),
 rem   portail\  : portail public MVC publié (à installer dans IIS avec installer-portail.ps1 produit par l'installateur),
-rem   installateur\ : installateur web MVC publié (à héberger dans IIS, authentification Windows), paquet inclus dans App_Data\paquet.
+rem   installateur\ : installateur web MVC publié (à héberger dans IIS), paquet inclus dans App_Data\paquet.
 rem Prérequis : Visual Studio 2022+ ou Build Tools avec les charges « Développement web et ASP.NET » et « .NET desktop »,
 rem packs de ciblage 4.6.2 et 4.8, Node.js, accès à nuget.org.
 setlocal
@@ -26,7 +26,7 @@ if exist "%SORTIE%\crm\webresources" xcopy /Y /E /I "%SORTIE%\crm\webresources" 
 if not exist "%SORTIE%\installateur\App_Data\paquet\webresources" xcopy /Y /E /I crm\webresources "%SORTIE%\installateur\App_Data\paquet\webresources" >nul
 popd
 echo.
-echo Terminé. Hébergez le dossier « installateur » dans IIS (authentification Windows) et ouvrez-le dans le navigateur.
+echo Terminé. Hébergez le dossier « installateur » dans IIS et ouvrez-le dans un navigateur sur ce serveur.
 exit /b 0
 :erreur
 popd

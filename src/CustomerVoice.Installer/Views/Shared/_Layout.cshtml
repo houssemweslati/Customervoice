@@ -30,7 +30,7 @@
                 <button type="button" class="app-nav-link" data-etape="4"><svg viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"></path><path d="m22 4-10 10-3-3"></path></svg>Terminé</button>
             </nav>
             <div class="app-sidebar-bas">
-                <div class="app-sidebar-user" title="Compte Windows">@User.Identity.Name</div>
+                <div class="app-sidebar-user">@(Request.IsLocal ? "Accès local" : "Accès distant")</div>
                 <button type="button" class="app-nav-link" id="theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><span>Thème clair</span></button>
             </div>
         </aside>
