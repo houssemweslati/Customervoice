@@ -1,11 +1,11 @@
 // Campagnes : assistant (enquête, vue de contacts, canaux, plage horaire, relances), suivi des compteurs, QR code.
-// L'envoi est fait par le Service Enquêtes : cette page ne fait que créer et piloter les enregistrements inet_campagne.
+// L'envoi est fait par le portail (chaque minute) : cette page ne fait que créer et piloter les enregistrements inet_campagne.
 import qrcode from 'qrcode-generator';
-import { api, ref, formatted } from '../lib/api.js';
+import { api, ref, formatted, utilisateurId } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
 import { h, page, data, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, chargement } from '../lib/ui.js';
 import { STATUT } from '../lib/enquetes.js';
-import { compteurs, pourcent, verifierCampagne, STATUT_CAMPAGNE as S } from '../lib/campagnes.js';
+import { compteurs, pourcent, verifierCampagne, figerFetch, requeteComptage, STATUT_CAMPAGNE as S } from '../lib/campagnes.js';
 
 const param = data() || {};
 const main = page('campagnes', L('Campagnes', 'الحملات', 'Campaigns'));
@@ -95,17 +95,32 @@ async function assistant(enqueteParDefaut) {
       const errs = verifierCampagne(c);
       vider(erreurs).append(...errs.map(x => h('li', {}, x)));
       if (errs.length) return false;
+      let fx = null, nb = null;
+      if (statut === S.Planifiee) {
+        ({ fx, nb } = await cible(v));
+        if (!nb) { vider(erreurs).append(h('li', {}, VIDE())); return false; }
+      }
       await api().create('inet_campagne', {
         inet_name: c.nom, inet_enquete: ref('inet_enquete', enq.value), inet_vue: v.id,
         // Copie figée de la requête : la cible ne bouge plus si la vue est modifiée ensuite.
-        inet_fetchxml: statut === S.Planifiee ? v.fetchxml : null,
+        inet_fetchxml: fx,
         inet_canaux: c.canaux.join(','), inet_envoile: c.envoi.toISOString(), inet_heuredebut: c.heureDebut, inet_heurefin: c.heureFin,
         inet_relance1jours: c.relance1, inet_relance2jours: c.relance2, inet_statut: statut,
       });
-      message(statut === S.Planifiee ? L('Campagne planifiée : le service l\'enverra dans la plage horaire.', 'تمت الجدولة.', 'Campaign scheduled: the service will send it within the time window.') : L('Brouillon enregistré.', 'تم الحفظ.', 'Draft saved.'), 'ok');
+      message(statut === S.Planifiee ? L('Campagne planifiée : ' + nb + ' contact(s) ciblé(s), envoi dans la plage horaire.', 'تمت الجدولة: ' + nb, 'Campaign scheduled: ' + nb + ' contact(s) targeted, sent within the time window.') : L('Brouillon enregistré.', 'تم الحفظ.', 'Draft saved.'), 'ok');
       charger();
     }
   } catch (e) { erreur(e); }
+}
+
+const VIDE = () => L('La vue ne renvoie aucun contact actif : choisissez une autre vue.', 'العرض لا يحتوي على جهات اتصال نشطة.', 'The view returns no active contact: choose another view.');
+
+/** Requête figée (utilisateur courant résolu) et nombre de contacts actifs qu'elle cible. */
+async function cible(v) {
+  const fx = figerFetch(v.fetchxml, utilisateurId());
+  const r = await api().fetchXml('contact', requeteComptage(fx));
+  const n = r && r[0] ? Number(r[0].n) || 0 : 0;
+  return { fx, nb: n };
 }
 
 function fiche(c) {
@@ -116,7 +131,9 @@ function fiche(c) {
     const vues = await vuesContacts();
     const v = vues.find(x => x.id === c.inet_vue);
     if (!v) throw new Error(L('La vue de la campagne n\'existe plus.', 'العرض غير موجود.', 'The campaign view no longer exists.'));
-    await api().update('inet_campagne', c.inet_campagneid, { inet_statut: S.Planifiee, inet_fetchxml: v.fetchxml });
+    const { fx, nb } = await cible(v);
+    if (!nb) throw new Error(VIDE());
+    await api().update('inet_campagne', c.inet_campagneid, { inet_statut: S.Planifiee, inet_fetchxml: fx });
     charger();
   } });
   if ([S.Brouillon, S.Planifiee, S.EnCours].includes(c.inet_statut)) boutons.push({ texte: L('Annuler la campagne', 'إلغاء الحملة', 'Cancel campaign'), d: true, action: async () => {

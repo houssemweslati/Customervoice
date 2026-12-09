@@ -39,4 +39,13 @@ public class PlanificateurPortailTests
         Assert.Null(new PlanificateurPortail(s, () => T0, "Fuseau/Inexistant").Executer());
         Assert.Single(s.Invitations);
     }
+
+    [Fact] public void Une_vue_sans_contact_ne_termine_pas_la_campagne_en_silence()
+    {
+        var s = new MemoryStore();
+        s.Campagnes.Add(Camp(T0.AddMinutes(-2)));
+        var erreur = new PlanificateurPortail(s, () => T0, "W. Central Africa Standard Time").Executer();
+        Assert.Contains("aucun contact actif", erreur);
+        Assert.NotEqual(4, s.Campagnes[0].Statut);
+    }
 }

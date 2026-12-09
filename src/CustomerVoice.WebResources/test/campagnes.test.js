@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { verifierCampagne, compteurs, pourcent } from '../src/lib/campagnes.js';
+import { verifierCampagne, compteurs, pourcent, figerFetch, requeteComptage } from '../src/lib/campagnes.js';
 
 const T0 = new Date('2026-12-07T10:00:00Z');
 const ok = { nom: 'Déc.', canaux: ['email'], envoi: new Date('2026-12-08T08:00:00Z'), heureDebut: 9, heureFin: 19, relance1: 3, relance2: 7, vue: { id: 'v' } };
@@ -17,4 +17,24 @@ test('compteurs et pourcentages', () => {
   assert.deepEqual(compteurs({ inet_nbcibles: 50, inet_nbexclus: 5 }).exclus, 5);
   assert.equal(pourcent(1, 3), 33);
   assert.equal(pourcent(4, 0), 0);
+});
+
+test('vue « Mes contacts » : l\'utilisateur courant est figé dans la requête', () => {
+  const u = '11111111-2222-3333-4444-555555555555';
+  const xml = '<fetch><entity name="contact"><filter><condition attribute="ownerid" operator="eq-userid"/><condition attribute="createdby" operator="ne-userid"/></filter></entity></fetch>';
+  const r = figerFetch(xml, '{' + u.toUpperCase() + '}');
+  assert.match(r, /attribute="ownerid" operator="eq" value="11111111-2222-3333-4444-555555555555"/);
+  assert.match(r, /attribute="createdby" operator="ne" value="11111111-2222-3333-4444-555555555555"/);
+  assert.doesNotMatch(r, /-userid/);
+});
+test('vue sans filtre utilisateur : requête inchangée', () => {
+  const xml = '<fetch><entity name="contact"><filter><condition attribute="statecode" operator="eq" value="0"/></filter></entity></fetch>';
+  assert.equal(figerFetch(xml, 'x'), xml);
+});
+test('compter les contacts : requête d\'agrégat sur la vue', () => {
+  const r = requeteComptage('<fetch version="1.0" mapping="logical"><entity name="contact"><attribute name="fullname"/><order attribute="fullname"/><filter><condition attribute="statecode" operator="eq" value="0"/></filter></entity></fetch>');
+  assert.match(r, /<fetch[^>]*aggregate="true"/);
+  assert.match(r, /<attribute name="contactid" alias="n" aggregate="countcolumn" distinct="true"\/>/);
+  assert.doesNotMatch(r, /fullname/);
+  assert.match(r, /condition attribute="statecode"/);
 });
