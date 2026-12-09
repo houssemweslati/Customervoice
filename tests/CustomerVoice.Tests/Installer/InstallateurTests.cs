@@ -207,7 +207,7 @@ namespace CustomerVoice.Tests.Installer
                 ? new EtatSchema(s.Tables.ToDictionary(t => t.Nom, t => new TableExistante(t.Activites, t.Colonnes.ToDictionary(c => c.Nom, c => new ColonneExistante(c.Type, c.Longueur, c.Libelle, c.Options.Select(o => o.Valeur).ToList())), t.Cles.Select(k => k.Nom).ToList(), true)))
                 : new EtatSchema(new Dictionary<string, TableExistante>()));
             public Task<bool> AuditOrganisation(CancellationToken ct) => Task.FromResult(Installe);
-            public Task<AssemblyExistante> LireAssembly(CancellationToken ct) => Task.FromResult(new AssemblyExistante(Installe, "2.0.0.0", Installe ? Empreinte.Sha256(new byte[] { 1 }) : null));
+            public Task<AssemblyExistante> LireAssembly(string nom, CancellationToken ct) => Task.FromResult(new AssemblyExistante(Installe, "2.0.0.0", Installe ? Empreinte.Sha256(new byte[] { 1 }) : null));
             public Task<IReadOnlyList<EtapeDef>> LireEtapes(CancellationToken ct) => Task.FromResult<IReadOnlyList<EtapeDef>>(Installe ? Plugins.Etapes : new EtapeDef[0]);
             public bool CloudApis;
             public Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(CloudApis ? (Installe ? CustomApis.Toutes.Select(a => a.NomUnique).ToList() : new List<string>()) : null);
@@ -257,7 +257,8 @@ namespace CustomerVoice.Tests.Installer
         {
             var b = new FauxBackend();
             var plan = await Planificateur.Construire(b, Schema.Charger(), Options(assembly: false), default);
-            Assert.Equal(ActionPlan.Conflit, plan.Single(x => x.Categorie == Categorie.Assembly).Action);
+            Assert.Equal(ActionPlan.Conflit, plan.Single(x => x.Categorie == Categorie.Assembly && x.Cible == Plugins.Assembly).Action);
+            Assert.Equal(ActionPlan.Conflit, plan.Single(x => x.Cible == CustomerVoice.Installer.Logique.Workflows.Assembly).Action);
             Assert.True(plan.Where(x => x.Categorie == Categorie.Etape).All(x => x.Action == ActionPlan.Conflit));
             var j = new Journal();
             Assert.True((await Executeur.Executer(plan, b, Options(assembly: false), j, default)).Reussi);
@@ -274,13 +275,13 @@ namespace CustomerVoice.Tests.Installer
             Assert.False(b.Executes.Any(x => x.StartsWith("Colonne")));
         }
 
-        [Fact] public void Appsettings_sans_secret()
+        [Fact] public void Chaine_portail_online_sans_secret()
         {
             var p = new ProfilConnexion { Mode = ModeConnexion.SecretClient, Url = "https://org.crm4.dynamics.com", ClientId = "x", SecretClient = "S3cr3t;=", Autorite = "contoso.onmicrosoft.com" };
-            var a = ConfigurationService.AppSettings(p, "11111111-1111-1111-1111-111111111111", "W. Central Africa Standard Time");
+            var a = PortailIis.ModeleChaine(p, "11111111-1111-1111-1111-111111111111");
             Assert.DoesNotContain("S3cr3t", a);
-            Assert.Contains("\"Authentification\":\"ClientSecret\"", a);
-            Assert.Contains("\"ClientId\":\"11111111-1111-1111-1111-111111111111\"", a);
+            Assert.StartsWith("AuthType=ClientSecret;Url=https://org.crm4.dynamics.com", a);
+            Assert.Contains("ClientId=11111111-1111-1111-1111-111111111111", a);
         }
 
         [Fact] public void Roles_et_etapes()

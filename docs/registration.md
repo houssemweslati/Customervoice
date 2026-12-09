@@ -30,3 +30,20 @@ Enregistrées par l'installateur, non liées, de type action, exécutées par l'
 
 Elles passent par les déclencheurs déjà en place (`inet_demandepublication`, création d'invitation, `inet_demanderelance`) :
 mêmes contrôles et mêmes plugins qu'en on-prem 9.0. L'éditeur appelle `inet_PublierEnquete` quand elle existe, sinon le déclencheur de colonne.
+
+## Activités de workflow (`CustomerVoice.Workflows.dll`)
+
+Enregistrées par l'installateur dans le groupe **Enquêtes CRM** (assembly signé, bac à sable) :
+
+| Activité | Entrées | Sorties |
+|---|---|---|
+| Envoyer une enquête | Enquête, Contact, Incident (facultatif), Canal | Invitation, Statut |
+| Relancer une invitation | Invitation | Relancée |
+| Expirer les invitations | — | Nombre |
+| Clôturer une campagne | Campagne | — |
+| Traiter les campagnes | Fuseau (défaut « W. Central Africa Standard Time »), Lot (50) | Dernière erreur |
+| Escalader les retours | — | Nombre |
+| Anonymiser les réponses | Lot (200) | Nombre |
+
+Planification : workflow système récurrent « Enquêtes · planificateur » toutes les 15 minutes appelant les quatre activités
+de tâche de fond (remplace les tâches de l'ancien Service Enquêtes).

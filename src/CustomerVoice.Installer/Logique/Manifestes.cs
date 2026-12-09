@@ -78,10 +78,32 @@ namespace CustomerVoice.Installer.Logique
 
         public static ElementPlan ComparerAssembly(AssemblyExistante a, string version, string empreinte)
         {
-            if (empreinte == null) return new ElementPlan(Categorie.Assembly, Assembly, ActionPlan.Conflit, "CustomerVoice.Plugins.dll absente du dossier crm\\plugins : compiler les plugins sous Windows (voir LISEZMOI)");
-            if (a == null || !a.Existe) return new ElementPlan(Categorie.Assembly, Assembly, ActionPlan.Creer, "version " + version);
-            if (a.Version != version || a.Empreinte != empreinte) return new ElementPlan(Categorie.Assembly, Assembly, ActionPlan.MettreAJour, a.Version + " → " + version);
-            return new ElementPlan(Categorie.Assembly, Assembly, ActionPlan.AJour, version);
+            return Assemblies.Comparer(Assembly, a, version, empreinte);
+        }
+    }
+
+    /// <summary>Custom Workflow Activities (CustomerVoice.Workflows.dll).</summary>
+    public static class Workflows
+    {
+        public const string Assembly = "CustomerVoice.Workflows";
+        public const string Groupe = "Enquêtes CRM";
+        const string P = "CustomerVoice.Workflows.";
+        public static readonly IReadOnlyList<string> Types = new[]
+        {
+            P + "EnvoyerEnquete", P + "RelancerInvitation", P + "ExpirerInvitations", P + "CloturerCampagne",
+            P + "TraiterCampagnes", P + "EscaladerRetours", P + "AnonymiserReponses",
+        };
+    }
+
+    public static class Assemblies
+    {
+        /// <summary>Comparaison d'une assembly (plugins ou workflows) par version et empreinte du contenu.</summary>
+        public static ElementPlan Comparer(string nom, AssemblyExistante a, string version, string empreinte)
+        {
+            if (empreinte == null) return new ElementPlan(Categorie.Assembly, nom, ActionPlan.Conflit, nom + ".dll absente du dossier crm\\plugins : compiler sous Windows (voir LISEZMOI)");
+            if (a == null || !a.Existe) return new ElementPlan(Categorie.Assembly, nom, ActionPlan.Creer, "version " + version);
+            if (a.Version != version || a.Empreinte != empreinte) return new ElementPlan(Categorie.Assembly, nom, ActionPlan.MettreAJour, a.Version + " → " + version);
+            return new ElementPlan(Categorie.Assembly, nom, ActionPlan.AJour, version);
         }
     }
 

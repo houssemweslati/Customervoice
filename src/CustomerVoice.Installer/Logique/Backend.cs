@@ -135,9 +135,9 @@ namespace CustomerVoice.Installer.Logique
             return (await _api.Liste("organizations?$select=isauditenabled", ct).ConfigureAwait(false)).First().B("isauditenabled");
         }
 
-        public async Task<AssemblyExistante> LireAssembly(CancellationToken ct)
+        public async Task<AssemblyExistante> LireAssembly(string nom, CancellationToken ct)
         {
-            var a = (await _api.Liste("pluginassemblies?$select=version,description&$filter=name eq '" + Plugins.Assembly + "'", ct).ConfigureAwait(false)).FirstOrDefault();
+            var a = (await _api.Liste("pluginassemblies?$select=version,description&$filter=name eq '" + nom + "'", ct).ConfigureAwait(false)).FirstOrDefault();
             // L'empreinte du contenu est gardée dans la description à l'enregistrement.
             return a == null ? new AssemblyExistante(false, null, null) : new AssemblyExistante(true, a.S("version"), (a.S("description") ?? "").Replace("sha256:", ""));
         }
@@ -225,7 +225,10 @@ namespace CustomerVoice.Installer.Logique
                 case Categorie.Colonne: await Colonne((ColonneDef)e.Definition, e.Action, ct).ConfigureAwait(false); break;
                 case Categorie.Cle: await Cle((CleDef)e.Definition, ct).ConfigureAwait(false); break;
                 case Categorie.Publication: await _api.Action("PublishAllXml", null, ct).ConfigureAwait(false); break;
-                case Categorie.Assembly: await Assembly(o, ct).ConfigureAwait(false); break;
+                case Categorie.Assembly:
+                    if (e.Cible == Workflows.Assembly) await Assembly(Workflows.Assembly, o.AssemblyWorkflows, Workflows.Types, Workflows.Groupe, ct).ConfigureAwait(false);
+                    else await Assembly(Plugins.Assembly, o.AssemblyPlugins, Plugins.Types, null, ct).ConfigureAwait(false);
+                    break;
                 case Categorie.Etape: await Etape((EtapeDef)e.Definition, ct).ConfigureAwait(false); break;
                 case Categorie.CustomApi: await CustomApi((CustomApiDef)e.Definition, ct).ConfigureAwait(false); break;
                 case Categorie.Role: await Role((RoleDef)e.Definition, ct).ConfigureAwait(false); break;
@@ -355,20 +358,23 @@ namespace CustomerVoice.Installer.Logique
                 "SchemaName", Schema.NomSchema(k.Nom), "DisplayName", Libelle(k.Nom), "KeyAttributes", k.Colonnes.Cast<object>().ToList()), ct, solution: true);
         }
 
-        async Task Assembly(OptionsInstallation o, CancellationToken ct)
+        /// <param name="groupe">Workflows : groupe affiché dans l'éditeur de processus (les types deviennent des activités de workflow).</param>
+        async Task Assembly(string nom, byte[] contenu, IReadOnlyList<string> types, string groupe, CancellationToken ct)
         {
-            var nomComplet = LireNomAssembly(o.AssemblyPlugins);
-            var colonnes = D("name", Plugins.Assembly, "content", Convert.ToBase64String(o.AssemblyPlugins), "isolationmode", 2, "sourcetype", 0,
-                "version", nomComplet.Version.ToString(), "culture", "neutral", "publickeytoken", Jeton(nomComplet), "description", "sha256:" + Empreinte.Sha256(o.AssemblyPlugins));
-            var a = (await _api.Liste("pluginassemblies?$select=pluginassemblyid&$filter=name eq '" + Plugins.Assembly + "'", ct).ConfigureAwait(false)).FirstOrDefault();
+            var nomComplet = LireNomAssembly(contenu);
+            var colonnes = D("name", nom, "content", Convert.ToBase64String(contenu), "isolationmode", 2, "sourcetype", 0,
+                "version", nomComplet.Version.ToString(), "culture", "neutral", "publickeytoken", Jeton(nomComplet), "description", "sha256:" + Empreinte.Sha256(contenu));
+            var a = (await _api.Liste("pluginassemblies?$select=pluginassemblyid&$filter=name eq '" + nom + "'", ct).ConfigureAwait(false)).FirstOrDefault();
             Guid id;
             if (a == null) { id = await _api.Creer("pluginassemblies", colonnes, ct).ConfigureAwait(false); await AjouterASolution(id, 91, ct).ConfigureAwait(false); }
             else { id = a.G("pluginassemblyid").Value; await _api.Patch("pluginassemblies(" + id + ")", colonnes, ct).ConfigureAwait(false); }
-            foreach (var type in Plugins.Types)
+            foreach (var type in types)
             {
                 var existe = (await _api.Liste("plugintypes?$select=plugintypeid&$filter=typename eq '" + type + "' and _pluginassemblyid_value eq " + id, ct).ConfigureAwait(false)).Count > 0;
-                if (!existe)
-                    await _api.Creer("plugintypes", D("typename", type, "name", type, "friendlyname", type.Substring(type.LastIndexOf('.') + 1), "pluginassemblyid@odata.bind", Bind("pluginassemblies", id)), ct).ConfigureAwait(false);
+                if (existe) continue;
+                var t = D("typename", type, "name", type, "friendlyname", type.Substring(type.LastIndexOf('.') + 1), "pluginassemblyid@odata.bind", Bind("pluginassemblies", id));
+                if (groupe != null) t["workflowactivitygroupname"] = groupe + " (" + nomComplet.Version + ")";
+                await _api.Creer("plugintypes", t, ct).ConfigureAwait(false);
             }
         }
 
@@ -585,6 +591,23 @@ namespace CustomerVoice.Installer.Logique
             if (!await ApplicationExiste(ct).ConfigureAwait(false)) manques.Add("application");
             if (manques.Count > 0) throw new InvalidOperationException("Contrôle final : manquant — " + string.Join(", ", manques));
             j.Report(new LigneJournal("ok", "Contrôle final : tables, étapes, web resources et application présents."));
+        }
+
+        // ---------- Solution gérée ----------
+
+        /// <summary>Exporte la solution EnquetesCRM (gérée par défaut) : à importer dans les autres environnements (recette, production).</summary>
+        public async Task<byte[]> ExporterSolution(bool geree, CancellationToken ct)
+        {
+            await _api.Action("PublishAllXml", null, ct).ConfigureAwait(false);
+            var r = Json.Objet(await _api.Action("ExportSolution", D("SolutionName", Schema.Solution, "Managed", geree), ct).ConfigureAwait(false));
+            return Convert.FromBase64String(r.S("ExportSolutionFile"));
+        }
+
+        /// <summary>Importe un fichier de solution (.zip) ; les personnalisations non gérées existantes ne sont pas écrasées.</summary>
+        public Task ImporterSolution(byte[] zip, CancellationToken ct)
+        {
+            return _api.Action("ImportSolution", D("CustomizationFile", Convert.ToBase64String(zip), "OverwriteUnmanagedCustomizations", false,
+                "PublishWorkflows", true, "ImportJobId", Guid.NewGuid()), ct);
         }
 
         // ---------- Démo ----------

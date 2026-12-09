@@ -168,4 +168,15 @@ public class PortailTests
         Assert.DoesNotContain("javascript:alert", html);
         Assert.Contains("#0f6cbd", html);
     }
+
+    [Fact] public void Crm_injoignable_des_le_debut_reponse_mise_en_file_puis_rejouee()
+    {
+        var c = Nouveau();
+        var p = new PortailService(new StoreIndisponible(), c.F, () => T0);
+        Assert.Equal(ResultatEnvoi.MiseEnFile, p.Repondre(c.Jeton, Corps("{\"sat\":2}")).Resultat);
+        Assert.Equal(1, c.F.Nombre);
+        Assert.Equal(0, c.P.Rejouer());
+        Assert.Equal(I, c.S.Reponses.Single().r.InvitationId);
+    }
+
 }

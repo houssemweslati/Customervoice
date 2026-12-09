@@ -91,11 +91,11 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel MaxWidth="640" HorizontalAlignment="Left">
             <TextBlock Text="Options" FontSize="16" FontWeight="SemiBold"/>
-            <TextBlock Style="{StaticResource Etiquette}" Text="URL publique du portail (Service Enquêtes), ex. https://enquetes.exemple.tn"/>
+            <TextBlock Style="{StaticResource Etiquette}" Text="URL publique du portail CustomerVoice.Portal, ex. https://enquetes.exemple.tn"/>
             <TextBox x:Name="UrlPortail"/>
             <TextBlock Style="{StaticResource Etiquette}" Text="File expéditrice des e-mails (boîte aux lettres approuvée)"/>
             <ComboBox x:Name="Files" DisplayMemberPath="Value" SelectedValuePath="Key"/>
-            <TextBlock Style="{StaticResource Etiquette}" Text="Compte du Service Enquêtes — on-prem : DOMAINE\compte existant dans le CRM ; online : identifiant d'application (GUID)"/>
+            <TextBlock Style="{StaticResource Etiquette}" Text="Compte de service du portail — on-prem : DOMAINE\compte existant dans le CRM ; online : identifiant d'application (GUID)"/>
             <TextBox x:Name="CompteService"/>
             <CheckBox x:Name="Onglets" Margin="0,10,0,0" IsChecked="True" Content="Ajouter l'onglet « Enquêtes » aux formulaires Contact et Incident"/>
             <CheckBox x:Name="ChargerDemo" Margin="0,6,0,0" Content="Charger le jeu de démonstration (40 contacts, 300 réponses sur 12 mois)"/>
@@ -134,7 +134,25 @@
         <StackPanel MaxWidth="700" HorizontalAlignment="Left">
           <TextBlock x:Name="TitreFin" Text="Installation terminée" FontSize="16" FontWeight="SemiBold"/>
           <TextBlock x:Name="TexteFin" TextWrapping="Wrap" Margin="0,8"/>
-          <Button Content="Enregistrer l'appsettings.json du Service Enquêtes…" HorizontalAlignment="Left" Margin="0,8,0,0" Click="AppSettings_Click"/>
+          <GroupBox Header="Portail IIS (sur ce serveur, en administrateur)" Margin="0,8,0,0" Padding="8">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Etiquette}" Text="Dossier du site"/>
+              <TextBox x:Name="DossierPortail" Text="C:\inetpub\CustomerVoice.Portal"/>
+              <TextBlock Style="{StaticResource Etiquette}" Text="Nom d'hôte public (liaison HTTPS)"/>
+              <TextBox x:Name="HotePortail"/>
+              <TextBlock Style="{StaticResource Etiquette}" Text="Empreinte du certificat TLS (Ordinateur local › Personnel)"/>
+              <TextBox x:Name="CertificatPortail"/>
+              <TextBlock Style="{StaticResource Etiquette}" Text="Chaîne de connexion CRM du portail (remplacer … par le mot de passe ou le secret ; chiffrée dans le Web.config)"/>
+              <TextBox x:Name="ChainePortail" FontFamily="Consolas"/>
+              <Button Content="Installer / mettre à jour le portail" HorizontalAlignment="Left" Margin="0,8,0,0" Click="InstallerPortail_Click"/>
+            </StackPanel>
+          </GroupBox>
+          <GroupBox Header="Solution gérée (autres environnements)" Margin="0,8,0,0" Padding="8">
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Exporter la solution gérée…" Click="ExporterSolution_Click"/>
+              <Button Content="Importer une solution…" Margin="8,0,0,0" Click="ImporterSolution_Click"/>
+            </StackPanel>
+          </GroupBox>
           <Button Content="Enregistrer le journal…" HorizontalAlignment="Left" Margin="0,8,0,0" Click="EnregistrerJournal_Click"/>
           <Button x:Name="BoutonSupprimerDemo" Content="Supprimer le jeu de démonstration" HorizontalAlignment="Left" Margin="0,24,0,0" Click="SupprimerDemo_Click"/>
         </StackPanel>

@@ -29,6 +29,9 @@ namespace CustomerVoice.Installer.Logique
         /// <summary>Contenu de CustomerVoice.Plugins.dll (null : absente).</summary>
         public byte[] AssemblyPlugins { get; set; }
         public string VersionPlugins { get; set; }
+        /// <summary>Contenu de CustomerVoice.Workflows.dll (null : absente).</summary>
+        public byte[] AssemblyWorkflows { get; set; }
+        public string VersionWorkflows { get; set; }
         public IReadOnlyList<WebResourceDef> WebResources { get; set; } = new WebResourceDef[0];
         /// <summary>On-prem : DOMAINE\compte du service. Online : identifiant d'application (GUID) de l'utilisateur d'application.</summary>
         public string CompteService { get; set; }
@@ -51,7 +54,7 @@ namespace CustomerVoice.Installer.Logique
         Task<bool> SolutionExiste(CancellationToken ct);
         Task<EtatSchema> LireSchema(Schema s, CancellationToken ct);
         Task<bool> AuditOrganisation(CancellationToken ct);
-        Task<AssemblyExistante> LireAssembly(CancellationToken ct);
+        Task<AssemblyExistante> LireAssembly(string nom, CancellationToken ct);
         Task<IReadOnlyList<EtapeDef>> LireEtapes(CancellationToken ct);
         /// <summary>Custom APIs de la solution déjà présentes ; null si la table customapi n'existe pas (on-prem 9.0).</summary>
         Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct);
@@ -81,11 +84,13 @@ namespace CustomerVoice.Installer.Logique
                 plan.Add(new ElementPlan(Categorie.Publication, "schéma", ActionPlan.MettreAJour, "publier les tables avant les plugins"));
 
             var empreinte = o.AssemblyPlugins == null ? null : Empreinte.Sha256(o.AssemblyPlugins);
-            var assembly = Plugins.ComparerAssembly(await b.LireAssembly(ct).ConfigureAwait(false), o.VersionPlugins, empreinte);
+            var assembly = Plugins.ComparerAssembly(await b.LireAssembly(Plugins.Assembly, ct).ConfigureAwait(false), o.VersionPlugins, empreinte);
             plan.Add(assembly);
             if (assembly.Action != ActionPlan.Conflit) plan.AddRange(Plugins.Comparer(await b.LireEtapes(ct).ConfigureAwait(false)));
             else plan.AddRange(Plugins.Etapes.Select(e => new ElementPlan(Categorie.Etape, e.Nom, ActionPlan.Conflit, "assembly des plugins absente", e)));
             plan.AddRange(CustomApis.Comparer(await b.LireCustomApis(ct).ConfigureAwait(false), assembly.Action != ActionPlan.Conflit));
+            plan.Add(Assemblies.Comparer(Workflows.Assembly, await b.LireAssembly(Workflows.Assembly, ct).ConfigureAwait(false), o.VersionWorkflows,
+                o.AssemblyWorkflows == null ? null : Empreinte.Sha256(o.AssemblyWorkflows)));
 
             var roles = await b.LireRoles(ct).ConfigureAwait(false);
             foreach (var r in Roles.Construire(s))
@@ -150,32 +155,6 @@ namespace CustomerVoice.Installer.Logique
             r.Reussi = true;
             j.Report(new LigneJournal("ok", "Installation terminée : " + r.Executes + " opérations."));
             return r;
-        }
-    }
-
-    /// <summary>appsettings.json du Service Enquêtes, sans aucun secret.</summary>
-    public static class ConfigurationService
-    {
-        public static string AppSettings(ProfilConnexion p, string compteService, string fuseau)
-        {
-            var enLigne = p.UrlOrganisation.IndexOf(".dynamics.com", StringComparison.OrdinalIgnoreCase) >= 0;
-            var crm = new Dictionary<string, object>
-            {
-                { "Url", p.UrlOrganisation },
-                { "Authentification", enLigne ? "ClientSecret" : (p.Mode == ModeConnexion.Ifd ? "Adfs" : "Windows") },
-                { "Utilisateur", enLigne ? "" : (p.Mode == ModeConnexion.Ifd ? "" : (compteService ?? "")) },
-                { "ClientId", enLigne ? (compteService ?? "") : (p.Mode == ModeConnexion.Ifd ? "" : "") },
-                { "Autorite", enLigne ? (p.Autorite ?? "") : (p.Mode == ModeConnexion.Ifd ? (p.Autorite ?? "") : "") },
-                { "DelaiSecondes", 60 },
-            };
-            var o = new Dictionary<string, object>
-            {
-                { "Crm", crm },
-                { "Portail", new Dictionary<string, object> { { "DossierFile", "" }, { "FuseauHoraire", fuseau ?? "" }, { "RequetesParMinute", 60 }, { "TachesDesactivees", false } } },
-                { "Logging", new Dictionary<string, object> { { "LogLevel", new Dictionary<string, object> { { "Default", "Information" }, { "Microsoft.AspNetCore", "Warning" }, { "System.Net.Http.HttpClient", "Warning" } } } } },
-                { "AllowedHosts", "*" },
-            };
-            return Json.Ecrire(o);
         }
     }
 }

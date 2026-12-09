@@ -199,14 +199,16 @@ namespace CustomerVoice.Installer
             if (d == null) return "⚠ Dossier « crm » introuvable à côté de l'installateur : web resources et plugins ne seront pas installés.";
             var dll = Path.Combine(d, "plugins", "CustomerVoice.Plugins.dll");
             var nb = Directory.Exists(Path.Combine(d, "webresources")) ? Directory.GetFiles(Path.Combine(d, "webresources"), "*.*", SearchOption.AllDirectories).Count(f => f.EndsWith(".html") || f.EndsWith(".js")) : 0;
-            return "Paquet : " + d + "\n" + (File.Exists(dll) ? "✓ CustomerVoice.Plugins.dll" : "⚠ CustomerVoice.Plugins.dll absente (compiler les plugins sous Windows) : les étapes ne seront pas enregistrées.") + "\n✓ " + nb + " fichiers de web resources";
+            return "Paquet : " + d + "\n" + (File.Exists(dll) ? "✓ CustomerVoice.Plugins.dll" : "⚠ CustomerVoice.Plugins.dll absente (compiler les plugins sous Windows) : les étapes ne seront pas enregistrées.")
+                + "\n" + (File.Exists(Path.Combine(d, "plugins", "CustomerVoice.Workflows.dll")) ? "✓ CustomerVoice.Workflows.dll" : "⚠ CustomerVoice.Workflows.dll absente : activités de workflow non enregistrées.")
+                + "\n" + (Directory.Exists(Path.Combine(d, "..", "portail")) ? "✓ portail (dossier « portail »)" : "⚠ dossier « portail » absent : installation IIS indisponible.") + "\n✓ " + nb + " fichiers de web resources";
         }
 
         OptionsInstallation LireOptions()
         {
             var d = DossierPaquet();
             var wr = new List<KeyValuePair<string, byte[]>>();
-            byte[] dll = null; string version = null;
+            byte[] dll = null, dllWf = null; string version = null, versionWf = null;
             if (d != null)
             {
                 var racine = Path.Combine(d, "webresources");
@@ -215,11 +217,13 @@ namespace CustomerVoice.Installer
                         wr.Add(new KeyValuePair<string, byte[]>(f.Substring(racine.Length).Replace('\\', '/').TrimStart('/'), File.ReadAllBytes(f)));
                 var chemin = Path.Combine(d, "plugins", "CustomerVoice.Plugins.dll");
                 if (File.Exists(chemin)) { dll = File.ReadAllBytes(chemin); version = AssemblyName.GetAssemblyName(chemin).Version.ToString(); }
+                var cheminWf = Path.Combine(d, "plugins", "CustomerVoice.Workflows.dll");
+                if (File.Exists(cheminWf)) { dllWf = File.ReadAllBytes(cheminWf); versionWf = AssemblyName.GetAssemblyName(cheminWf).Version.ToString(); }
             }
             return new OptionsInstallation
             {
                 UrlPortail = UrlPortail.Text.Trim(), FileExpeditrice = Files.SelectedValue as Guid?, ChargerDemo = ChargerDemo.IsChecked == true,
-                OngletsFormulaires = Onglets.IsChecked == true, AssemblyPlugins = dll, VersionPlugins = version, WebResources = WebResources.Depuis(wr),
+                OngletsFormulaires = Onglets.IsChecked == true, AssemblyPlugins = dll, VersionPlugins = version, AssemblyWorkflows = dllWf, VersionWorkflows = versionWf, WebResources = WebResources.Depuis(wr),
                 CompteService = CompteService.Text.Trim(),
             };
         }
@@ -260,19 +264,109 @@ namespace CustomerVoice.Installer
             Progression.Value = 100;
             TitreFin.Text = r.Reussi ? "Installation terminée" : "Installation interrompue";
             TexteFin.Text = r.Reussi
-                ? "La solution est installée. Étapes suivantes : déployer le Service Enquêtes avec l'appsettings.json ci-dessous, puis ouvrir l'application « Enquêtes CRM »."
+                ? "La solution est installée. Étape suivante : installer le portail dans IIS ci-dessous (ou sur le serveur web avec ce même installateur), puis ouvrir l'application « Enquêtes CRM »."
                 : "Erreur sur « " + (r.EnEchec == null ? "" : r.EnEchec.Cible) + " » : " + r.Erreur + "\nCorrigez la cause puis relancez l'installateur : il reprend là où il s'est arrêté, sans rien refaire.";
+            ChainePortail.Text = PortailIis.ModeleChaine(_profil, CompteService.Text.Trim());
+            try { HotePortail.Text = new Uri(UrlPortail.Text.Trim()).Host; } catch (UriFormatException) { }
             Afficher(4);
         }
 
         // ---------- 5. Terminé ----------
 
-        void AppSettings_Click(object sender, RoutedEventArgs e)
+        void Journaliser(string niveau, string texte)
         {
-            var d = new SaveFileDialog { FileName = "appsettings.json", Filter = "JSON|*.json" };
+            var l = new LigneJournal(niveau, texte); _lignes.Add(l); _journal.Add(l.ToString());
+        }
+
+        static bool Administrateur()
+        {
+            using (var id = System.Security.Principal.WindowsIdentity.GetCurrent())
+                return new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+        }
+
+        async void InstallerPortail_Click(object sender, RoutedEventArgs e)
+        {
+            if (_occupe) return;
+            var o = new OptionsPortail { Dossier = DossierPortail.Text.Trim(), Hote = HotePortail.Text.Trim(), Certificat = CertificatPortail.Text, ChaineConnexion = ChainePortail.Text.Trim() };
+            var erreurs = PortailIis.Erreurs(o).ToList();
+            if (o.ChaineConnexion.Contains("…")) erreurs.Add("Remplacez « … » dans la chaîne de connexion par le mot de passe ou le secret du compte du portail.");
+            var source = DossierPaquet() == null ? null : Path.GetFullPath(Path.Combine(DossierPaquet(), "..", "portail"));
+            if (source == null || !Directory.Exists(source)) erreurs.Add("Dossier « portail » introuvable dans le paquet.");
+            if (!Administrateur()) erreurs.Add("Relancez l'installateur « en tant qu'administrateur » pour configurer IIS.");
+            if (erreurs.Count > 0) { Message(string.Join("\n", erreurs)); return; }
+            try
+            {
+                await Occupe("Installation du portail…", ct => Task.Run(() =>
+                {
+                    var webConfig = Path.Combine(o.Dossier, "Web.config");
+                    var existe = File.Exists(webConfig);
+                    Directory.CreateDirectory(Path.Combine(o.Dossier, "App_Data"));
+                    foreach (var f in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+                    {
+                        var rel = f.Substring(source.Length).TrimStart('\\', '/');
+                        if (!PortailIis.ACopier(rel, existe)) continue;
+                        var cible = Path.Combine(o.Dossier, rel);
+                        Directory.CreateDirectory(Path.GetDirectoryName(cible));
+                        File.Copy(f, cible, true);
+                    }
+                    Dispatcher.Invoke(() => Journaliser("info", "Fichiers du portail copiés dans " + o.Dossier));
+                    // Déchiffrer si besoin avant de remplacer la chaîne, puis réécrire (aspnet_regiis rechiffre ensuite).
+                    var texte = File.ReadAllText(webConfig);
+                    if (texte.Contains("EncryptedData")) { Executer(new Commande(@"%windir%\Microsoft.NET\Framework64\v4.0.30319\aspnet_regiis.exe", "-pdf \"connectionStrings\" \"" + o.Dossier + "\"", "déchiffrement")); texte = File.ReadAllText(webConfig); }
+                    File.WriteAllText(webConfig, PortailIis.MettreAJourWebConfig(texte, o.ChaineConnexion), new UTF8Encoding(false));
+                    foreach (var c in PortailIis.Commandes(o)) Executer(c);
+                    return 0;
+                }, ct));
+                Message("Portail installé : https://" + o.Hote + (o.Port == 443 ? "" : ":" + o.Port) + "/sante");
+            }
+            catch (Exception ex) { Journaliser("erreur", "Portail : " + ex.Message); Message("Installation du portail interrompue : " + ex.Message); }
+        }
+
+        /// <summary>Exécute une commande système ; le texte journalisé ne contient jamais la chaîne de connexion.</summary>
+        void Executer(Commande c)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(Environment.ExpandEnvironmentVariables(c.Exe), c.Arguments)
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            using (var p = System.Diagnostics.Process.Start(psi))
+            {
+                var sortie = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+                p.WaitForExit();
+                var ok = p.ExitCode == 0;
+                Dispatcher.Invoke(() => Journaliser(ok ? "ok" : (c.Toleree ? "info" : "erreur"), c.Description + (ok ? "" : " — code " + p.ExitCode + " : " + sortie.Trim())));
+                if (!ok && !c.Toleree) throw new InvalidOperationException(c.Description + " : " + sortie.Trim());
+            }
+        }
+
+        async void ExporterSolution_Click(object sender, RoutedEventArgs e)
+        {
+            if (_occupe || _backend == null) return;
+            var d = new SaveFileDialog { FileName = Schema.Solution + "_managed.zip", Filter = "Solution|*.zip" };
             if (d.ShowDialog(this) != true) return;
-            File.WriteAllText(d.FileName, ConfigurationService.AppSettings(_profil, CompteService.Text.Trim(), TimeZoneInfo.Local.Id), new UTF8Encoding(false));
-            Message("appsettings.json enregistré. Le secret ou le mot de passe du compte du service se saisit sur le serveur (variable d'environnement), jamais dans ce fichier.");
+            try
+            {
+                var zip = await Occupe("Export de la solution gérée…", ct => _backend.ExporterSolution(true, ct));
+                File.WriteAllBytes(d.FileName, zip);
+                Journaliser("ok", "Solution gérée exportée : " + d.FileName);
+                Message("Solution gérée exportée. Importez-la dans les autres environnements avec « Importer une solution… ».");
+            }
+            catch (Exception ex) { Message("Export interrompu : " + ex.Message); }
+        }
+
+        async void ImporterSolution_Click(object sender, RoutedEventArgs e)
+        {
+            if (_occupe || _backend == null) return;
+            var d = new OpenFileDialog { Filter = "Solution|*.zip" };
+            if (d.ShowDialog(this) != true) return;
+            if (MessageBox.Show(this, "Importer « " + Path.GetFileName(d.FileName) + " » dans " + _profil.UrlOrganisation + " ?\nLes personnalisations non gérées existantes ne sont pas écrasées.",
+                "Enquêtes CRM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            try
+            {
+                var zip = File.ReadAllBytes(d.FileName);
+                await Occupe("Import de la solution…", async ct => { await _backend.ImporterSolution(zip, ct); return 0; });
+                Journaliser("ok", "Solution importée : " + Path.GetFileName(d.FileName));
+                Message("Solution importée et publiée.");
+            }
+            catch (Exception ex) { Message("Import interrompu : " + ex.Message); }
         }
 
         void EnregistrerJournal_Click(object sender, RoutedEventArgs e)
