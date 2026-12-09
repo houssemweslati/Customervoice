@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using CustomerVoice.Crm;
@@ -85,10 +85,14 @@ namespace CustomerVoice.Taches
             {
                 if (c.EnvoiLe == null || c.EnvoiLe > now) return;
                 if (string.IsNullOrWhiteSpace(c.FetchXml)) throw new InvalidOperationException("la requête de la cible est vide (replanifier la campagne).");
-                _store.MajCampagne(c.Id, new Dictionary<string, object> { { "inet_statut", Statuts.CampEnCours } });
             }
             var cibles = _store.Cibles(c.FetchXml);
             var invitations = _store.InvitationsDeCampagne(c.Id);
+            // Une vue vide n'est pas une campagne finie : souvent une vue « Mes contacts » exécutée avec le compte du portail.
+            if (cibles.Count == 0 && invitations.Count == 0)
+                throw new InvalidOperationException("la vue ne renvoie aucun contact actif (vue vide, filtre « Mes contacts », ou droits de lecture du compte du portail) — "
+                    + _store.DiagnosticCible() + ".");
+            if (c.Statut == Statuts.CampPlanifiee) _store.MajCampagne(c.Id, new Dictionary<string, object> { { "inet_statut", Statuts.CampEnCours } });
             var dejaInvites = new HashSet<Guid>(invitations.Where(i => i.ContactId.HasValue).Select(i => i.ContactId.Value));
             var restantes = cibles.Where(x => !dejaInvites.Contains(x.Id)).ToList();
             var sansCanal = restantes.Count(x => RegleCampagne.Canal(x, c.Canaux) == null);

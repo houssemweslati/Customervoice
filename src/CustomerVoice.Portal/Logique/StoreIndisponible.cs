@@ -24,6 +24,7 @@ namespace CustomerVoice.Portal.Logique
         public IList<CampagneInfo> CampagnesActives() { return X<IList<CampagneInfo>>(); }
         public void MajCampagne(Guid id, IDictionary<string, object> c) { V(); }
         public IList<ContactCible> Cibles(string f) { return X<IList<ContactCible>>(); }
+        public string DiagnosticCible() { return X<string>(); }
         public IList<InvitationInfo> InvitationsDeCampagne(Guid c) { return X<IList<InvitationInfo>>(); }
         public void CreerInvitation(Guid e, Guid c, int canal, Guid camp) { V(); }
         public void DemanderRelance(Guid i) { V(); }

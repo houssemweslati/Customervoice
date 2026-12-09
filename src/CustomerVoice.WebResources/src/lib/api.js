@@ -26,6 +26,19 @@ export function clientUrl(win = globalThis.window) {
   return deriveClientUrl(win.location.href);
 }
 
+/** Id de l'utilisateur connecté (contexte Xrm), sans accolades, ou null. */
+export function utilisateurId(win = globalThis.window) {
+  const tries = [
+    () => win.parent && win.parent.Xrm && win.parent.Xrm.Utility.getGlobalContext().userSettings.userId,
+    () => win.Xrm && win.Xrm.Utility.getGlobalContext().userSettings.userId,
+    () => typeof win.GetGlobalContext === 'function' && win.GetGlobalContext().userSettings.userId,
+  ];
+  for (const t of tries) {
+    try { const u = t(); if (u) return String(u).replace(/[{}]/g, '').toLowerCase(); } catch (e) { /* contexte absent */ }
+  }
+  return null;
+}
+
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }

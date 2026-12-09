@@ -25,3 +25,19 @@ export function verifierCampagne(c, maintenant = new Date()) {
   if (c.relance1 === 0 && c.relance2 > 0) e.push(L('Pas de 2e relance sans 1re relance.', 'لا تذكير ثان دون أول.', 'No 2nd reminder without a 1st one.'));
   return e;
 }
+
+/** Fige l'utilisateur courant dans la requête d'une vue « Mes … » : le portail l'exécute avec son propre compte CRM. */
+export function figerFetch(fetchxml, userId) {
+  const u = String(userId || '').replace(/[{}]/g, '').toLowerCase();
+  return String(fetchxml || '').replace(/operator=(["'])(eq|ne)-userid\1/g, (m, q, op) => `operator="${op}" value="${u}"`);
+}
+
+/** Requête qui compte les contacts d'une vue (aperçu de la cible avant de planifier). */
+export function requeteComptage(fetchxml) {
+  return String(fetchxml || '')
+    .replace(/<attribute\b[^>]*\/>/g, '').replace(/<all-attributes\s*\/>/g, '').replace(/<order\b[^>]*\/>/g, '')
+    .replace(/<fetch\b([^>]*)>/, (m, a) => '<fetch' + a.replace(/\s(aggregate|count|top|page|distinct)=(["'])[^"']*\2/g, '') + ' aggregate="true">')
+    .replace(/(<entity\b[^>]*>)/, '$1<attribute name="contactid" alias="n" aggregate="countcolumn" distinct="true"/>')
+    // Comme le portail : seuls les contacts actifs sont ciblés.
+    .replace(/<\/entity>/, '<filter><condition attribute="statecode" operator="eq" value="0"/></filter></entity>');
+}

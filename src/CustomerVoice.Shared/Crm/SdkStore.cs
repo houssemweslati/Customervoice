@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -168,6 +168,27 @@ namespace CustomerVoice.Crm
                 if (lignes.Count < 5000) break;
             }
             return r.Values.ToList();
+        }
+
+        public string DiagnosticCible()
+        {
+            string compte = "?", vus;
+            try
+            {
+                var moi = ((Microsoft.Crm.Sdk.Messages.WhoAmIResponse)_s.Execute(new Microsoft.Crm.Sdk.Messages.WhoAmIRequest())).UserId;
+                var u = _s.Retrieve("systemuser", moi, new ColumnSet("domainname", "fullname"));
+                compte = u.GetAttributeValue<string>("domainname") ?? u.GetAttributeValue<string>("fullname") ?? moi.ToString();
+            }
+            catch (Exception) { /* compte inconnu */ }
+            try
+            {
+                var r = Fetch("<fetch aggregate=\"true\"><entity name=\"contact\"><attribute name=\"contactid\" alias=\"n\" aggregate=\"count\"/>"
+                    + "<filter><condition attribute=\"statecode\" operator=\"eq\" value=\"0\"/></filter></entity></fetch>");
+                var n = r.Count == 0 ? null : r[0].GetAttributeValue<AliasedValue>("n");
+                vus = (n == null ? 0 : Convert.ToInt32(n.Value)).ToString();
+            }
+            catch (Exception) { vus = "plus de 50 000"; }
+            return "le compte du portail « " + compte + " » voit " + vus + " contact(s) actif(s) dans le CRM";
         }
 
         /// <summary>Requête figée de la vue : colonnes utiles forcées, contacts actifs, page par page (5 000).</summary>
