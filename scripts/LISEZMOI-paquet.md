@@ -36,7 +36,7 @@ Le code commun (domaine, accès CRM) est un **projet partagé** compilé dans ch
       utilisateur, mot de passe — l'URL peut ne pas nommer l'organisation) ou compte du pool IIS ; online : utilisateur et
       mot de passe, secret client ou certificat. Le mot de passe n'est ni enregistré ni journalisé. Un certificat HTTPS
       interne non reconnu est affiché et peut être approuvé par son empreinte.
-   2. **Options** : URL publique du portail, file expéditrice, compte de service du portail, onglets, démo. Une organisation
+   2. **Options** : URL publique du portail, file expéditrice, onglets, démo. Une organisation
       dont le nom ou l'URL contient « prod » exige de recopier son nom.
    3. **Plan** : tout ce qui sera créé ou mis à jour. Rien n'est jamais supprimé ni rétréci ; un conflit est signalé et laissé tel quel.
    4. **Installation** (suivie en direct) : solution et éditeur `inet`, tables, colonnes, plugins et étapes, Custom APIs (online),
@@ -45,7 +45,7 @@ Le code commun (domaine, accès CRM) est un **projet partagé** compilé dans ch
    5. **Terminé** :
       - **Portail IIS** : télécharger `installer-portail.ps1`, le placer à côté du dossier `portail\` et le lancer **en
         administrateur** sur le serveur web. Il copie le site (sans écraser `App_Data` ni un `Web.config` existant), demande
-        le mot de passe du compte de service, l'écrit puis **chiffre** la chaîne de connexion, crée le pool (toujours démarré),
+        le mot de passe de l'utilisateur CRM du portail (par défaut celui de l'installateur), l'écrit puis **chiffre** la chaîne de connexion, crée le pool (toujours démarré),
         le site HTTPS (SNI), lie le certificat et donne au pool l'accès à `App_Data`. Vérifier ensuite `https://<hôte>/sante`.
       - **Solution gérée** : exporter la solution `EnquetesCRM` gérée, l'importer en recette/production.
       - Supprimer la démo si besoin (seuls les enregistrements marqués sont supprimés).

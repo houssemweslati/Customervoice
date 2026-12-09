@@ -194,7 +194,7 @@
     function preparerPortail() {
         var url = $('[name=UrlPortail]').value;
         try { if (url) $('#hotePortail').value = new URL(url).host; } catch (e) { /* URL incomplète */ }
-        appel('GET', 'modelechaine?compte=' + encodeURIComponent($('[name=CompteService]').value)).then(function (j) { $('#chainePortail').value = j.chaine; }).catch(function () { });
+        appel('GET', 'modelechaine').then(function (j) { $('#chainePortail').value = j.chaine; }).catch(function () { });
     }
 
     $('#scriptPortail').addEventListener('click', function () {
