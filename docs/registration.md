@@ -45,5 +45,6 @@ Enregistrées par l'installateur dans le groupe **Enquêtes CRM** (assembly sign
 | Escalader les retours | — | Nombre |
 | Anonymiser les réponses | Lot (200) | Nombre |
 
-Planification : workflow système récurrent « Enquêtes · planificateur » toutes les 15 minutes appelant les quatre activités
-de tâche de fond (remplace les tâches de l'ancien Service Enquêtes).
+Planification : c'est le **portail** qui exécute ces tâches à chaque passage de son minuteur (toutes les minutes) :
+campagnes, rebonds et expirations, escalades, anonymisation (`PlanificateurPortail`). Fuseau des plages d'envoi : `CustomerVoice:Fuseau`
+dans le Web.config du portail. Les activités restent disponibles pour un workflow manuel. Un seul portail doit tourner.

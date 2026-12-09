@@ -4,7 +4,7 @@ using System.Linq;
 using CustomerVoice.Crm;
 using CustomerVoice.Domain.Retours;
 
-namespace CustomerVoice.Workflows.Logique
+namespace CustomerVoice.Taches
 {
     /// <summary>Règles des campagnes, sans accès au CRM.</summary>
     public static class RegleCampagne

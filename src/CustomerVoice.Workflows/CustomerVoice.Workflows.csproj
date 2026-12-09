@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Custom Workflow Activities : .NET Framework 4.6.2, assembly signée, UNE seule DLL (code partagé compilé dedans).
-       À compiler sous Windows (System.Activities). La logique (dossier Logique) est testée par CustomerVoice.Tests. -->
+       À compiler sous Windows (System.Activities). La logique (Shared\Taches) est testée par CustomerVoice.Tests. -->
   <PropertyGroup>
     <TargetFramework>net462</TargetFramework>
     <LangVersion>7.3</LangVersion>

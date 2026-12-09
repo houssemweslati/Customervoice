@@ -1,7 +1,7 @@
 using System;
 using System.Activities;
 using CustomerVoice.Crm;
-using CustomerVoice.Workflows.Logique;
+using CustomerVoice.Taches;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 using Microsoft.Xrm.Sdk.Workflow;
