@@ -113,6 +113,18 @@ namespace CustomerVoice.Installer.Logique
             catch (Exception e) when (Introuvable(e)) { return null; }
         }
 
+        readonly Dictionary<string, bool> _tables = new Dictionary<string, bool>();
+
+        /// <summary>La table existe-t-elle ? (métadonnées, sans requête de données : pas d'exception sur une installation neuve). Une table trouvée est mémorisée ; une table absente est revérifiée (l'installation la crée).</summary>
+        bool TableExiste(string table)
+        {
+            bool r;
+            lock (_tables) if (_tables.TryGetValue(table, out r) && r) return true;
+            r = EntiteOuNull(table, EntityFilters.Entity) != null;
+            lock (_tables) _tables[table] = r;
+            return r;
+        }
+
         /// <summary>Table absente : faute renvoyée par le CRM (« Could not find entity », code 0x80040217).</summary>
         static bool Introuvable(Exception e)
         {
@@ -120,6 +132,7 @@ namespace CustomerVoice.Installer.Logique
             {
                 var m = x.Message ?? "";
                 if (m.IndexOf("Could not find", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("0x80040217", StringComparison.OrdinalIgnoreCase) >= 0
+                    || m.IndexOf("was not found in the MetadataCache", StringComparison.OrdinalIgnoreCase) >= 0
                     || m.IndexOf("does not exist", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("introuvable", StringComparison.OrdinalIgnoreCase) >= 0)
                     return true;
             }
@@ -318,11 +331,7 @@ namespace CustomerVoice.Installer.Logique
 
         public Task<int> NombreCausesRacines(CancellationToken ct)
         {
-            return Async(() =>
-            {
-                try { return Liste("inet_causeracine", "inet_causeracineid").Count; }
-                catch (Exception e) when (Introuvable(e)) { return 0; } // table pas encore créée
-            }, ct);
+            return Async(() => TableExiste("inet_causeracine") ? Liste("inet_causeracine", "inet_causeracineid").Count : 0, ct);
         }
 
         // ---------- Écriture ----------
@@ -756,8 +765,7 @@ namespace CustomerVoice.Installer.Logique
 
         bool DemoPresenteSync()
         {
-            try { return Premier("inet_enquete", "inet_enqueteid", C("inet_code", "eq", Demo.CodeEnquete)) != null; }
-            catch (Exception e) when (Introuvable(e)) { return false; }
+            return TableExiste("inet_enquete") && Premier("inet_enquete", "inet_enqueteid", C("inet_code", "eq", Demo.CodeEnquete)) != null;
         }
 
         void ChargerDemo(IProgress<LigneJournal> j)
