@@ -480,7 +480,7 @@ namespace CustomerVoice.Installer.Logique
         {
             var nomComplet = LireNomAssembly(contenu);
             var colonnes = Enregistrement("pluginassembly", "name", nom, "content", Convert.ToBase64String(contenu), "isolationmode", new OptionSetValue(2), "sourcetype", new OptionSetValue(0),
-                "version", nomComplet.Version.ToString(), "culture", "neutral", "publickeytoken", Jeton(nomComplet), "description", "sha256:" + Empreinte.Sha256(contenu));
+                "version", nomComplet.Version.ToString(), "description", "sha256:" + Empreinte.Sha256(contenu));
             var a = Premier("pluginassembly", "pluginassemblyid", C("name", "eq", nom));
             Guid id;
             if (a == null) { id = _s.Create(colonnes); AjouterASolution(id, 91); }
@@ -499,13 +499,6 @@ namespace CustomerVoice.Installer.Logique
             var tmp = System.IO.Path.GetTempFileName();
             try { System.IO.File.WriteAllBytes(tmp, contenu); return AssemblyName.GetAssemblyName(tmp); }
             finally { try { System.IO.File.Delete(tmp); } catch (System.IO.IOException) { } }
-        }
-
-        static string Jeton(AssemblyName n)
-        {
-            var t = n.GetPublicKeyToken();
-            if (t == null || t.Length == 0) throw new InvalidOperationException(n.Name + ".dll n'est pas signée (nom fort obligatoire).");
-            return string.Concat(t.Select(b => b.ToString("x2")));
         }
 
         void Etape(EtapeDef e)

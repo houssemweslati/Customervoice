@@ -2,11 +2,12 @@
 (function () {
     'use strict';
     var base = document.querySelector('link[rel=stylesheet]').getAttribute('href').replace(/Content\/installateur\.css.*$/, '');
+    var atteinte = 0;
     var jeton = document.querySelector('input[name=__RequestVerificationToken]').value;
     var $ = function (s) { return document.querySelector(s); };
     var etape = 0, infos = null, occupe = false, lu = 0, suivi = null, certificatEnAttente = null;
 
-    function statut(t) { $('#statut').textContent = t || ''; }
+    function statut(t) { $('#statut').textContent = t || ''; $('#cvProgress').classList.toggle('active', !!t || occupe); }
 
     function appel(methode, chemin, corps, brut) {
         var o = { method: methode, credentials: 'same-origin', headers: { 'RequestVerificationToken': jeton } };
@@ -39,9 +40,13 @@
     function afficher(i) {
         etape = i;
         document.querySelectorAll('section.etape').forEach(function (s) { s.hidden = +s.dataset.etape !== i; });
-        document.querySelectorAll('#etapes span').forEach(function (s) {
-            var n = +s.dataset.etape; s.className = n === i ? 'active' : n < i ? 'faite' : '';
+        atteinte = Math.max(atteinte, i);
+        document.querySelectorAll('#etapes .app-nav-link').forEach(function (b) {
+            var n = +b.dataset.etape;
+            b.classList.toggle('active', n === i); b.classList.toggle('faite', n < atteinte && n !== i);
+            b.setAttribute('aria-current', n === i ? 'step' : 'false');
         });
+        window.scrollTo(0, 0);
         boutons();
     }
 
@@ -49,6 +54,12 @@
         $('#retour').disabled = occupe || etape === 0 || etape >= 3;
         $('#suivant').disabled = occupe || etape >= 3;
         $('#suivant').textContent = etape === 2 ? 'Installer' : 'Suivant ›';
+        // Barre latérale : retour possible vers une étape déjà vue (pas pendant ni après l'installation).
+        document.querySelectorAll('#etapes .app-nav-link').forEach(function (b) {
+            var n = +b.dataset.etape;
+            b.disabled = n !== etape && (occupe || (etape >= 3 ? n !== 4 || atteinte < 4 : n > Math.min(atteinte, 2) || n >= 3));
+        });
+        $('#cvProgress').classList.toggle('active', occupe);
     }
 
     // ---------- 1. Connexion ----------
@@ -64,7 +75,8 @@
         var r = formulaire($('#formConnexion'));
         r.Mode = +r.Mode;
         if (certificatEnAttente) r.CertificatApprouve = certificatEnAttente;
-        $('#infosConnexion').textContent = ''; $('#blocCertificat').hidden = true; infos = null;
+        verifs([]); $('#blocCertificat').hidden = true; infos = null;
+        $('#orgNom').textContent = 'Non connecté'; $('#orgDetail').textContent = 'Étape 1 : connexion au CRM';
         return occuper('Connexion au CRM…', appel('POST', 'connexion', r)).then(function (j) {
             if (j.certificat) {
                 $('#detailCertificat').textContent = 'Sujet : ' + j.certificat.sujet + '\nÉmetteur : ' + j.certificat.emetteur
@@ -74,15 +86,31 @@
                 return false;
             }
             infos = j;
-            $('#infosConnexion').textContent = '✓ Connecté à « ' + j.organisation + ' » (version ' + j.version + (j.enLigne ? ', online' : ', on-prem') + ')\n'
-                + 'Adresse : ' + j.url + '\nUtilisateur : ' + j.utilisateur + '\n'
-                + (j.administrateur ? '✓ Rôle Administrateur système' : '⚠ Rôle Administrateur système non détecté : l\'installation risque d\'échouer.') + '\n'
-                + (j.versionSupportee ? '✓ Version 9.x prise en charge' : '⚠ Version non prise en charge (9.0 minimum).') + '\n'
-                + (j.versionInstallee ? 'Solution EnquetesCRM : version ' + j.versionInstallee + ' (mise à jour)' : 'Solution EnquetesCRM : non installée');
+            verifs([
+                ['ok', 'Connecté à « ' + j.organisation + ' » — version ' + j.version + (j.enLigne ? ' (online)' : ' (on-prem)')],
+                ['info', 'Adresse : ' + j.url],
+                ['info', 'Utilisateur : ' + j.utilisateur],
+                [j.administrateur ? 'ok' : 'attention', j.administrateur ? 'Rôle Administrateur système' : 'Rôle Administrateur système non détecté : l\'installation risque d\'échouer.'],
+                [j.versionSupportee ? 'ok' : 'attention', j.versionSupportee ? 'Version 9.x prise en charge' : 'Version non prise en charge (9.0 minimum).'],
+                ['info', j.versionInstallee ? 'Solution EnquetesCRM : version ' + j.versionInstallee + ' (mise à jour)' : 'Solution EnquetesCRM : non installée'],
+            ]);
+            $('#orgNom').textContent = j.organisation;
+            $('#orgDetail').textContent = j.version + (j.enLigne ? ' · online' : ' · on-prem') + (j.production ? ' · production' : '');
             $('#blocProduction').hidden = !j.production;
             $('[name=MotDePasse]').value = ''; $('[name=SecretClient]').value = '';
             return true;
-        }).catch(function (e) { $('#infosConnexion').textContent = '✗ ' + e.message; return false; });
+        }).catch(function (e) { verifs([['erreur', e.message]]); return false; });
+    }
+
+    function verifs(lignes) {
+        var d = $('#infosConnexion'); d.innerHTML = ''; d.classList.toggle('vide', !lignes.length);
+        if (!lignes.length) { d.textContent = 'Connexion en cours…'; return; }
+        lignes.forEach(function (l) {
+            var v = document.createElement('div'); v.className = 'verif ' + l[0];
+            var p = document.createElement('span'); p.className = 'pt'; v.appendChild(p);
+            var t = document.createElement('span'); t.textContent = l[1]; v.appendChild(t);
+            d.appendChild(v);
+        });
     }
     $('#formConnexion').addEventListener('submit', function (ev) { ev.preventDefault(); if (!occupe) connecter(); });
 
@@ -102,13 +130,21 @@
     function calculerPlan() {
         return occuper('Lecture de l\'existant…', appel('POST', 'plan', formulaire($('#formOptions')))).then(function (j) {
             var c = function (a) { return j.resume[a] || 0; };
-            $('#resumePlan').textContent = c('Creer') + ' à créer, ' + c('MettreAJour') + ' à mettre à jour, ' + c('AJour') + ' déjà à jour'
-                + (c('Conflit') ? ', ' + c('Conflit') + ' conflit(s) laissé(s) tel(s) quel(s)' : '') + '. Rien n\'est supprimé ni rétréci dans le CRM.';
+            var libelles = { Creer: 'à créer', MettreAJour: 'à mettre à jour', AJour: 'déjà à jour', Conflit: 'conflit(s) laissé(s) tel(s) quel(s)' };
+            var pa = $('#pastilles'); pa.innerHTML = '';
+            Object.keys(libelles).forEach(function (k) {
+                if (!c(k)) return;
+                var b = document.createElement('span'); b.className = 'badge ' + k; b.textContent = c(k) + ' ' + libelles[k]; pa.appendChild(b);
+            });
             var tb = $('#plan tbody'); tb.innerHTML = '';
             j.elements.forEach(function (e) {
                 var tr = document.createElement('tr');
+                var noms = { Creer: 'Créer', MettreAJour: 'Mettre à jour', AJour: 'À jour', Conflit: 'Conflit' };
                 [e.categorie, e.cible, e.action, e.detail || ''].forEach(function (v, i) {
-                    var td = document.createElement('td'); td.textContent = v; if (i === 2) td.className = e.action; tr.appendChild(td);
+                    var td = document.createElement('td');
+                    if (i === 2) { var b = document.createElement('span'); b.className = 'badge ' + v; b.textContent = noms[v] || v; td.appendChild(b); td.dataset.action = v; }
+                    else td.textContent = v;
+                    tr.appendChild(td);
                 });
                 tb.appendChild(tr);
             });
@@ -119,9 +155,9 @@
     // ---------- 4. Installation et suivi du journal ----------
 
     function suivre(fin) {
-        lu = 0; $('#journal').textContent = ''; $('#progression').value = 0;
+        lu = 0; $('#journal').textContent = ''; $('#progression').style.width = '0';
         occupe = true; boutons();
-        var total = document.querySelectorAll('#plan td.Creer, #plan td.MettreAJour').length || 1, faits = 0;
+        var total = document.querySelectorAll('#plan td[data-action=Creer], #plan td[data-action=MettreAJour]').length || 1, faits = 0;
         suivi = setInterval(function () {
             appel('GET', 'etat?depuis=' + lu).then(function (j) {
                 j.lignes.forEach(function (l) {
@@ -132,7 +168,7 @@
                 });
                 lu += j.lignes.length;
                 $('#journal').scrollTop = $('#journal').scrollHeight;
-                $('#progression').value = Math.min(100, 100 * faits / total);
+                $('#progression').style.width = Math.min(100, 100 * faits / total) + '%';
                 if (j.termine) { clearInterval(suivi); occupe = false; boutons(); fin(j); }
             }).catch(function (e) { statut(e.message); });
         }, 1000);
@@ -142,7 +178,7 @@
         afficher(3);
         return appel('POST', 'demarrer').then(function () {
             suivre(function (j) {
-                $('#progression').value = 100;
+                $('#progression').style.width = '100%';
                 $('#titreFin').textContent = j.reussi ? 'Installation terminée' : 'Installation interrompue';
                 $('#texteFin').textContent = j.reussi
                     ? 'La solution est installée. Étape suivante : installer le portail dans IIS (script ci-dessous), puis ouvrir l\'application « Enquêtes CRM ».'
@@ -170,8 +206,7 @@
         }).catch(function (e) { alert(e.message); });
     });
 
-    $('#exporter').addEventListener('click', function (ev) {
-        ev.preventDefault();
+    $('#exporter').addEventListener('click', function () {
         occuper('Export de la solution gérée…', appel('GET', 'exporter?geree=true', null, true)).then(function (r) {
             if (!r.ok) return r.json().then(function (j) { throw new Error(j.erreur); });
             return r.blob().then(function (b) { telecharger(b, 'EnquetesCRM_managed.zip'); });
@@ -203,12 +238,29 @@
 
     // ---------- Navigation ----------
 
+    document.querySelectorAll('#etapes .app-nav-link').forEach(function (b) {
+        b.addEventListener('click', function () { if (!b.disabled && +b.dataset.etape !== etape) afficher(+b.dataset.etape); });
+    });
+
+    // Thème clair / sombre (mémorisé dans ce navigateur)
+    function libelleTheme() {
+        var sombre = document.documentElement.getAttribute('data-cv-theme') !== 'light';
+        $('#theme span').textContent = sombre ? 'Thème clair' : 'Thème sombre';
+    }
+    $('#theme').addEventListener('click', function () {
+        var t = document.documentElement.getAttribute('data-cv-theme') === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-cv-theme', t);
+        try { localStorage.setItem('cv.theme', t); } catch (e) { /* stockage indisponible */ }
+        libelleTheme();
+    });
+    libelleTheme();
+
     $('#retour').addEventListener('click', function () { if (!occupe && etape > 0 && etape < 3) afficher(etape - 1); });
     $('#suivant').addEventListener('click', function () {
         if (occupe) return;
         if (etape === 0) {
             (infos ? Promise.resolve(true) : connecter()).then(function (ok) { if (ok) return chargerOptions().then(function () { afficher(1); }); })
-                .catch(function (e) { $('#infosConnexion').textContent = '✗ ' + e.message; });
+                .catch(function (e) { verifs([['erreur', e.message]]); });
         } else if (etape === 1) {
             calculerPlan().then(function () { afficher(2); }).catch(function (e) { alert(e.message); });
         } else if (etape === 2) {

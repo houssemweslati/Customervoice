@@ -1,101 +1,133 @@
 @{ ViewBag.Title = "Installation"; }
-<nav id="etapes">
-    <span data-etape="0">1 Connexion</span><span data-etape="1">2 Options</span><span data-etape="2">3 Plan</span><span data-etape="3">4 Installation</span><span data-etape="4">5 Terminé</span>
-</nav>
-
 <section class="etape" data-etape="0">
-    <div class="colonnes">
-        <form id="formConnexion" autocomplete="off">
-            <h2>Connexion au CRM</h2>
-            <label>Mode d'authentification
-                <select name="Mode" id="mode">
-                    <option value="1">On-prem AD — domaine, utilisateur et mot de passe</option>
-                    <option value="0">On-prem AD — compte du pool IIS de cet installateur</option>
-                    <option value="2">Online — utilisateur et mot de passe (sans MFA)</option>
-                    <option value="3">Online — application et secret client</option>
-                    <option value="4">Online — application et certificat</option>
-                </select>
-            </label>
-            <label>URL de l'organisation <input name="Url" placeholder="https://crm.exemple.tn ou https://crm.exemple.tn/Organisation" required /></label>
-            <div data-modes="1">
-                <label>Domaine <input name="Domaine" placeholder="MEDITEL" /></label>
-            </div>
-            <div data-modes="1 2">
-                <label>Utilisateur <input name="Utilisateur" placeholder="DOMAINE\compte ou compte@domaine" /></label>
-                <label>Mot de passe <input name="MotDePasse" type="password" /></label>
-            </div>
-            <div data-modes="3 4">
-                <label>Identifiant d'application (client) <input name="ClientId" /></label>
-            </div>
-            <div data-modes="3"><label>Secret client <input name="SecretClient" type="password" /></label></div>
-            <div data-modes="4"><label>Empreinte du certificat (magasin Ordinateur local › Personnel) <input name="Empreinte" /></label></div>
-            <p class="note">Le mot de passe sert uniquement à ouvrir la connexion (SDK CRM, comme CrmServiceClient) : il n'est ni enregistré ni journalisé.</p>
-            <button type="submit">Tester la connexion</button>
-        </form>
-        <div>
-            <h2>Vérifications</h2>
-            <pre id="infosConnexion"></pre>
-            <div id="blocCertificat" hidden>
-                <p class="alerte">Le certificat HTTPS du CRM n'est pas reconnu par ce serveur (autorité de certification interne ?).</p>
-                <pre id="detailCertificat"></pre>
-                <p>Vérifiez cette empreinte auprès de votre administrateur avant de l'approuver.</p>
-                <button type="button" id="approuverCertificat">Faire confiance à ce certificat</button>
+    <header class="page-head">
+        <h1>Connexion au CRM</h1>
+        <p>Connexion par le SDK Dynamics 365 (CrmServiceClient), comme Synchro2CRM. Le mot de passe sert uniquement à ouvrir la connexion : il n'est ni enregistré ni journalisé.</p>
+    </header>
+    <div class="grille">
+        <div class="card">
+            <div class="card-header">Environnement</div>
+            <form id="formConnexion" class="card-body" autocomplete="off">
+                <div class="champs">
+                    <label class="form-label large">URL <input class="form-control" name="Url" placeholder="https://crmprod365.meditel.int" required /></label>
+                    <label class="form-label">Type d'authentification
+                        <select class="form-select" name="Mode" id="mode">
+                            <option value="1">AD</option>
+                            <option value="0">AD — compte du pool IIS</option>
+                            <option value="2">OAuth (online, sans MFA)</option>
+                            <option value="3">ClientSecret (online)</option>
+                            <option value="4">Certificat (online)</option>
+                        </select>
+                    </label>
+                    <label class="form-label" data-modes="1">Domaine <span class="faible">(si AD)</span> <input class="form-control" name="Domaine" placeholder="MEDITEL" /></label>
+                    <label class="form-label" data-modes="1 2">Login <span class="faible">(DOMAINE\compte)</span> <input class="form-control" name="Utilisateur" /></label>
+                    <label class="form-label" data-modes="1 2">Mot de passe <input class="form-control" name="MotDePasse" type="password" /></label>
+                    <label class="form-label" data-modes="3 4">ClientId <input class="form-control" name="ClientId" /></label>
+                    <label class="form-label" data-modes="3">ClientSecret <input class="form-control" name="SecretClient" type="password" /></label>
+                    <label class="form-label" data-modes="4">Empreinte du certificat <span class="faible">(Ordinateur local › Personnel)</span> <input class="form-control" name="Empreinte" /></label>
+                </div>
+                <div class="actions"><button type="submit" class="btn btn-primary">Tester la connexion</button></div>
+            </form>
+        </div>
+        <div class="card">
+            <div class="card-header">Vérifications</div>
+            <div class="card-body">
+                <div id="infosConnexion" class="verifs vide">Renseignez l'environnement puis testez la connexion.</div>
+                <div id="blocCertificat" class="alert alert-warning" hidden>
+                    <strong>Certificat HTTPS non reconnu par ce serveur</strong> (autorité de certification interne ?).
+                    <pre id="detailCertificat" class="result-box"></pre>
+                    Vérifiez cette empreinte auprès de votre administrateur avant de l'approuver.
+                    <div class="actions"><button type="button" class="btn btn-outline-warning" id="approuverCertificat">Faire confiance à ce certificat</button></div>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
 <section class="etape" data-etape="1" hidden>
-    <h2>Options</h2>
-    <form id="formOptions">
-        <label>URL publique du portail CustomerVoice.Portal <input name="UrlPortail" placeholder="https://enquetes.exemple.tn" /></label>
-        <label>File expéditrice des e-mails <select name="FileExpeditrice" id="files"></select></label>
-        <label>Compte de service du portail — on-prem : DOMAINE\compte existant dans le CRM ; online : identifiant d'application (GUID) <input name="CompteService" /></label>
-        <label class="case"><input type="checkbox" name="Onglets" checked /> Ajouter l'onglet « Enquêtes » aux formulaires Contact et Incident</label>
-        <label class="case"><input type="checkbox" name="ChargerDemo" /> Charger le jeu de démonstration (40 contacts, 300 réponses sur 12 mois)</label>
-        <div id="blocProduction" hidden>
-            <p class="alerte">Organisation de production : recopiez son nom exact pour autoriser l'installation.</p>
-            <input name="ConfirmationProduction" />
+    <header class="page-head">
+        <h1>Options</h1>
+        <p>Paramètres de la solution dans cette organisation. Rien n'est encore écrit dans le CRM.</p>
+    </header>
+    <div class="grille">
+        <form id="formOptions" class="card">
+            <div class="card-header">Paramètres</div>
+            <div class="card-body champs">
+                <label class="form-label large">URL publique du portail <input class="form-control" name="UrlPortail" placeholder="https://enquetes.meditel.int" /></label>
+                <label class="form-label large">File expéditrice des e-mails <select class="form-select" name="FileExpeditrice" id="files"></select></label>
+                <label class="form-label large">Compte de service du portail <span class="faible">(on-prem : DOMAINE\compte existant dans le CRM ; online : identifiant d'application)</span>
+                    <input class="form-control" name="CompteService" /></label>
+                <label class="form-check large"><input type="checkbox" class="form-check-input" name="Onglets" checked /> Ajouter l'onglet « Enquêtes » aux formulaires Contact et Incident</label>
+                <label class="form-check large"><input type="checkbox" class="form-check-input" name="ChargerDemo" /> Charger le jeu de démonstration (40 contacts, 300 réponses sur 12 mois)</label>
+                <div id="blocProduction" class="alert alert-danger large" hidden>
+                    <strong>Organisation de production.</strong> Recopiez son nom exact pour autoriser l'installation.
+                    <input class="form-control" name="ConfirmationProduction" />
+                </div>
+            </div>
+        </form>
+        <div class="card">
+            <div class="card-header">Paquet</div>
+            <div class="card-body"><pre id="paquet" class="result-box"></pre></div>
         </div>
-        <pre id="paquet" class="note"></pre>
-    </form>
+    </div>
 </section>
 
 <section class="etape" data-etape="2" hidden>
-    <h2>Plan</h2>
-    <p id="resumePlan"></p>
-    <table id="plan"><thead><tr><th>Catégorie</th><th>Élément</th><th>Action</th><th>Détail</th></tr></thead><tbody></tbody></table>
+    <header class="page-head">
+        <h1>Plan</h1>
+        <p id="resumePlan">Tout ce qui sera créé ou mis à jour. Rien n'est supprimé ni rétréci dans le CRM.</p>
+    </header>
+    <div id="pastilles" class="pastilles"></div>
+    <div class="card">
+        <table id="plan" class="table"><thead><tr><th>Catégorie</th><th>Élément</th><th>Action</th><th>Détail</th></tr></thead><tbody></tbody></table>
+    </div>
 </section>
 
 <section class="etape" data-etape="3" hidden>
-    <h2>Installation</h2>
-    <progress id="progression" max="100" value="0"></progress>
-    <pre id="journal"></pre>
+    <header class="page-head">
+        <h1>Installation</h1>
+        <p>Suivi en direct. En cas d'erreur, corrigez la cause et relancez : l'installation reprend là où elle s'est arrêtée.</p>
+    </header>
+    <div class="progress"><div class="progress-bar" id="progression"></div></div>
+    <pre id="journal" class="result-box journal"></pre>
 </section>
 
 <section class="etape" data-etape="4" hidden>
-    <h2 id="titreFin">Installation terminée</h2>
-    <p id="texteFin"></p>
-    <fieldset>
-        <legend>Portail IIS</legend>
-        <p class="note">Téléchargez le script, puis lancez-le <strong>en administrateur</strong> sur le serveur web, à côté du dossier « portail » du paquet.
-            Le mot de passe du compte de service est demandé à l'exécution, puis chiffré dans le Web.config.</p>
-        <label>Nom d'hôte public <input id="hotePortail" placeholder="enquetes.exemple.tn" /></label>
-        <label>Empreinte du certificat TLS (Ordinateur local › Personnel) <input id="certificatPortail" /></label>
-        <label>Dossier du site <input id="dossierPortail" value="C:\inetpub\CustomerVoice.Portal" /></label>
-        <label>Chaîne de connexion du portail (« … » = secret demandé par le script) <input id="chainePortail" class="mono" /></label>
-        <button type="button" id="scriptPortail">Télécharger installer-portail.ps1</button>
-    </fieldset>
-    <fieldset>
-        <legend>Solution gérée (autres environnements)</legend>
-        <a id="exporter" class="bouton" href="#">Exporter la solution gérée</a>
-        <form id="formImport"><input type="file" name="fichier" accept=".zip" /> <button type="submit">Importer une solution</button></form>
-    </fieldset>
-    <button type="button" id="supprimerDemo" class="danger">Supprimer le jeu de démonstration</button>
+    <header class="page-head">
+        <h1 id="titreFin">Installation terminée</h1>
+        <p id="texteFin"></p>
+    </header>
+    <div class="grille">
+        <div class="card">
+            <div class="card-header">Portail IIS</div>
+            <div class="card-body champs">
+                <p class="faible large">Téléchargez le script et lancez-le <strong>en administrateur</strong> sur le serveur web, à côté du dossier « portail » du paquet.
+                    Le mot de passe du compte de service est demandé à l'exécution, puis chiffré dans le Web.config.</p>
+                <label class="form-label">Nom d'hôte public <input class="form-control" id="hotePortail" placeholder="enquetes.meditel.int" /></label>
+                <label class="form-label">Empreinte du certificat TLS <input class="form-control" id="certificatPortail" /></label>
+                <label class="form-label large">Dossier du site <input class="form-control" id="dossierPortail" value="C:\inetpub\CustomerVoice.Portal" /></label>
+                <label class="form-label large">Chaîne de connexion du portail <span class="faible">(« … » = secret demandé par le script)</span> <input class="form-control mono" id="chainePortail" /></label>
+                <div class="actions large"><button type="button" class="btn btn-primary" id="scriptPortail">Télécharger installer-portail.ps1</button></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">Solution gérée</div>
+            <div class="card-body">
+                <p class="faible">Pour installer la même version dans les autres environnements (recette, production).</p>
+                <div class="actions"><button type="button" class="btn btn-outline-secondary" id="exporter">Exporter la solution gérée</button></div>
+                <form id="formImport" class="import">
+                    <input type="file" class="form-control" name="fichier" accept=".zip" />
+                    <button type="submit" class="btn btn-outline-secondary">Importer une solution</button>
+                </form>
+                <hr />
+                <button type="button" id="supprimerDemo" class="btn btn-outline-danger">Supprimer le jeu de démonstration</button>
+            </div>
+        </div>
+    </div>
 </section>
 
-<footer>
+<footer class="barre-actions">
     <span id="statut"></span>
-    <button type="button" id="retour">‹ Retour</button>
-    <button type="button" id="suivant" class="principal">Suivant ›</button>
+    <button type="button" id="retour" class="btn btn-outline-secondary">‹ Retour</button>
+    <button type="button" id="suivant" class="btn btn-primary">Suivant ›</button>
 </footer>

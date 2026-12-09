@@ -29,7 +29,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNet.Mvc" Version="5.2.9" />
-    <PackageReference Include="Microsoft.CrmSdk.XrmTooling.CoreAssembly" Version="9.1.1.*" />
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.60" />
+    <PackageReference Include="Microsoft.CrmSdk.XrmTooling.CoreAssembly" Version="9.1.1.65" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Microsoft.CSharp" />
@@ -48,6 +49,7 @@
     <Reference Include="System.Configuration" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\AccueilController.cs" />
     <Compile Include="Controllers\InstallationController.cs" />
@@ -70,6 +72,7 @@
     <Content Include="Views\Accueil\Index.cshtml" />
     <Content Include="Content\installateur.css" />
     <Content Include="Scripts\installateur.js" />
+    <Content Include="Scripts\theme.js" />
     <Content Include="App_Data\paquet\LISEZMOI.txt" />
   </ItemGroup>
   <PropertyGroup>

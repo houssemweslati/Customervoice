@@ -1,18 +1,43 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-cv-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewBag.Title — Enquêtes CRM 2.0</title>
+    <title>@ViewBag.Title — Enquêtes CRM</title>
+    <script src="@Url.Content("~/Scripts/theme.js")"></script>
     <link rel="stylesheet" href="@Url.Content("~/Content/installateur.css")" />
 </head>
 <body>
     @Html.AntiForgeryToken()
-    <header>
-        <h1>Enquêtes CRM 2.0 — Installation</h1>
-        <span class="utilisateur">@User.Identity.Name</span>
-    </header>
-    <main>@RenderBody()</main>
+    <div id="cvProgress" aria-hidden="true"></div>
+    <div class="app-shell">
+        <aside class="app-sidebar">
+            <div class="app-sidebar-brand">
+                <div class="app-sidebar-brand-name">Enquêtes CRM</div>
+                <div class="app-sidebar-brand-sub">Installation 2.0</div>
+            </div>
+            <div class="app-sidebar-platform">
+                <div class="app-sidebar-platform-label">Organisation</div>
+                <div class="app-sidebar-platform-name" id="orgNom">Non connecté</div>
+                <div class="app-sidebar-platform-hub" id="orgDetail">Étape 1 : connexion au CRM</div>
+            </div>
+            <div class="app-sidebar-section-label">Étapes</div>
+            <nav id="etapes">
+                <button type="button" class="app-nav-link" data-etape="0"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>Connexion</button>
+                <button type="button" class="app-nav-link" data-etape="1"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg>Options</button>
+                <button type="button" class="app-nav-link" data-etape="2"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path></svg>Plan</button>
+                <button type="button" class="app-nav-link" data-etape="3"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>Installation</button>
+                <button type="button" class="app-nav-link" data-etape="4"><svg viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"></path><path d="m22 4-10 10-3-3"></path></svg>Terminé</button>
+            </nav>
+            <div class="app-sidebar-bas">
+                <div class="app-sidebar-user" title="Compte Windows">@User.Identity.Name</div>
+                <button type="button" class="app-nav-link" id="theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg><span>Thème clair</span></button>
+            </div>
+        </aside>
+        <main class="app-content">
+            @RenderBody()
+        </main>
+    </div>
     <script src="@Url.Content("~/Scripts/installateur.js")"></script>
 </body>
 </html>
