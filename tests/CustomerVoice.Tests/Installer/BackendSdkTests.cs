@@ -30,6 +30,11 @@ namespace CustomerVoice.Tests.Installer
                 if (r is WhoAmIRequest) return new WhoAmIResponse { UserId = Guid.NewGuid(), BusinessUnitId = Guid.NewGuid() };
                 if (r is RetrieveVersionRequest) return new RetrieveVersionResponse { Version = "9.1.0.643" };
                 if (r is CreateRequest) { Crees.Add(((CreateRequest)r).Target); return new CreateResponse { id = Guid.NewGuid() }; }
+                if (r is RetrieveEntityRequest)
+                {
+                    var n = ((RetrieveEntityRequest)r).LogicalName;
+                    return new RetrieveEntityResponse { EntityMetadata = new Microsoft.Xrm.Sdk.Metadata.EntityMetadata { LogicalName = n, ObjectTypeCode = n == "contact" ? 2 : n == "incident" ? 112 : 10000 } };
+                }
                 return new OrganizationResponse();
             }
             public EntityCollection RetrieveMultiple(QueryBase q) { var f = ((FetchExpression)q).Query; Fetchs.Add(f); return new EntityCollection(Reponses(f).ToList()); }
@@ -70,6 +75,16 @@ namespace CustomerVoice.Tests.Installer
             Assert.Equal("https://enquetes", c["inet_urlportail"]);
             Assert.True(c["inet_languepardefaut"] is OptionSetValue);
             Assert.True(c["inet_heuredebut"] is int);
+        }
+
+        [Fact] public void Formulaires_filtres_par_code_numerique_de_la_table()
+        {
+            var s = new FauxService();
+            var l = new BackendSdk(s, Schema.Charger(), "https://crm/Org").FormulairesSansOnglet(CancellationToken.None).Result;
+            var f = s.Fetchs.Where(x => x.Contains("entity name='systemform'")).ToList();
+            Assert.Equal(2, f.Count);
+            Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='2' />", f[0]);
+            Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='112' />", f[1]);
         }
 
         [Fact] public void Web_resource_creee_dans_la_solution()

@@ -68,6 +68,7 @@ namespace Microsoft.Xrm.Sdk.Metadata
     public sealed class EntityMetadata : MetadataBase
     {
         public string LogicalName { get; set; }
+        public int? ObjectTypeCode { get; set; }
         public string SchemaName { get; set; }
         public Label DisplayName { get; set; }
         public Label DisplayCollectionName { get; set; }
