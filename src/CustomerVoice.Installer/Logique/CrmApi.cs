@@ -52,7 +52,7 @@ namespace CustomerVoice.Installer.Logique
                     if (txt.Length == 0 && rep.Headers.TryGetValues("OData-EntityId", out id)) return id.First();
                     return txt;
                 }
-                var msg = Diagnostic.Corps((int)rep.StatusCode, rep.ReasonPhrase, txt);
+                var msg = Diagnostic.Corps((int)rep.StatusCode, rep.ReasonPhrase, txt, rep.Headers.WwwAuthenticate.Select(h => h.Scheme));
                 if (rep.StatusCode == HttpStatusCode.NotFound) throw new IntrouvableException(msg);
                 throw new CrmException(msg, (int)rep.StatusCode);
             }

@@ -91,6 +91,14 @@ namespace CustomerVoice.Tests.Installer
             Assert.Equal("https://crmprod365.meditel.int/MeditelProd", l[0].Url);
         }
 
+        [Fact] public void Erreur_401_indique_les_methodes_acceptees_par_le_serveur()
+        {
+            var m = Diagnostic.Corps(401, "Unauthorized", "<title>401</title>", new[] { "Negotiate", "NTLM" });
+            Assert.Contains("Méthodes acceptées par le serveur : Negotiate, NTLM", m);
+            var k = Diagnostic.Corps(401, "Unauthorized", "", new[] { "Negotiate" });
+            Assert.Contains("Kerberos", k);
+        }
+
         sealed class Clair : IProtecteur { public string Proteger(string c) => c; public string Deproteger(string p) => p; }
     }
 }

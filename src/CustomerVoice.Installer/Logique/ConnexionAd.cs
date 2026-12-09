@@ -64,7 +64,18 @@ namespace CustomerVoice.Installer.Logique
         static IEnumerable<Exception> Chaine(Exception ex) { for (var e = ex; e != null; e = e.InnerException) yield return e; }
 
         /// <summary>Message d'une réponse en erreur : « error.message » (JSON OData) ou titre et texte d'une page HTML.</summary>
-        public static string Corps(int statut, string raison, string texte)
+        public static string Corps(int statut, string raison, string texte, IEnumerable<string> methodes = null)
+        {
+            var m = CorpsSeul(statut, raison, texte);
+            var l = (methodes ?? Enumerable.Empty<string>()).Select(x => (x ?? "").Split(' ')[0]).Where(x => x.Length > 0).Distinct().ToList();
+            if (statut != 401 || l.Count == 0) return m;
+            m += "\nMéthodes acceptées par le serveur : " + string.Join(", ", l) + ".";
+            if (!l.Any(x => x.Equals("NTLM", StringComparison.OrdinalIgnoreCase)))
+                m += " NTLM n'est pas proposé : seul Kerberos est possible ; ce poste doit être dans le domaine et le nom du serveur doit avoir un SPN HTTP (sinon, essayez le mode « compte Windows courant » ou l'adresse interne du serveur).";
+            return m;
+        }
+
+        static string CorpsSeul(int statut, string raison, string texte)
         {
             var t = (texte ?? "").Trim();
             if (t.StartsWith("{"))
