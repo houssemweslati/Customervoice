@@ -101,25 +101,6 @@ namespace CustomerVoice.Tests.Installer
             Assert.Contains("SecretClient=****", m);
         }
 
-        [Fact] public void Profil_enregistre_secret_protege_et_restitue_exactement()
-        {
-            var dir = Path.Combine(Path.GetTempPath(), "profils-" + Guid.NewGuid().ToString("N"));
-            var m = new MagasinProfils(dir, new ProtecteurTest());
-            m.Enregistrer(new ProfilConnexion { Nom = "Recette", Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Utilisateur = "DOM\\x", MotDePasse = "a;b=c'd \"e\\" });
-            Assert.DoesNotContain("a;b=c'd", File.ReadAllText(Directory.GetFiles(dir).Single()));
-            Assert.Equal("a;b=c'd \"e\\", m.Tous().Single().MotDePasse);
-        }
-
-        [Fact] public void Ancien_profil_ifd_relu_en_authentification_ad()
-        {
-            var dir = Path.Combine(Path.GetTempPath(), "profils-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir, "Prod.json"), "{\"nom\":\"Prod\",\"mode\":\"Ifd\",\"url\":\"https://crm/Org\",\"domaine\":\"EXEMPLE\",\"utilisateur\":\"admin\",\"clientId\":\"x\",\"autorite\":\"https://adfs\"}");
-            var p = new MagasinProfils(dir, new ProtecteurTest()).Tous().Single();
-            Assert.Equal(ModeConnexion.AdIdentifiants, p.Mode);
-            Assert.Equal("EXEMPLE", p.Domaine);
-        }
-
         [Fact] public void Authentification_ad_identifiants_sans_champ_adfs()
         {
             var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm.exemple.tn/Contoso", Domaine = "EXEMPLE", Utilisateur = "admin", MotDePasse = "x" };
@@ -127,11 +108,6 @@ namespace CustomerVoice.Tests.Installer
             Assert.Equal("AuthType=AD;Url=https://crm.exemple.tn/Contoso;Domain=EXEMPLE;Username=svc;Password=…;RequireNewInstance=true", PortailIis.ModeleChaine(p, "EXEMPLE\\svc"));
         }
 
-        sealed class ProtecteurTest : IProtecteur
-        {
-            public string Proteger(string c) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(c).Reverse().ToArray());
-            public string Deproteger(string p) => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p).Reverse().ToArray());
-        }
 
         [Fact] public void Garde_fou_production()   // Review Focus 4
         {
@@ -146,21 +122,34 @@ namespace CustomerVoice.Tests.Installer
 
         [Fact] public void Profil_incomplet_signale()
         {
-            Assert.Equal(3, new ProfilConnexion { Mode = ModeConnexion.SecretClient, Url = "https://org.crm4.dynamics.com" }.Erreurs().Count);
+            Assert.Equal(2, new ProfilConnexion { Mode = ModeConnexion.SecretClient, Url = "https://org.crm4.dynamics.com" }.Erreurs().Count);
             Assert.Empty(new ProfilConnexion { Mode = ModeConnexion.AdUtilisateurCourant, Url = "https://crm.exemple.tn/Org" }.Erreurs());
             Assert.NotEmpty(new ProfilConnexion { Mode = ModeConnexion.OAuth, Url = "pas une url" }.Erreurs());
         }
 
-        [Fact] public void Assertion_certificat_jwt_signee()
+        [Fact] public void Chaine_ad_comme_crmfactory_domaine_en_prefixe_et_mot_de_passe_echappe()
         {
-            using var rsa = RSA.Create(2048);
-            var cert = new CertificateRequest("CN=test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1).CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(1));
-            var jwt = Authentification.Assertion("client", "https://login/aud", cert);
-            var p = jwt.Split('.');
-            Assert.Equal(3, p.Length);
-            Func<string, byte[]> d = s => Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/') + new string('=', (4 - s.Length % 4) % 4));
-            Assert.Contains("\"alg\":\"RS256\"", System.Text.Encoding.UTF8.GetString(d(p[0])));
-            Assert.True(rsa.VerifyData(System.Text.Encoding.UTF8.GetBytes(p[0] + "." + p[1]), d(p[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+            var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crmprod365.meditel.int", Domaine = "Meditel", Utilisateur = "MEDITEL\\crmadminREC", MotDePasse = "a;b='c" };
+            var b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = p.Chaine() };
+            Assert.Equal("AD", b["AuthType"]);
+            Assert.Equal("https://crmprod365.meditel.int", b["Url"]);
+            Assert.Equal("MEDITEL", b["Domain"]);
+            Assert.Equal("crmadminREC", b["Username"]);
+            Assert.Equal("a;b='c", b["Password"]);
+            Assert.Equal("True", b["RequireNewInstance"]);
+        }
+
+        [Fact] public void Chaine_par_mode()
+        {
+            Func<ProfilConnexion, System.Data.Common.DbConnectionStringBuilder> L = p => new System.Data.Common.DbConnectionStringBuilder { ConnectionString = p.Chaine() };
+            var courant = L(new ProfilConnexion { Mode = ModeConnexion.AdUtilisateurCourant, Url = "https://crm/Org" });
+            Assert.Equal("AD", courant["AuthType"]); Assert.False(courant.ContainsKey("Password"));
+            var oauth = L(new ProfilConnexion { Mode = ModeConnexion.OAuth, Url = "https://org.crm4.dynamics.com", Utilisateur = "a@b.com", MotDePasse = "x" });
+            Assert.Equal("OAuth", oauth["AuthType"]); Assert.Equal("Never", oauth["LoginPrompt"]); Assert.Equal(ProfilConnexion.ClientPublic, oauth["AppId"]);
+            var secret = L(new ProfilConnexion { Mode = ModeConnexion.SecretClient, Url = "https://org.crm4.dynamics.com", ClientId = "c", SecretClient = "s" });
+            Assert.Equal("ClientSecret", secret["AuthType"]); Assert.Equal("s", secret["ClientSecret"]);
+            var cert = L(new ProfilConnexion { Mode = ModeConnexion.Certificat, Url = "https://org.crm4.dynamics.com", ClientId = "c", Empreinte = "AB 12" });
+            Assert.Equal("Certificate", cert["AuthType"]); Assert.Equal("AB12", cert["Thumbprint"]);
         }
 
         [Fact] public void Json_aller_retour()
@@ -206,7 +195,7 @@ namespace CustomerVoice.Tests.Installer
         [Fact] public void Onglet_ajoute_une_seule_fois()
         {
             const string f = "<form><tabs><tab name=\"general\"><columns/></tab></tabs></form>";
-            var x = Backend.AjouterOnglet(f, 1036);
+            var x = BackendSdk.AjouterOnglet(f, 1036);
             Assert.Contains("inet_onglet_enquetes", x);
             Assert.Contains("inet_/enquetes/questionnaire.html", x);
             Assert.Contains("{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}", x);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using CustomerVoice;
 
@@ -106,6 +107,72 @@ namespace CustomerVoice.Installer.Logique
             if (r.StartsWith("App_Data/", StringComparison.OrdinalIgnoreCase)) return false;
             if (webConfigExiste && string.Equals(r, "Web.config", StringComparison.OrdinalIgnoreCase)) return false;
             return true;
+        }
+
+        static string Ps(string s) { return "'" + (s ?? "").Replace("'", "''") + "'"; }
+
+        /// <summary>
+        /// Script PowerShell à lancer en administrateur sur le serveur web, à côté du dossier « portail » du paquet : copie le site,
+        /// écrit la chaîne de connexion dans le Web.config puis configure IIS. Le mot de passe (ou le secret) est demandé à
+        /// l'exécution : il n'est jamais écrit dans le script, et la chaîne est chiffrée dans le Web.config (aspnet_regiis).
+        /// </summary>
+        public static string ScriptPowerShell(OptionsPortail o)
+        {
+            // Le modèle marque le secret par « … » (Password=… ou ClientSecret=…) : ce segment est retiré et redemandé à l'exécution.
+            string cleSecrete = null;
+            var modele = Regex.Replace(o.ChaineConnexion ?? "", @"(?i)(^|;)\s*(Password|ClientSecret)\s*=\s*…\s*(?=;|$)", m => { cleSecrete = m.Groups[2].Value; return ""; }).Trim(';');
+            var l = new List<string>
+            {
+                "#Requires -RunAsAdministrator",
+                "# Installation du portail CustomerVoice dans IIS — généré par l'installateur web.",
+                "# Aucun mot de passe n'est écrit dans ce fichier : il est demandé à l'exécution puis chiffré dans le Web.config.",
+                "$ErrorActionPreference = 'Stop'",
+                "$source = Join-Path $PSScriptRoot 'portail'",
+                "$dossier = " + Ps(o.Dossier),
+                "if (-not (Test-Path (Join-Path $source 'Web.config'))) { throw \"Dossier 'portail' introuvable à côté de ce script ($source).\" }",
+                "$chaine = " + Ps(modele),
+            };
+            if (cleSecrete != null)
+            {
+                l.Add("$s = Read-Host -AsSecureString " + Ps((cleSecrete.Equals("ClientSecret", StringComparison.OrdinalIgnoreCase) ? "Secret client" : "Mot de passe") + " du compte de service du portail"));
+                l.Add("$clair = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))");
+                l.Add("if ($clair -match \"[;'\"\"=\\s]\") { $clair = \"'\" + $clair.Replace(\"'\", \"''\") + \"'\" }");
+                l.Add("$chaine = $chaine + ';" + cleSecrete + "=' + $clair");
+            }
+            l.AddRange(new[]
+            {
+                "New-Item -ItemType Directory -Force -Path $dossier, (Join-Path $dossier 'App_Data') | Out-Null",
+                "$webConfig = Join-Path $dossier 'Web.config'",
+                "$existe = Test-Path $webConfig",
+                "Get-ChildItem $source -Recurse -File | ForEach-Object {",
+                "  $rel = $_.FullName.Substring($source.Length).TrimStart('\\')",
+                "  if ($rel -like 'App_Data\\*' -or ($existe -and $rel -eq 'Web.config')) { return }",
+                "  $cible = Join-Path $dossier $rel",
+                "  New-Item -ItemType Directory -Force -Path (Split-Path $cible) | Out-Null",
+                "  Copy-Item $_.FullName $cible -Force",
+                "}",
+                "Write-Host 'Fichiers du portail copiés dans' $dossier",
+                "$regiis = Join-Path $env:windir 'Microsoft.NET\\Framework64\\v4.0.30319\\aspnet_regiis.exe'",
+                "if ((Get-Content $webConfig -Raw) -match 'EncryptedData') { & $regiis -pdf 'connectionStrings' $dossier | Out-Null }",
+                "$xml = New-Object System.Xml.XmlDocument; $xml.PreserveWhitespace = $true; $xml.Load($webConfig)",
+                "$cs = $xml.SelectSingleNode('/configuration/connectionStrings')",
+                "if (-not $cs) { $cs = $xml.CreateElement('connectionStrings'); $xml.DocumentElement.PrependChild($cs) | Out-Null }",
+                "foreach ($n in @($cs.SelectNodes(\"add[@name='CustomerVoice.Crm']\"))) { $cs.RemoveChild($n) | Out-Null }",
+                "$add = $xml.CreateElement('add'); $add.SetAttribute('name', 'CustomerVoice.Crm'); $add.SetAttribute('connectionString', $chaine); $cs.AppendChild($add) | Out-Null",
+                "$xml.Save($webConfig)",
+                "Remove-Variable chaine, clair -ErrorAction SilentlyContinue",
+                "function Executer([string]$description, [string]$commande, [bool]$toleree) {",
+                "  $sortie = & cmd.exe /c $commande 2>&1",
+                "  if ($LASTEXITCODE -eq 0) { Write-Host 'OK  ' $description }",
+                "  elseif ($toleree) { Write-Host 'INFO' $description '(déjà fait ?)' }",
+                "  else { throw \"$description : $sortie\" }",
+                "}",
+            });
+            foreach (var c in Commandes(o))
+                l.Add("Executer " + Ps(c.Description) + " " + Ps("\"" + c.Exe + "\" " + c.Arguments) + " $" + (c.Toleree ? "true" : "false"));
+            l.Add("Write-Host ''");
+            l.Add("Write-Host 'Portail installé. Vérifiez : https://" + o.Hote + (o.Port == 443 ? "" : ":" + o.Port) + "/sante'");
+            return string.Join("\r\n", l) + "\r\n";
         }
     }
 }

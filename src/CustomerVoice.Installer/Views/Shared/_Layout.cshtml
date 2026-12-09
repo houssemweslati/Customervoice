@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title — Enquêtes CRM 2.0</title>
+    <link rel="stylesheet" href="@Url.Content("~/Content/installateur.css")" />
+</head>
+<body>
+    @Html.AntiForgeryToken()
+    <header>
+        <h1>Enquêtes CRM 2.0 — Installation</h1>
+        <span class="utilisateur">@User.Identity.Name</span>
+    </header>
+    <main>@RenderBody()</main>
+    <script src="@Url.Content("~/Scripts/installateur.js")"></script>
+</body>
+</html>

@@ -17,11 +17,11 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XrmStub", "tools\XrmStub\Xr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomerVoice.Workflows", "src\CustomerVoice.Workflows\CustomerVoice.Workflows.csproj", "{154ACFB5-672B-401C-93AC-BC6112F439F6}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CustomerVoice.Portal", "src\CustomerVoice.Portal\CustomerVoice.Portal.csproj", "{A404C3A2-2D8B-46F9-BB73-E1384C2D6CCC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomerVoice.Portal", "src\CustomerVoice.Portal\CustomerVoice.Portal.csproj", "{A404C3A2-2D8B-46F9-BB73-E1384C2D6CCC}"
 EndProject
 Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "CustomerVoice.Shared", "src\CustomerVoice.Shared\CustomerVoice.Shared.shproj", "{DC268525-F00D-45DC-B3F8-EEA1D954A7DD}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CustomerVoice.Installer", "src\CustomerVoice.Installer\CustomerVoice.Installer.csproj", "{5B2E7C3A-9D41-4F0E-8A6B-1C2D3E4F5A60}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomerVoice.Installer", "src\CustomerVoice.Installer\CustomerVoice.Installer.csproj", "{5B2E7C3A-9D41-4F0E-8A6B-1C2D3E4F5A60}"
 EndProject
 Global
 	GlobalSection(SharedMSBuildProjectFiles) = preSolution

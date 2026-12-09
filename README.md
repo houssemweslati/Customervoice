@@ -15,7 +15,7 @@
 | `src/CustomerVoice.Workflows` | Activités de workflow : envoyer, relancer, expirer, clôturer, campagnes, escalades, anonymisation | .NET Framework 4.6.2, signé |
 | `src/CustomerVoice.WebResources` | Les 8 web resources (build npm intégré) | Node.js 18+ |
 | `src/CustomerVoice.Portal` | Portail public `/survey/{jeton}` (SurveyJS), file locale si le CRM est injoignable | ASP.NET MVC 5, .NET Framework 4.8 |
-| `src/CustomerVoice.Installer` | Assistant WPF : schéma, plugins, workflows, web resources, portail IIS, export/import de solution gérée | .NET Framework 4.7.1 |
+| `src/CustomerVoice.Installer` | Installateur web (assistant) : connexion SDK `CrmServiceClient`, schéma, plugins, workflows, web resources, script IIS du portail, export/import de solution gérée | ASP.NET MVC 5, .NET Framework 4.8 |
 | `tests/CustomerVoice.Tests` | Tests du domaine, du portail, des workflows et de l'installateur | net8.0 |
 
 Pas de projets Core/Business/Data séparés : un projet partagé évite ILMerge et les conflits de fusion d'assemblies dans
@@ -23,8 +23,8 @@ le bac à sable des plugins — chaque DLL enregistrée dans le CRM est autonome
 
 ## Construire (Windows)
 
-`scripts\construire.cmd` : MSBuild de Visual Studio 2022 / Build Tools (charge .NET desktop, packs de
-ciblage 4.6.2, 4.7.1, 4.8), Node.js et accès à nuget.org. Produit `crm\plugins\*.dll`, `portail\` et `installateur\`.
+`scripts\construire.cmd` : MSBuild de Visual Studio 2022 / Build Tools (charges « Développement web et ASP.NET » et .NET desktop, packs de
+ciblage 4.6.2, 4.8), Node.js et accès à nuget.org. Produit `crm\plugins\*.dll`, `portail\` et `installateur\`.
 
 ## Tester sans accès à NuGet
 
