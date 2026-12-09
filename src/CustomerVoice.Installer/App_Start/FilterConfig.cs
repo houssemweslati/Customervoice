@@ -1,5 +1,4 @@
 using System.Configuration;
-using System.Web;
 using System.Web.Mvc;
 
 namespace CustomerVoice.Installer
@@ -13,30 +12,23 @@ namespace CustomerVoice.Installer
     }
 
     /// <summary>
-    /// Accès à l'installateur : compte Windows authentifié ; depuis un autre poste, membre du groupe « CustomerVoice:GroupeAutorise »
-    /// (par défaut les administrateurs du serveur). Depuis le serveur lui-même (Visual Studio, IIS Express) : tout compte authentifié.
-    /// Les droits dans le CRM restent ceux du compte saisi à la connexion (Administrateur système requis).
+    /// Sans authentification Windows : l'installateur ne répond qu'aux requêtes du poste où il tourne, sauf si
+    /// « CustomerVoice:AccesDistant » vaut true. Les droits dans le CRM restent ceux du compte saisi à la connexion.
     /// </summary>
-    public sealed class AccesInstallateurAttribute : AuthorizeAttribute
+    public sealed class AccesInstallateurAttribute : FilterAttribute, IAuthorizationFilter
     {
-        protected override bool AuthorizeCore(HttpContextBase c)
+        public void OnAuthorization(AuthorizationContext c)
         {
-            if (c.User == null || !c.User.Identity.IsAuthenticated) return false;
-            if (c.Request.IsLocal) return true;
-            var groupe = ConfigurationManager.AppSettings["CustomerVoice:GroupeAutorise"];
-            return c.User.IsInRole(string.IsNullOrWhiteSpace(groupe) ? @"BUILTIN\Administrators" : groupe.Trim());
-        }
-
-        protected override void HandleUnauthorizedRequest(AuthorizationContext c)
-        {
-            if (c.HttpContext.User != null && c.HttpContext.User.Identity.IsAuthenticated)
+            if (c.HttpContext.Request.IsLocal) return;
+            bool distant;
+            if (bool.TryParse(ConfigurationManager.AppSettings["CustomerVoice:AccesDistant"], out distant) && distant) return;
+            c.HttpContext.Response.TrySkipIisCustomErrors = true;
+            c.HttpContext.Response.StatusCode = 403;
+            c.Result = new ContentResult
             {
-                c.HttpContext.Response.TrySkipIisCustomErrors = true;
-                c.Result = new ContentResult { Content = "Accès refusé : " + c.HttpContext.User.Identity.Name + " n'est pas membre du groupe autorisé (CustomerVoice:GroupeAutorise du Web.config).", ContentType = "text/plain" };
-                c.HttpContext.Response.StatusCode = 403;
-                return;
-            }
-            base.HandleUnauthorizedRequest(c);
+                Content = "Installateur accessible uniquement depuis le serveur où il est installé (réglage CustomerVoice:AccesDistant du Web.config).",
+                ContentType = "text/plain",
+            };
         }
     }
 }

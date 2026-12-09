@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Installateur web CustomerVoice : application ASP.NET MVC 5, .NET Framework 4.8, hébergée dans IIS (authentification Windows,
-     réservée aux administrateurs). Connexion au CRM par le SDK (CrmServiceClient), comme les autres applications .NET du client.
+<!-- Installateur web CustomerVoice : application ASP.NET MVC 5, .NET Framework 4.8, hébergée dans IIS (sans authentification Windows,
+     accessible en local par défaut). Connexion au CRM par le SDK (CrmServiceClient), comme les autres applications .NET du client.
      Visual Studio : charge de travail « Développement web et ASP.NET » requise (projet web MVC). -->
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -17,8 +17,8 @@
     <MvcBuildViews>false</MvcBuildViews>
     <UseIISExpress>true</UseIISExpress>
     <IISExpressSSLPort>44381</IISExpressSSLPort>
-    <IISExpressWindowsAuthentication>enabled</IISExpressWindowsAuthentication>
-    <IISExpressAnonymousAuthentication>disabled</IISExpressAnonymousAuthentication>
+    <IISExpressWindowsAuthentication>disabled</IISExpressWindowsAuthentication>
+    <IISExpressAnonymousAuthentication>enabled</IISExpressAnonymousAuthentication>
     <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -86,7 +86,7 @@
       <FlavorProperties GUID="{349c5851-65df-11da-9384-00065b846f21}">
         <WebProjectProperties>
           <UseIIS>True</UseIIS><AutoAssignPort>True</AutoAssignPort><DevelopmentServerPort>0</DevelopmentServerPort><DevelopmentServerVPath>/</DevelopmentServerVPath>
-          <IISUrl>https://localhost:44381/</IISUrl><NTLMAuthentication>True</NTLMAuthentication><UseCustomServer>False</UseCustomServer><SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
+          <IISUrl>https://localhost:44381/</IISUrl><NTLMAuthentication>False</NTLMAuthentication><UseCustomServer>False</UseCustomServer><SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
         </WebProjectProperties>
       </FlavorProperties>
     </VisualStudio>
