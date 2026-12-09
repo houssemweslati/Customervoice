@@ -262,6 +262,9 @@ namespace CustomerVoice.Installer.Logique
         {
             return Async<IReadOnlyList<string>>(() =>
             {
+                // Custom APIs : en ligne uniquement. On-prem 9.x peut avoir la table customapi sans en accepter tous les types
+                // de paramètres (Guid refusé) ; les pages passent alors par leur repli (colonne inet_demandepublication).
+                if (_url.IndexOf(".dynamics.com", StringComparison.OrdinalIgnoreCase) < 0) return null;
                 if (EntiteOuNull("customapi", EntityFilters.Entity) == null) return null;
                 return Liste("customapi", "uniquename", C("uniquename", "like", "inet[_]%")).Select(a => Val<string>(a, "uniquename")).ToList();
             }, ct);

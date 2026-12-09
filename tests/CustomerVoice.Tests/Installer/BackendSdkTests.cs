@@ -105,6 +105,14 @@ namespace CustomerVoice.Tests.Installer
             Assert.False(s.Fetchs.Any(f => f.Contains("entity name='inet_")));
         }
 
+        [Fact] public void Custom_apis_seulement_en_ligne_meme_si_la_table_existe_on_prem()
+        {
+            var onprem = new BackendSdk(new FauxService(), Schema.Charger(), "https://crmprod365.meditel.int/MeditelProd");
+            Assert.Null(onprem.LireCustomApis(CancellationToken.None).Result);
+            var cloud = new BackendSdk(new FauxService(), Schema.Charger(), "https://org.crm4.dynamics.com");
+            Assert.NotNull(cloud.LireCustomApis(CancellationToken.None).Result);
+        }
+
         [Fact] public void Web_resource_creee_dans_la_solution()
         {
             var s = new FauxService();
