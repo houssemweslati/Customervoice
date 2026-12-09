@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -61,6 +61,8 @@ namespace CustomerVoice.Portal.Controllers
             ctx.HttpContext.Response.TrySkipIisCustomErrors = true;
             ctx.Result = Content(Pages.Erreur(Langue()), "text/html", Encoding.UTF8);
         }
+
+        [HttpGet] public ActionResult Accueil() { return Html(Pages.Accueil(Langue())); }
 
         [HttpGet] public ActionResult Sante() { return Content("ok", "text/plain"); }
 
