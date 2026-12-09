@@ -46,7 +46,7 @@ namespace CustomerVoice.Tests.Installer
         {
             var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm.exemple.tn/Contoso", MotDePasse = "S3cret" };
             var c = PortailIis.ModeleChaine(p, "EXEMPLE\\svc-enquetes");
-            Assert.Equal("AuthType=AD;Url=https://crm.exemple.tn/Contoso;Domain=EXEMPLE;Username=svc-enquetes;Password=…;RequireNewInstance=true", c);
+            Assert.Equal("AuthType=AD;Url=https://crm.exemple.tn/Contoso;Domain=EXEMPLE;Username=EXEMPLE\\svc-enquetes;Password=…;RequireNewInstance=true", c);
             Assert.DoesNotContain("S3cret", c);
         }
     }
