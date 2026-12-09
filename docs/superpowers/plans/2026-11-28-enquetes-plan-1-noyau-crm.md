@@ -4,7 +4,7 @@
 
 **Goal :** Livrer la solution CRM (tables + plugins) qui publie une enquête en version figée, crée des invitations avec lien sécurisé et e-mail, calcule les scores d'une réponse terminée et exécute les règles automatiques (incident, tâche, notification).
 
-**Architecture :** Toute la logique métier vit dans une bibliothèque `Enquetes.Domain` (netstandard2.0, sans dépendance CRM), testée en .NET 8. Les plugins (`Enquetes.Plugins`, net462) compilent les sources du domaine en lien (un seul assembly, pas de fusion d'assemblies, compatible on-prem et cloud) et ne font qu'adapter le SDK CRM aux interfaces (ports) du domaine.
+**Architecture :** Toute la logique métier vit dans une bibliothèque `CustomerVoice.Domain` (netstandard2.0, sans dépendance CRM), testée en .NET 8. Les plugins (`CustomerVoice.Plugins`, net462) compilent les sources du domaine en lien (un seul assembly, pas de fusion d'assemblies, compatible on-prem et cloud) et ne font qu'adapter le SDK CRM aux interfaces (ports) du domaine.
 
 **Tech Stack :** C# ; netstandard2.0 (domaine) ; .NET Framework 4.6.2 + `Microsoft.CrmSdk.CoreAssemblies` 9.x (plugins) ; xUnit + .NET 8 (tests) ; `pac` CLI (hors ligne) pour dépacker la solution exportée.
 
@@ -16,7 +16,7 @@
 
 - Une seule solution CRM pour on-prem v9 et online : aucune branche de code par cible.
 - Plugins en **mode bac à sable (sandbox)** ; aucun accès disque, aucun appel réseau, aucune dépendance hors `Microsoft.Xrm.Sdk` et la BCL .NET 4.6.2.
-- Aucun package NuGet dans `Enquetes.Domain` (il est compilé dans l'assembly du plugin). JSON écrit avec `JsonWriter` maison, lu avec `DataContractJsonSerializer`.
+- Aucun package NuGet dans `CustomerVoice.Domain` (il est compilé dans l'assembly du plugin). JSON écrit avec `JsonWriter` maison, lu avec `DataContractJsonSerializer`.
 - La solution est **toujours développée et exportée depuis l'organisation de dev on-prem v9** (version la plus basse) : une solution exportée du cloud ne s'importe pas en on-prem.
 - Préfixe éditeur provisoire `new_` (remplacé par le préfixe définitif avant le plan 5).
 - Langues : `fr` (par défaut), `ar`, `en`. Le français est la langue `default` de SurveyJS.
@@ -39,7 +39,7 @@
 ```
 enquetes-crm/
   Enquetes.sln
-  src/Enquetes.Domain/                 netstandard2.0
+  src/CustomerVoice.Domain/                 netstandard2.0
     Model/        Libelle.cs, QuestionDefinition.cs, SurveyDraft.cs, ResponseData.cs, Enums.cs
     Json/         JsonWriter.cs, SnapshotJson.cs
     Scoring/      Scores.cs, ScoreCalculator.cs
@@ -48,10 +48,10 @@ enquetes-crm/
     Invitations/  TokenService.cs, SolicitationPolicy.cs, InvitationHandler.cs, EmailLink.cs
     Responses/    ResponseCompletedHandler.cs, ResponseSummary.cs
     Ports/        ISurveyStore.cs, IInvitationStore.cs, IResponseStore.cs, IActionExecutor.cs
-  src/Enquetes.Plugins/                net462, lie src/Enquetes.Domain/**/*.cs
+  src/CustomerVoice.Plugins/                net462, lie src/CustomerVoice.Domain/**/*.cs
     PublishSurveyPlugin.cs, InvitationPlugin.cs, ResponseCompletedPlugin.cs
     Crm/  CrmSurveyStore.cs, CrmInvitationStore.cs, CrmResponseStore.cs, CrmActionExecutor.cs, Fields.cs
-  tests/Enquetes.Domain.Tests/         net8.0, xUnit
+  tests/CustomerVoice.Tests/         net8.0, xUnit
   crm/solution/                        solution dépackée (pac solution unpack)
   docs/registration.md                 étapes d'enregistrement des plugins
 ```
@@ -61,8 +61,8 @@ enquetes-crm/
 ### Task 1 : Modèle du domaine et calcul des scores
 
 **Files :**
-- Create : `Enquetes.sln`, `src/Enquetes.Domain/Enquetes.Domain.csproj`, `src/Enquetes.Domain/Model/*.cs`, `src/Enquetes.Domain/Scoring/*.cs`
-- Test : `tests/Enquetes.Domain.Tests/Enquetes.Domain.Tests.csproj`, `tests/Enquetes.Domain.Tests/ScoreCalculatorTests.cs`
+- Create : `Enquetes.sln`, `src/CustomerVoice.Domain/CustomerVoice.Domain.csproj`, `src/CustomerVoice.Domain/Model/*.cs`, `src/CustomerVoice.Domain/Scoring/*.cs`
+- Test : `tests/CustomerVoice.Tests/CustomerVoice.Tests.csproj`, `tests/CustomerVoice.Tests/ScoreCalculatorTests.cs`
 
 **Interfaces :**
 - Produces :
@@ -118,16 +118,16 @@ Règles de calcul (mes choix, pensés pour les graphiques CRM, qui savent faire 
 
 - [ ] **Step 2 : Lancer et vérifier l'échec**
 
-Run : `dotnet test tests/Enquetes.Domain.Tests --filter FullyQualifiedName~ScoreCalculatorTests`
+Run : `dotnet test tests/CustomerVoice.Tests --filter FullyQualifiedName~ScoreCalculatorTests`
 Expected : échec de compilation, `ScoreCalculator` introuvable.
 
-- [ ] **Step 3 : Implémenter le modèle et `ScoreCalculator.Compute` dans `src/Enquetes.Domain/Scoring/ScoreCalculator.cs`**
+- [ ] **Step 3 : Implémenter le modèle et `ScoreCalculator.Compute` dans `src/CustomerVoice.Domain/Scoring/ScoreCalculator.cs`**
 
 Les classes du modèle sont immuables (constructeur + propriétés en lecture seule) ; `Libelle.Get` renvoie `Fr` pour une langue inconnue.
 
 - [ ] **Step 4 : Lancer et vérifier le succès**
 
-Run : `dotnet test tests/Enquetes.Domain.Tests --filter FullyQualifiedName~ScoreCalculatorTests`
+Run : `dotnet test tests/CustomerVoice.Tests --filter FullyQualifiedName~ScoreCalculatorTests`
 Expected : 5 tests réussis.
 
 - [ ] **Step 5 : Commit**
@@ -141,8 +141,8 @@ git add . && git commit -m "feat(domain): modèle d'enquête et calcul NPS/CSAT/
 ### Task 2 : Règles : format JSON et évaluation
 
 **Files :**
-- Create : `src/Enquetes.Domain/Rules/RuleModel.cs`, `RuleJson.cs`, `RuleEvaluator.cs`
-- Test : `tests/Enquetes.Domain.Tests/RuleEvaluatorTests.cs`, `RuleJsonTests.cs`
+- Create : `src/CustomerVoice.Domain/Rules/RuleModel.cs`, `RuleJson.cs`, `RuleEvaluator.cs`
+- Test : `tests/CustomerVoice.Tests/RuleEvaluatorTests.cs`, `RuleJsonTests.cs`
 
 **Interfaces :**
 - Consumes : `ResponseData`, `AnswerValue`, `Scores`, `Canal` (Task 1).
@@ -180,7 +180,7 @@ Sémantique : comparaisons numériques sur `Nombre` (ou score), culture invarian
 
 - [ ] **Step 2 : Lancer et vérifier l'échec**
 
-Run : `dotnet test tests/Enquetes.Domain.Tests --filter "FullyQualifiedName~RuleEvaluatorTests|FullyQualifiedName~RuleJsonTests"`
+Run : `dotnet test tests/CustomerVoice.Tests --filter "FullyQualifiedName~RuleEvaluatorTests|FullyQualifiedName~RuleJsonTests"`
 Expected : échec de compilation.
 
 - [ ] **Step 3 : Implémenter `RuleJson` (DTO `[DataContract]` + `DataContractJsonSerializer`, opérateurs en camelCase) et `RuleEvaluator.Evaluate`**
@@ -194,8 +194,8 @@ Expected : échec de compilation.
 ### Task 3 : Compilation SurveyJS, instantané et validation de publication
 
 **Files :**
-- Create : `src/Enquetes.Domain/Json/JsonWriter.cs`, `Json/SnapshotJson.cs`, `Publishing/SurveyJsCompiler.cs`, `Publishing/PublicationValidator.cs`
-- Test : `tests/Enquetes.Domain.Tests/SurveyJsCompilerTests.cs`, `PublicationValidatorTests.cs`, `SnapshotJsonTests.cs`
+- Create : `src/CustomerVoice.Domain/Json/JsonWriter.cs`, `Json/SnapshotJson.cs`, `Publishing/SurveyJsCompiler.cs`, `Publishing/PublicationValidator.cs`
+- Test : `tests/CustomerVoice.Tests/SurveyJsCompilerTests.cs`, `PublicationValidatorTests.cs`, `SnapshotJsonTests.cs`
 
 **Interfaces :**
 - Consumes : modèle (Task 1), `Condition` (Task 2).
@@ -266,7 +266,7 @@ Règles de validation : au moins une question ; `Cle` non vide, unique, au forma
 
 - [ ] **Step 2 : Lancer et vérifier l'échec**
 
-Run : `dotnet test tests/Enquetes.Domain.Tests --filter "FullyQualifiedName~SurveyJsCompilerTests|FullyQualifiedName~PublicationValidatorTests|FullyQualifiedName~SnapshotJsonTests"`
+Run : `dotnet test tests/CustomerVoice.Tests --filter "FullyQualifiedName~SurveyJsCompilerTests|FullyQualifiedName~PublicationValidatorTests|FullyQualifiedName~SnapshotJsonTests"`
 Expected : échec de compilation.
 
 - [ ] **Step 3 : Implémenter `JsonWriter`, `SurveyJsCompiler.Compile`, `SnapshotJson` (DataContract) et `PublicationValidator.Validate`**
@@ -280,8 +280,8 @@ Expected : échec de compilation.
 ### Task 4 : Jetons, anti-sollicitation et lien d'e-mail
 
 **Files :**
-- Create : `src/Enquetes.Domain/Invitations/TokenService.cs`, `SolicitationPolicy.cs`, `EmailLink.cs`
-- Test : `tests/Enquetes.Domain.Tests/InvitationPrimitivesTests.cs`
+- Create : `src/CustomerVoice.Domain/Invitations/TokenService.cs`, `SolicitationPolicy.cs`, `EmailLink.cs`
+- Test : `tests/CustomerVoice.Tests/InvitationPrimitivesTests.cs`
 
 **Interfaces :**
 - Produces :
@@ -318,7 +318,7 @@ Expected : échec de compilation.
 
 - [ ] **Step 2 : Lancer et vérifier l'échec**
 
-Run : `dotnet test tests/Enquetes.Domain.Tests --filter FullyQualifiedName~InvitationPrimitivesTests`
+Run : `dotnet test tests/CustomerVoice.Tests --filter FullyQualifiedName~InvitationPrimitivesTests`
 Expected : échec de compilation.
 
 - [ ] **Step 3 : Implémenter avec `RandomNumberGenerator.Create()` et `SHA256.Create()` (disponibles dans le bac à sable)**
@@ -332,7 +332,7 @@ Expected : échec de compilation.
 ### Task 5 : Schéma CRM et projet de plugins
 
 **Files :**
-- Create : `crm/solution/**` (export dépacké), `src/Enquetes.Plugins/Enquetes.Plugins.csproj`, `src/Enquetes.Plugins/Crm/Fields.cs`, `docs/registration.md`
+- Create : `crm/solution/**` (export dépacké), `src/CustomerVoice.Plugins/CustomerVoice.Plugins.csproj`, `src/CustomerVoice.Plugins/Crm/Fields.cs`, `docs/registration.md`
 
 **Interfaces :**
 - Produces : les noms logiques ci-dessous, en constantes dans `Fields.cs` (consommés par toutes les tâches suivantes et les plans 2 à 5).
@@ -367,22 +367,22 @@ Rôles de sécurité (conception §10) :
 Run : `pac solution unpack --zipfile out/EnquetesCRM.zip --folder crm/solution --allowDelete`
 Expected : `crm/solution/Other/Solution.xml` présent ; les 10 tables figurent sous `crm/solution/Entities/`.
 
-- [ ] **Step 2 : Créer `Enquetes.Plugins.csproj`** : SDK-style, `net462`, `Microsoft.CrmSdk.CoreAssemblies` 9.0.2.x, `Microsoft.NETFramework.ReferenceAssemblies`, signature par `Enquetes.snk`, `<Compile Include="..\Enquetes.Domain\**\*.cs" Exclude="..\Enquetes.Domain\obj\**;..\Enquetes.Domain\bin\**" />`. `Fields.cs` reprend chaque nom logique du tableau.
+- [ ] **Step 2 : Créer `CustomerVoice.Plugins.csproj`** : SDK-style, `net462`, `Microsoft.CrmSdk.CoreAssemblies` 9.0.2.x, `Microsoft.NETFramework.ReferenceAssemblies`, signature par `Enquetes.snk`, `<Compile Include="..\CustomerVoice.Domain\**\*.cs" Exclude="..\CustomerVoice.Domain\obj\**;..\CustomerVoice.Domain\bin\**" />`. `Fields.cs` reprend chaque nom logique du tableau.
 
 - [ ] **Step 3 : Vérifier la compilation**
 
-Run : `dotnet build src/Enquetes.Plugins -c Release`
-Expected : `Build succeeded`, `Enquetes.Plugins.dll` signé, aucune référence à un assembly hors SDK CRM et BCL.
+Run : `dotnet build src/CustomerVoice.Plugins -c Release`
+Expected : `Build succeeded`, `CustomerVoice.Plugins.dll` signé, aucune référence à un assembly hors SDK CRM et BCL.
 
-- [ ] **Step 4 : Commit** : `git add crm src/Enquetes.Plugins docs && git commit -m "feat(crm): schéma de la solution et projet de plugins"`
+- [ ] **Step 4 : Commit** : `git add crm src/CustomerVoice.Plugins docs && git commit -m "feat(crm): schéma de la solution et projet de plugins"`
 
 ---
 
 ### Task 6 : Publication d'une enquête
 
 **Files :**
-- Create : `src/Enquetes.Domain/Ports/ISurveyStore.cs`, `Publishing/PublishHandler.cs`, `src/Enquetes.Plugins/PublishSurveyPlugin.cs`, `Crm/CrmSurveyStore.cs`
-- Test : `tests/Enquetes.Domain.Tests/PublishHandlerTests.cs`
+- Create : `src/CustomerVoice.Domain/Ports/ISurveyStore.cs`, `Publishing/PublishHandler.cs`, `src/CustomerVoice.Plugins/PublishSurveyPlugin.cs`, `Crm/CrmSurveyStore.cs`
+- Test : `tests/CustomerVoice.Tests/PublishHandlerTests.cs`
 
 **Interfaces :**
 - Consumes : `SurveyJsCompiler.Compile`, `SnapshotJson.Serialize`, `PublicationValidator.Validate` (Task 3).
@@ -412,13 +412,13 @@ Expected : `Build succeeded`, `Enquetes.Plugins.dll` signé, aucune référence 
 }
 ```
 
-- [ ] **Step 2 : Lancer et vérifier l'échec** : `dotnet test tests/Enquetes.Domain.Tests --filter FullyQualifiedName~PublishHandlerTests` → échec de compilation.
+- [ ] **Step 2 : Lancer et vérifier l'échec** : `dotnet test tests/CustomerVoice.Tests --filter FullyQualifiedName~PublishHandlerTests` → échec de compilation.
 
 - [ ] **Step 3 : Implémenter `PublishHandler.Publish`, puis `CrmSurveyStore` (requêtes `QueryExpression` sur `new_question` et `new_optionreponse` de l'enquête) et `PublishSurveyPlugin`** : message `new_PublierEnquete`, post-opération synchrone, renseigne `OutputParameters["VersionId"]`.
 
 - [ ] **Step 4 : Vérifier**
 
-Run : `dotnet test tests/Enquetes.Domain.Tests --filter FullyQualifiedName~PublishHandlerTests && dotnet build src/Enquetes.Plugins -c Release`
+Run : `dotnet test tests/CustomerVoice.Tests --filter FullyQualifiedName~PublishHandlerTests && dotnet build src/CustomerVoice.Plugins -c Release`
 Expected : 2 tests réussis, `Build succeeded`.
 
 - [ ] **Step 5 : Commit** : `git commit -am "feat: publication d'enquête en version figée"`
@@ -428,8 +428,8 @@ Expected : 2 tests réussis, `Build succeeded`.
 ### Task 7 : Création d'invitation et envoi de l'e-mail
 
 **Files :**
-- Create : `src/Enquetes.Domain/Ports/IInvitationStore.cs`, `Invitations/InvitationHandler.cs`, `src/Enquetes.Plugins/InvitationPlugin.cs`, `Crm/CrmInvitationStore.cs`
-- Test : `tests/Enquetes.Domain.Tests/InvitationHandlerTests.cs`
+- Create : `src/CustomerVoice.Domain/Ports/IInvitationStore.cs`, `Invitations/InvitationHandler.cs`, `src/CustomerVoice.Plugins/InvitationPlugin.cs`, `Crm/CrmInvitationStore.cs`
+- Test : `tests/CustomerVoice.Tests/InvitationHandlerTests.cs`
 
 **Interfaces :**
 - Consumes : `TokenService`, `SolicitationPolicy`, `EmailLink` (Task 4).
@@ -470,11 +470,11 @@ Plugin : pré-opération synchrone sur création de `new_invitation` → `Prepar
 ```
 `Handler(...)` : réglages fictifs avec validité 30 jours, délai 30 jours, URL `https://enq.exemple.tn`.
 
-- [ ] **Step 2 : Lancer et vérifier l'échec** : `dotnet test tests/Enquetes.Domain.Tests --filter FullyQualifiedName~InvitationHandlerTests` → échec de compilation.
+- [ ] **Step 2 : Lancer et vérifier l'échec** : `dotnet test tests/CustomerVoice.Tests --filter FullyQualifiedName~InvitationHandlerTests` → échec de compilation.
 
 - [ ] **Step 3 : Implémenter `InvitationHandler.Prepare`, `CrmInvitationStore` (URL lue dans l'unique `new_configuration`) et `InvitationPlugin` (pré- et post-opération comme décrit ci-dessus)**
 
-- [ ] **Step 4 : Vérifier** : la même commande donne 4 tests réussis, puis `dotnet build src/Enquetes.Plugins -c Release` affiche `Build succeeded`.
+- [ ] **Step 4 : Vérifier** : la même commande donne 4 tests réussis, puis `dotnet build src/CustomerVoice.Plugins -c Release` affiche `Build succeeded`.
 
 - [ ] **Step 5 : Commit** : `git commit -am "feat: invitations avec jeton sécurisé, anti-sollicitation et e-mail"`
 
@@ -483,8 +483,8 @@ Plugin : pré-opération synchrone sur création de `new_invitation` → `Prepar
 ### Task 8 : Réponse terminée : scores et règles
 
 **Files :**
-- Create : `src/Enquetes.Domain/Ports/IResponseStore.cs`, `Ports/IActionExecutor.cs`, `Responses/ResponseSummary.cs`, `Responses/ResponseCompletedHandler.cs`, `src/Enquetes.Plugins/ResponseCompletedPlugin.cs`, `Crm/CrmResponseStore.cs`, `Crm/CrmActionExecutor.cs`
-- Test : `tests/Enquetes.Domain.Tests/ResponseCompletedHandlerTests.cs`
+- Create : `src/CustomerVoice.Domain/Ports/IResponseStore.cs`, `Ports/IActionExecutor.cs`, `Responses/ResponseSummary.cs`, `Responses/ResponseCompletedHandler.cs`, `src/CustomerVoice.Plugins/ResponseCompletedPlugin.cs`, `Crm/CrmResponseStore.cs`, `Crm/CrmActionExecutor.cs`
+- Test : `tests/CustomerVoice.Tests/ResponseCompletedHandlerTests.cs`
 
 **Interfaces :**
 - Consumes : `ScoreCalculator.Compute` (Task 1), `RuleEvaluator.Evaluate` et `RegleConditions` (Task 2), `SnapshotJson.Parse` (Task 3).
@@ -537,13 +537,13 @@ Plugin : post-opération **asynchrone** sur mise à jour de `new_reponse`, attri
 ```
 `Run(...)` : questionnaire `DraftExemple()`, contact « Amira Ben Salah », appel de `Handle` une fois.
 
-- [ ] **Step 2 : Lancer et vérifier l'échec** : `dotnet test tests/Enquetes.Domain.Tests --filter FullyQualifiedName~ResponseCompletedHandlerTests` → échec de compilation.
+- [ ] **Step 2 : Lancer et vérifier l'échec** : `dotnet test tests/CustomerVoice.Tests --filter FullyQualifiedName~ResponseCompletedHandlerTests` → échec de compilation.
 
 - [ ] **Step 3 : Implémenter `ResponseSummary.Format`, `ResponseCompletedHandler.Handle`, puis `CrmResponseStore`, `CrmActionExecutor` et `ResponseCompletedPlugin`**
 
 - [ ] **Step 4 : Vérifier**
 
-Run : `dotnet test tests/Enquetes.Domain.Tests && dotnet build src/Enquetes.Plugins -c Release`
+Run : `dotnet test tests/CustomerVoice.Tests && dotnet build src/CustomerVoice.Plugins -c Release`
 Expected : toute la suite passe (38 tests), puis `Build succeeded`.
 
 - [ ] **Step 5 : Commit** : `git commit -am "feat: scores et règles automatiques sur réponse terminée"`

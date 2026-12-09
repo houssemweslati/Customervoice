@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Code partagé compilé DANS chaque projet qui l'importe (plugins, workflows, portail, tests) :
+       une seule DLL par projet, aucune fusion d'assemblies (ILMerge) dans le bac à sable du CRM.
+       C# 7.3, sans dépendance externe : seul le SDK CRM (Microsoft.Xrm.Sdk) est utilisé par le dossier Crm. -->
+  <PropertyGroup>
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>DC268525-F00D-45DC-B3F8-EEA1D954A7DD</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>CustomerVoice</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)**\*.cs" Exclude="$(MSBuildThisFileDirectory)bin\**;$(MSBuildThisFileDirectory)obj\**" />
+  </ItemGroup>
+</Project>

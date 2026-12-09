@@ -6,23 +6,30 @@
   (logique d'enquête, 13 types de questions, variables CRM, désinscription et consentement, relances, retours à traiter)
 - Schéma à créer : `docs/schema.md` · Enregistrement : `docs/registration.md` · Recette : `docs/recette.md`
 
-## Structure
+## Solution Visual Studio (`CustomerVoice.sln`)
 
-- `src/Enquetes.Domain` : logique métier (netstandard2.0, aucune dépendance) : scores, règles, compilation SurveyJS, jetons,
-  logique d'enquête (`Logic/`), variables CRM (`Variables/`), retours à traiter (`Retours/`).
-- `src/Enquetes.Plugins` : plugins CRM (net462) — publication, invitation (envoi, relance), réponse terminée, retour ; compile les sources du domaine en lien, ce qui donne **un seul assembly**, compatible avec le bac à sable cloud.
-- `tests/Enquetes.Domain.Tests` : tests xUnit.
+| Projet | Rôle | Cible |
+|---|---|---|
+| `src/CustomerVoice.Shared` (.shproj) | Code commun **compilé dans chaque projet** : domaine (scores, règles, SurveyJS, jetons, logique, variables, retours), accès CRM (`IEnquetesStore`, `SdkStore` FetchXML), JSON | projet partagé |
+| `src/CustomerVoice.Plugins` | Plugins CRM et Custom APIs (online) | .NET Framework 4.6.2, signé |
+| `src/CustomerVoice.Workflows` | Activités de workflow : envoyer, relancer, expirer, clôturer, campagnes, escalades, anonymisation | .NET Framework 4.6.2, signé |
+| `src/CustomerVoice.WebResources` | Les 8 web resources (build npm intégré) | Node.js 18+ |
+| `src/CustomerVoice.Portal` | Portail public `/survey/{jeton}` (SurveyJS), file locale si le CRM est injoignable | ASP.NET MVC 5, .NET Framework 4.8 |
+| `src/CustomerVoice.Installer` | Assistant WPF : schéma, plugins, workflows, web resources, portail IIS, export/import de solution gérée | .NET Framework 4.7.1 |
+| `tests/CustomerVoice.Tests` | Tests du domaine, du portail, des workflows et de l'installateur | net8.0 |
 
-## Construire et tester (poste avec accès à NuGet)
+Pas de projets Core/Business/Data séparés : un projet partagé évite ILMerge et les conflits de fusion d'assemblies dans
+le bac à sable des plugins — chaque DLL enregistrée dans le CRM est autonome.
+
+## Construire (Windows)
+
+`scripts\construire.cmd` : MSBuild de Visual Studio 2022 / Build Tools (charges web ASP.NET et .NET desktop, packs de
+ciblage 4.6.2, 4.7.1, 4.8), Node.js et accès à nuget.org. Produit `crm\plugins\*.dll`, `portail\` et `installateur\`.
+
+## Tester sans accès à NuGet
 
 ```bash
-dotnet test tests/Enquetes.Domain.Tests
-dotnet build src/Enquetes.Plugins -c Release   # → src/Enquetes.Plugins/bin/Release/net462/Enquetes.Plugins.dll (signé)
-```
-
-## Sans accès à NuGet (vérification uniquement)
-
-```bash
-scripts/test.sh [filtre]           # mêmes tests, via un mini-exécuteur compatible avec la syntaxe xUnit
+scripts/test.sh [filtre]           # tests xUnit via un mini-exécuteur compatible
 scripts/build-plugins-stub.sh      # compile les plugins contre une imitation du SDK CRM (tools/XrmStub), non déployable
+scripts/package.sh                 # paquet zip (web resources, sources, documentation)
 ```

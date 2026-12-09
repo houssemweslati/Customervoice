@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+
+namespace CustomerVoice.Crm
+{
+    // Ce que le portail et les workflows lisent et écrivent dans le CRM. SdkStore l'implémente avec IOrganizationService ;
+    // les tests utilisent un magasin en mémoire. Statuts : valeurs CRM de docs/schema.md.
+
+    public sealed class InvitationInfo
+    {
+        public InvitationInfo(Guid id, Guid enqueteId, Guid? versionId, Guid? contactId, int statut, int canal, DateTime? expirationUtc, string variables,
+            DateTime? ouvertLe, DateTime? cliqueLe, Guid? campagneId, DateTime creeLe, int nbRelances, DateTime? derniereRelance, int? motifIgnore)
+        {
+            Id = id; EnqueteId = enqueteId; VersionId = versionId; ContactId = contactId; Statut = statut; Canal = canal; ExpirationUtc = expirationUtc;
+            Variables = variables; OuvertLe = ouvertLe; CliqueLe = cliqueLe; CampagneId = campagneId; CreeLe = creeLe; NbRelances = nbRelances;
+            DerniereRelance = derniereRelance; MotifIgnore = motifIgnore;
+        }
+        public Guid Id { get; }
+        public Guid EnqueteId { get; }
+        public Guid? VersionId { get; }
+        public Guid? ContactId { get; }
+        public int Statut { get; }
+        public int Canal { get; }
+        public DateTime? ExpirationUtc { get; }
+        public string Variables { get; }
+        public DateTime? OuvertLe { get; }
+        public DateTime? CliqueLe { get; }
+        public Guid? CampagneId { get; }
+        public DateTime CreeLe { get; }
+        public int NbRelances { get; }
+        public DateTime? DerniereRelance { get; }
+        public int? MotifIgnore { get; }
+
+        public InvitationInfo AvecStatut(int statut)
+        {
+            return new InvitationInfo(Id, EnqueteId, VersionId, ContactId, statut, Canal, ExpirationUtc, Variables, OuvertLe, CliqueLe, CampagneId, CreeLe, NbRelances, DerniereRelance, MotifIgnore);
+        }
+    }
+
+    public sealed class EnqueteInfo
+    {
+        public EnqueteInfo(Guid id, string nom, string langues, int statut, Guid? versionPubliee, string code, string logo, string couleur)
+        { Id = id; Nom = nom; Langues = langues; Statut = statut; VersionPubliee = versionPubliee; Code = code; Logo = logo; Couleur = couleur; }
+        public Guid Id { get; }
+        public string Nom { get; }
+        public string Langues { get; }
+        public int Statut { get; }
+        public Guid? VersionPubliee { get; }
+        public string Code { get; }
+        public string Logo { get; }
+        public string Couleur { get; }
+    }
+
+    public sealed class VersionInfo
+    {
+        public VersionInfo(Guid id, Guid enqueteId, string definition) { Id = id; EnqueteId = enqueteId; Definition = definition; }
+        public Guid Id { get; }
+        public Guid EnqueteId { get; }
+        public string Definition { get; }
+    }
+
+    public sealed class ReponseACreer
+    {
+        public ReponseACreer(Guid? invitationId, Guid versionId, Guid? contactId, int canal, string donnees, string nom)
+        { InvitationId = invitationId; VersionId = versionId; ContactId = contactId; Canal = canal; Donnees = donnees; Nom = nom; }
+        public Guid? InvitationId { get; }
+        public Guid VersionId { get; }
+        public Guid? ContactId { get; }
+        public int Canal { get; }
+        public string Donnees { get; }
+        public string Nom { get; }
+    }
+
+    public sealed class FichierJoint
+    {
+        public FichierJoint(string nom, string mime, byte[] contenu) { Nom = nom; Mime = mime; Contenu = contenu; }
+        public string Nom { get; }
+        public string Mime { get; }
+        public byte[] Contenu { get; }
+    }
+
+    public sealed class ConfigurationInfo
+    {
+        public ConfigurationInfo(Guid? id, string urlPortail, int heureDebut, int heureFin, int conservationMois, bool anonymisationAuto)
+        { Id = id; UrlPortail = urlPortail; HeureDebut = heureDebut; HeureFin = heureFin; ConservationMois = conservationMois; AnonymisationAuto = anonymisationAuto; }
+        public Guid? Id { get; }
+        public string UrlPortail { get; }
+        public int HeureDebut { get; }
+        public int HeureFin { get; }
+        public int ConservationMois { get; }
+        public bool AnonymisationAuto { get; }
+    }
+
+    public sealed class CampagneInfo
+    {
+        public CampagneInfo(Guid id, string nom, Guid enqueteId, int statut, DateTime? envoiLe, string canaux, int heureDebut, int heureFin, int relance1Jours, int relance2Jours, string fetchXml)
+        {
+            Id = id; Nom = nom; EnqueteId = enqueteId; Statut = statut; EnvoiLe = envoiLe; Canaux = canaux; HeureDebut = heureDebut; HeureFin = heureFin;
+            Relance1Jours = relance1Jours; Relance2Jours = relance2Jours; FetchXml = fetchXml;
+        }
+        public Guid Id { get; }
+        public string Nom { get; }
+        public Guid EnqueteId { get; }
+        public int Statut { get; }
+        public DateTime? EnvoiLe { get; }
+        public string Canaux { get; }
+        public int HeureDebut { get; }
+        public int HeureFin { get; }
+        public int Relance1Jours { get; }
+        public int Relance2Jours { get; }
+        public string FetchXml { get; }
+    }
+
+    public sealed class ContactCible
+    {
+        public ContactCible(Guid id, string email, string telephone) { Id = id; Email = email; Telephone = telephone; }
+        public Guid Id { get; }
+        public string Email { get; }
+        public string Telephone { get; }
+    }
+
+    public sealed class RetourInfo
+    {
+        public RetourInfo(Guid id, string nom, int statut, DateTime echeanceUtc, bool escalade, Guid? reponseId)
+        { Id = id; Nom = nom; Statut = statut; EcheanceUtc = echeanceUtc; Escalade = escalade; ReponseId = reponseId; }
+        public Guid Id { get; }
+        public string Nom { get; }
+        public int Statut { get; }
+        public DateTime EcheanceUtc { get; }
+        public bool Escalade { get; }
+        public Guid? ReponseId { get; }
+    }
+
+    public sealed class EscaladeRegle
+    {
+        public EscaladeRegle(int? heures, Guid? utilisateurId) { Heures = heures; UtilisateurId = utilisateurId; }
+        public int? Heures { get; }
+        public Guid? UtilisateurId { get; }
+    }
+
+    public static class Statuts
+    {
+        public const int InvCreee = 1, InvEnvoyee = 2, InvOuverte = 3, InvRepondue = 4, InvExpiree = 5, InvIgnoree = 6, InvInjoignable = 7, InvRefus = 8, InvRebond = 9;
+        public const int CampBrouillon = 1, CampPlanifiee = 2, CampEnCours = 3, CampTerminee = 4, CampAnnulee = 5;
+        public const int EnqPubliee = 2;
+        public const int CanalEmail = 1, CanalTelephone = 2;
+        public const int RepPartielle = 1, RepTerminee = 2;
+    }
+
+    /// <summary>Le CRM ne répond pas (réseau, 5xx, délai) : réessayer plus tard.</summary>
+    public sealed class CrmIndisponibleException : Exception
+    {
+        public CrmIndisponibleException(string message, Exception inner = null) : base(message, inner) { }
+    }
+
+    public interface IEnquetesStore
+    {
+        // Portail
+        InvitationInfo InvitationParHash(string jetonHash);
+        EnqueteInfo Enquete(Guid id);
+        EnqueteInfo EnqueteParCode(string code);
+        VersionInfo Version(Guid id);
+        string LangueContact(Guid contactId);
+        /// <summary>Ouverture (pixel) ou clic : date renseignée si vide ; Envoyée → Ouverte.</summary>
+        void MarquerVue(Guid invitationId, bool clic, DateTime maintenantUtc);
+        bool ReponseExiste(Guid invitationId);
+        Guid CreerReponse(ReponseACreer r);
+        void AjouterFichier(Guid reponseId, FichierJoint f);
+        void Desinscrire(Guid contactId, DateTime maintenantUtc);
+
+        // Configuration et supervision
+        ConfigurationInfo Configuration();
+        void Supervision(Guid configurationId, DateTime vuUtc, string version, int fileAttente, string derniereErreur);
+
+        // Campagnes
+        IList<CampagneInfo> CampagnesActives();
+        void MajCampagne(Guid id, IDictionary<string, object> colonnes);
+        IList<ContactCible> Cibles(string fetchXml);
+        IList<InvitationInfo> InvitationsDeCampagne(Guid campagneId);
+        void CreerInvitation(Guid enqueteId, Guid contactId, int canal, Guid campagneId);
+        void DemanderRelance(Guid invitationId);
+        int ReponsesPartielles(Guid campagneId);
+        int DesinscritsDepuis(Guid campagneId, DateTime depuisUtc);
+
+        // Rebonds et expiration
+        IList<Guid> InvitationsAvecEmailEchoue(DateTime depuisUtc);
+        IList<Guid> InvitationsExpirees(DateTime maintenantUtc);
+        void ChangerStatutInvitation(Guid id, int statut);
+
+        // Retours à traiter
+        IList<RetourInfo> RetoursOuvertsNonEscalades();
+        EscaladeRegle RegleEscalade(Guid reponseId);
+        void Escalader(Guid retourId, Guid? utilisateurId);
+        void Notifier(Guid utilisateurId, Guid retourId, string sujet, string texte);
+
+        // Conservation
+        IList<Guid> ReponsesAAnonymiser(DateTime avantUtc, int max);
+        void Anonymiser(Guid reponseId);
+    }
+}

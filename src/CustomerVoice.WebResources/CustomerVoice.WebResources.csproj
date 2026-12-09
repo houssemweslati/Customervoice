@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Projet « vitrine » des web resources pour Visual Studio : aucun code C#.
+       La compilation lance npm (Node.js 18+ requis) et régénère crm\webresources\inet_\enquetes\.
+       Pour l'ignorer : dotnet build -p:SansNpm=true -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
+    <IsPackable>false</IsPackable>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="src\**\*.js" />
+    <None Include="test\**\*.js" />
+    <None Include="build.mjs;package.json;README.md" />
+    <None Include="..\..\crm\webresources\inet_\enquetes\*.html" Link="sortie\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="WebResourcesNpm" BeforeTargets="Build" Condition="'$(SansNpm)' != 'true'">
+    <Exec Command="npm ci --no-audit --no-fund" Condition="!Exists('node_modules')" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <Exec Command="npm test" WorkingDirectory="$(MSBuildProjectDirectory)" Condition="'$(Configuration)' == 'Release'" />
+  </Target>
+</Project>
