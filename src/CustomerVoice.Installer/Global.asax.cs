@@ -19,6 +19,7 @@ namespace CustomerVoice.Installer
             AntiForgeryConfig.SuppressXFrameOptionsHeader = true;   // posé par le Web.config (DENY)
             ViewEngines.Engines.Clear();
             ViewEngines.Engines.Add(new RazorViewEngine());
+            FilterConfig.RegisterGlobalFilters(GlobalFilters.Filters);
             RouteConfig.RegisterRoutes(RouteTable.Routes);
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             ServicePointManager.ServerCertificateValidationCallback = Certificats.Valider;
@@ -46,10 +47,10 @@ namespace CustomerVoice.Installer
             var req = sender as HttpWebRequest;
             var hote = req == null ? null : req.RequestUri.Host;
             string approuve = null;
-            if (hote != null) Approuves.TryGetValue(hote, out approuve);
+            if (hote == null || !Approuves.TryGetValue(hote, out approuve)) Approuves.TryGetValue("*", out approuve);
             var c2 = cert == null ? null : new X509Certificate2(cert);
             if (CertificatServeur.Accepter(erreurs, c2 == null ? null : c2.Thumbprint, approuve)) return true;
-            if (hote != null && c2 != null) Refuses[hote] = c2;
+            if (c2 != null) { Refuses[hote ?? "*"] = c2; Refuses["*"] = c2; }
             return false;
         }
     }

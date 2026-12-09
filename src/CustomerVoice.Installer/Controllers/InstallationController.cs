@@ -59,7 +59,12 @@ namespace CustomerVoice.Installer.Controllers
             var erreurs = p.Erreurs();
             if (erreurs.Count > 0) return Erreur(string.Join("\n", erreurs));
             var hote = new Uri(p.UrlOrganisation).Host;
-            if (!string.IsNullOrWhiteSpace(r.CertificatApprouve)) Certificats.Approuves[hote] = CertificatServeur.Normaliser(r.CertificatApprouve);
+            if (!string.IsNullOrWhiteSpace(r.CertificatApprouve))
+            {
+                // Approuvé pour ce serveur (et pour les appels dont le serveur n'est pas identifiable : même certificat exigé).
+                Certificats.Approuves[hote] = CertificatServeur.Normaliser(r.CertificatApprouve);
+                Certificats.Approuves["*"] = CertificatServeur.Normaliser(r.CertificatApprouve);
+            }
             X509Refuse(hote, effacer: true);
             CrmServiceClient client = null;
             try
@@ -91,8 +96,8 @@ namespace CustomerVoice.Installer.Controllers
         static System.Security.Cryptography.X509Certificates.X509Certificate2 X509Refuse(string hote, bool effacer)
         {
             System.Security.Cryptography.X509Certificates.X509Certificate2 c;
-            if (effacer) { Certificats.Refuses.TryRemove(hote, out c); return null; }
-            return Certificats.Refuses.TryGetValue(hote, out c) ? c : null;
+            if (effacer) { Certificats.Refuses.TryRemove(hote, out c); Certificats.Refuses.TryRemove("*", out c); return null; }
+            return Certificats.Refuses.TryGetValue(hote, out c) || Certificats.Refuses.TryGetValue("*", out c) ? c : null;
         }
 
         /// <summary>Adresse réelle de l'organisation (l'URL saisie peut ne pas la nommer : CrmServiceClient l'a trouvée).</summary>
