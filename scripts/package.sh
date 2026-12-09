@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Produit CustomerVoice-v2.0.zip : web resources prêtes, sources (CustomerVoice.sln) et documentation.
-# Plugins, workflows, portail MVC et installateur WPF se compilent sous Windows : sources\scripts\construire.cmd (une seule commande).
+# Plugins, workflows, portail MVC et installateur web MVC se compilent sous Windows : sources\scripts\construire.cmd (une seule commande).
 set -e
 cd "$(dirname "$0")/.."
 RACINE=$PWD
@@ -23,7 +23,7 @@ cp scripts/LISEZMOI-paquet.md "$P/LISEZMOI.md"
 A='Compiler sous Windows : sources\scripts\construire.cmd'
 printf '%s\nCustomerVoice.Plugins.dll et CustomerVoice.Workflows.dll seront copiées ici.\n' "$A" > "$P/crm/plugins/A-COMPILER.txt"
 printf '%s\nLe portail MVC publié sera copié ici (installé dans IIS par l installateur).\n' "$A" > "$P/portail/A-COMPILER.txt"
-printf '%s\nCustomerVoice.Installer.exe sera copié ici.\n' "$A" > "$P/installateur/A-COMPILER.txt"
+printf '%s\nL installateur web publié sera copié ici (à héberger dans IIS).\n' "$A" > "$P/installateur/A-COMPILER.txt"
 
 (cd "$SORTIE" && zip -qr CustomerVoice-v2.0.zip CustomerVoice-v2.0)
 echo "Paquet : $SORTIE/CustomerVoice-v2.0.zip ($(du -h "$SORTIE/CustomerVoice-v2.0.zip" | cut -f1))"

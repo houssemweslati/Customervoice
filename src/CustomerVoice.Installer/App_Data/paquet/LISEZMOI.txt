@@ -1,0 +1,5 @@
+Copiez ici le contenu du dossier « crm » du paquet :
+  plugins\CustomerVoice.Plugins.dll
+  plugins\CustomerVoice.Workflows.dll
+  webresources\inet_\enquetes\*.html, *.js
+(scripts\construire.cmd le fait automatiquement). Autre emplacement : clé « CustomerVoice:Paquet » du Web.config.

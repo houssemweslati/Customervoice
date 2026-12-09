@@ -1,22 +1,91 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <!-- Assistant d'installation : WPF, .NET Framework 4.7.1. À compiler sous Windows :
-       Visual Studio 2022 ou scripts\construire.cmd. -->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Installateur web CustomerVoice : application ASP.NET MVC 5, .NET Framework 4.8, hébergée dans IIS (authentification Windows,
+     réservée aux administrateurs). Connexion au CRM par le SDK (CrmServiceClient), comme les autres applications .NET du client.
+     Visual Studio : charge de travail « Développement web et ASP.NET » requise (projet web MVC). -->
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net471</TargetFramework>
-    <UseWPF>true</UseWPF>
-    <LangVersion>7.3</LangVersion>
-    <AssemblyName>CustomerVoice.Installer</AssemblyName>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{5B2E7C3A-9D41-4F0E-8A6B-1C2D3E4F5A60}</ProjectGuid>
+    <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
+    <OutputType>Library</OutputType>
     <RootNamespace>CustomerVoice.Installer</RootNamespace>
-    <Version>2.0.0</Version>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>CustomerVoice.Installer</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <LangVersion>7.3</LangVersion>
+    <MvcBuildViews>false</MvcBuildViews>
+    <UseIISExpress>true</UseIISExpress>
+    <IISExpressSSLPort>44381</IISExpressSSLPort>
+    <IISExpressWindowsAuthentication>enabled</IISExpressWindowsAuthentication>
+    <IISExpressAnonymousAuthentication>disabled</IISExpressAnonymousAuthentication>
+    <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols><DebugType>full</DebugType><Optimize>false</Optimize><OutputPath>bin\</OutputPath><DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType><Optimize>true</Optimize><OutputPath>bin\</OutputPath><DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Seul code commun utilisé : le lecteur/écrivain JSON du projet partagé (pas de référence de projet). -->
-    <Compile Include="..\CustomerVoice.Shared\JsonLibre.cs" Link="Shared\JsonLibre.cs" />
-    <EmbeddedResource Include="Logique\schema.txt" LogicalName="CustomerVoice.Installer.Logique.schema.txt" />
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <Reference Include="System.Security" />
-    <Reference Include="System.Net.Http" />
+    <PackageReference Include="Microsoft.AspNet.Mvc" Version="5.2.9" />
+    <PackageReference Include="Microsoft.CrmSdk.XrmTooling.CoreAssembly" Version="9.1.1.*" />
   </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.ServiceModel" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Abstractions" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Web.Routing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="App_Start\RouteConfig.cs" />
+    <Compile Include="Controllers\AccueilController.cs" />
+    <Compile Include="Controllers\InstallationController.cs" />
+    <Compile Include="Global.asax.cs"><DependentUpon>Global.asax</DependentUpon></Compile>
+    <Compile Include="Logique\*.cs" />
+    <Compile Include="Models\*.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <!-- Seul code commun utilisé : le lecteur/écrivain JSON du projet partagé. -->
+    <Compile Include="..\CustomerVoice.Shared\JsonLibre.cs"><Link>Shared\JsonLibre.cs</Link></Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Logique\schema.txt"><LogicalName>CustomerVoice.Installer.Logique.schema.txt</LogicalName></EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Global.asax" />
+    <Content Include="Web.config" />
+    <Content Include="Views\Web.config" />
+    <Content Include="Views\_ViewStart.cshtml" />
+    <Content Include="Views\Shared\_Layout.cshtml" />
+    <Content Include="Views\Accueil\Index.cshtml" />
+    <Content Include="Content\installateur.css" />
+    <Content Include="Scripts\installateur.js" />
+    <Content Include="App_Data\paquet\LISEZMOI.txt" />
+  </ItemGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">17.0</VisualStudioVersion>
+    <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
+  </PropertyGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
+  <ProjectExtensions>
+    <VisualStudio>
+      <FlavorProperties GUID="{349c5851-65df-11da-9384-00065b846f21}">
+        <WebProjectProperties>
+          <UseIIS>True</UseIIS><AutoAssignPort>True</AutoAssignPort><DevelopmentServerPort>0</DevelopmentServerPort><DevelopmentServerVPath>/</DevelopmentServerVPath>
+          <IISUrl>https://localhost:44381/</IISUrl><NTLMAuthentication>True</NTLMAuthentication><UseCustomServer>False</UseCustomServer><SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
+        </WebProjectProperties>
+      </FlavorProperties>
+    </VisualStudio>
+  </ProjectExtensions>
 </Project>

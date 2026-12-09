@@ -9,45 +9,45 @@
 | `crm/webresources/` | Les 8 web resources (`inet_/enquetes/*.html` et `*.js`), prêtes à déposer |
 | `crm/plugins/` | `CustomerVoice.Plugins.dll` et `CustomerVoice.Workflows.dll` après compilation |
 | `portail/` | Portail public ASP.NET MVC 5 (.NET Framework 4.8) publié, après compilation |
-| `installateur/` | `CustomerVoice.Installer.exe` après compilation |
+| `installateur/` | Installateur web ASP.NET MVC 5 publié (paquet inclus dans `App_Data\paquet`), après compilation |
 | `sources/` | `CustomerVoice.sln` : Shared (.shproj), Plugins, Workflows, WebResources, Portal, Installer, tests |
 | `docs/` | Schéma, enregistrement des plugins, recette, conception |
 
 ## 1. Compiler (une fois, sous Windows)
 
-Sur un poste avec Visual Studio 2022 ou les Build Tools 2022 (charge « .NET desktop »,
-packs de ciblage 4.6.2, 4.7.1 et 4.8) et l'accès à nuget.org :
+Sur un poste avec Visual Studio 2022+ ou les Build Tools (charges « Développement web et ASP.NET » et « .NET desktop »,
+packs de ciblage 4.6.2 et 4.8), Node.js et l'accès à nuget.org :
 
 ```
 sources\scripts\construire.cmd
 ```
 
-Les DLL vont dans `crm\plugins\`, le portail publié dans `portail\`, l'installateur dans `installateur\`.
-Le code commun (domaine, accès CRM) est un **projet partagé** compilé dans chaque DLL : aucun ILMerge, une seule DLL
-par assembly enregistrée dans le CRM.
+Les DLL vont dans `crm\plugins\`, le portail publié dans `portail\`, l'installateur web dans `installateur\` (avec le paquet).
+Le code commun (domaine, accès CRM) est un **projet partagé** compilé dans chaque DLL : aucun ILMerge.
 
-## 2. Installer dans le CRM
+## 2. Installer dans le CRM (installateur web)
 
-Lancer `installateur\CustomerVoice.Installer.exe` avec un compte **Administrateur système** du CRM — **en tant
-qu'administrateur Windows** sur le serveur web si l'on installe aussi le portail :
-
-1. **Connexion** : on-prem en authentification AD (compte Windows courant, ou domaine/utilisateur/mot de passe) ou online (connexion interactive MFA,
-   secret client, certificat). Une organisation dont le nom ou l'URL contient « prod » exige de recopier son nom.
-2. **Options** : URL publique du portail, file expéditrice des e-mails, compte de service du portail, onglet sur les
-   formulaires Contact et Incident, jeu de démonstration.
-3. **Plan** : tout ce qui sera créé ou mis à jour. Rien n'est jamais supprimé ni rétréci ; un conflit est signalé et laissé tel quel.
-4. **Installation** : solution et éditeur `inet`, tables et colonnes, plugins et étapes, Custom APIs (online),
-   activités de workflow (groupe « Enquêtes CRM »), rôles, web resources, formulaires, application et plan de site,
-   audit, configuration. En cas d'erreur, relancer : l'installateur reprend sans rien refaire. Mise à jour de version :
-   relancer la nouvelle version, seuls les éléments changés (version ou empreinte) sont mis à jour.
-5. **Terminé** :
-   - **Portail IIS** : dossier, nom d'hôte, empreinte du certificat TLS, chaîne de connexion du compte de service.
-     L'installateur copie les fichiers (sans écraser `App_Data` ni un `Web.config` existant), crée le pool
-     (.NET 4.0 intégré, toujours démarré), le site HTTPS (SNI), lie le certificat, donne au pool l'accès à
-     `App_Data` et **chiffre** la chaîne de connexion (`aspnet_regiis -pef`). Vérifier ensuite `https://<hôte>/sante`.
-   - **Solution gérée** : exporter la solution `EnquetesCRM` gérée pour l'importer en recette/production
-     (« Importer une solution… » ; les personnalisations non gérées existantes ne sont pas écrasées).
-   - Supprimer la démo si besoin (seuls les enregistrements marqués sont supprimés).
+1. Créer dans IIS un site ou une application pointant sur `installateur\` : pool .NET 4.0 intégré, **authentification
+   Windows activée, anonyme désactivée**. L'accès est réservé aux administrateurs du serveur (`Web.config`).
+   À n'ouvrir que sur le réseau interne, le temps de l'installation.
+2. Ouvrir le site dans le navigateur, avec un compte **Administrateur système** du CRM :
+   1. **Connexion** par le SDK CRM (`CrmServiceClient`, comme les autres applications .NET) : on-prem AD (domaine,
+      utilisateur, mot de passe — l'URL peut ne pas nommer l'organisation) ou compte du pool IIS ; online : utilisateur et
+      mot de passe, secret client ou certificat. Le mot de passe n'est ni enregistré ni journalisé. Un certificat HTTPS
+      interne non reconnu est affiché et peut être approuvé par son empreinte.
+   2. **Options** : URL publique du portail, file expéditrice, compte de service du portail, onglets, démo. Une organisation
+      dont le nom ou l'URL contient « prod » exige de recopier son nom.
+   3. **Plan** : tout ce qui sera créé ou mis à jour. Rien n'est jamais supprimé ni rétréci ; un conflit est signalé et laissé tel quel.
+   4. **Installation** (suivie en direct) : solution et éditeur `inet`, tables, colonnes, plugins et étapes, Custom APIs (online),
+      activités de workflow, rôles, web resources, formulaires, application, audit, configuration. En cas d'erreur, relancer :
+      l'installation reprend sans rien refaire. Mise à jour de version : relancer avec le nouveau paquet.
+   5. **Terminé** :
+      - **Portail IIS** : télécharger `installer-portail.ps1`, le placer à côté du dossier `portail\` et le lancer **en
+        administrateur** sur le serveur web. Il copie le site (sans écraser `App_Data` ni un `Web.config` existant), demande
+        le mot de passe du compte de service, l'écrit puis **chiffre** la chaîne de connexion, crée le pool (toujours démarré),
+        le site HTTPS (SNI), lie le certificat et donne au pool l'accès à `App_Data`. Vérifier ensuite `https://<hôte>/sante`.
+      - **Solution gérée** : exporter la solution `EnquetesCRM` gérée, l'importer en recette/production.
+      - Supprimer la démo si besoin (seuls les enregistrements marqués sont supprimés).
 
 ## 3. Planification
 

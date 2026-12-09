@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using CustomerVoice.Installer.Logique;
+using Microsoft.Crm.Sdk.Messages;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Query;
+using Xunit;
+
+namespace CustomerVoice.Tests.Installer
+{
+    public class BackendSdkTests
+    {
+        /// <summary>Faux service CRM : répond aux requêtes par une fonction et garde la trace des écritures.</summary>
+        sealed class FauxService : IOrganizationService
+        {
+            public readonly List<string> Fetchs = new List<string>();
+            public readonly List<Entity> Crees = new List<Entity>();
+            public readonly List<OrganizationRequest> Requetes = new List<OrganizationRequest>();
+            public Func<string, IEnumerable<Entity>> Reponses = f => new Entity[0];
+            public Guid Create(Entity e) { Crees.Add(e); return Guid.NewGuid(); }
+            public Entity Retrieve(string n, Guid id, ColumnSet c) => new Entity(n, id) { ["fullname"] = "Admin", ["domainname"] = "MEDITEL\\admin" };
+            public void Update(Entity e) { }
+            public void Delete(string n, Guid id) { }
+            public OrganizationResponse Execute(OrganizationRequest r)
+            {
+                Requetes.Add(r);
+                if (r is WhoAmIRequest) return new WhoAmIResponse { UserId = Guid.NewGuid(), BusinessUnitId = Guid.NewGuid() };
+                if (r is RetrieveVersionRequest) return new RetrieveVersionResponse { Version = "9.1.0.643" };
+                if (r is CreateRequest) { Crees.Add(((CreateRequest)r).Target); return new CreateResponse { id = Guid.NewGuid() }; }
+                return new OrganizationResponse();
+            }
+            public EntityCollection RetrieveMultiple(QueryBase q) { var f = ((FetchExpression)q).Query; Fetchs.Add(f); return new EntityCollection(Reponses(f).ToList()); }
+            public void Associate(string n, Guid id, Relationship r, EntityReferenceCollection c) { }
+            public void Disassociate(string n, Guid id, Relationship r, EntityReferenceCollection c) { }
+        }
+
+        [Fact] public void Condition_fetchxml_echappe_les_valeurs()
+        {
+            Assert.Equal("<condition attribute='name' operator='eq' value='a&apos;b&lt;c' />", BackendSdk.C("name", "eq", "a'b<c"));
+            Assert.Equal("<condition attribute='parentroleid' operator='null' />", BackendSdk.C("parentroleid", "null"));
+            Assert.Contains("<fetch top='1'><entity name='role'><attribute name='roleid' /><filter>", BackendSdk.Fetch("role", "roleid", BackendSdk.C("name", "eq", "x"), "", 1));
+        }
+
+        [Fact] public void Connexion_lit_organisation_version_et_solution()
+        {
+            var s = new FauxService
+            {
+                Reponses = f => f.Contains("entity name='organization'") ? new[] { new Entity("organization") { ["name"] = "MeditelProd", ["languagecode"] = 1036 } }
+                    : f.Contains("entity name='role'") ? new[] { new Entity("role") { ["name"] = "Administrateur système" } }
+                    : f.Contains("entity name='solution'") ? new[] { new Entity("solution") { ["version"] = "2.0.0.0" } }
+                    : new Entity[0],
+            };
+            var i = new BackendSdk(s, Schema.Charger(), "https://crmprod365.meditel.int/MeditelProd").Connecter(CancellationToken.None).Result;
+            Assert.Equal("MeditelProd", i.Organisation);
+            Assert.Equal("9.1.0.643", i.Version);
+            Assert.True(i.AdministrateurSysteme);
+            Assert.False(i.EnLigne);
+            Assert.Equal("2.0.0.0", i.VersionInstallee);
+        }
+
+        [Fact] public void Configuration_les_choix_deviennent_des_optionsetvalue()
+        {
+            var s = new FauxService();
+            var b = new BackendSdk(s, Schema.Charger(), "https://crm/Org");
+            b.Executer(new ElementPlan(Categorie.Configuration, "configuration", ActionPlan.Creer, null), new OptionsInstallation { UrlPortail = "https://enquetes/" }, new Progress<LigneJournal>(), CancellationToken.None).Wait();
+            var c = s.Crees.Single(e => e.LogicalName == "inet_configuration");
+            Assert.Equal("https://enquetes", c["inet_urlportail"]);
+            Assert.True(c["inet_languepardefaut"] is OptionSetValue);
+            Assert.True(c["inet_heuredebut"] is int);
+        }
+
+        [Fact] public void Web_resource_creee_dans_la_solution()
+        {
+            var s = new FauxService();
+            var b = new BackendSdk(s, Schema.Charger(), "https://crm/Org");
+            b.Executer(new ElementPlan(Categorie.WebResource, "inet_/enquetes/a.html", ActionPlan.Creer, null, new WebResourceDef("inet_/enquetes/a.html", 1, new byte[] { 65 })),
+                new OptionsInstallation(), new Progress<LigneJournal>(), CancellationToken.None).Wait();
+            var r = s.Requetes.OfType<CreateRequest>().Single();
+            Assert.Equal("EnquetesCRM", r.Parameters["SolutionUniqueName"]);
+            Assert.Equal("QQ==", r.Target["content"]);
+            Assert.Equal(1, ((OptionSetValue)r.Target["webresourcetype"]).Value);
+        }
+    }
+}
