@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -53,6 +54,12 @@ namespace CustomerVoice.Installer.Logique
         string Bind(string ensemble, Guid id) { return "/" + ensemble + "(" + id + ")"; }
 
         // ---------- Lecture ----------
+
+        /// <summary>Organisations du serveur (URL sans nom d'organisation, on-prem).</summary>
+        public async Task<IReadOnlyList<InstanceCrm>> Decouvrir(string url, CancellationToken ct)
+        {
+            return Decouverte.Analyser(await _api.Envoyer(HttpMethod.Get, Decouverte.Adresse(url), null, ct).ConfigureAwait(false));
+        }
 
         public async Task<InfosConnexion> Connecter(CancellationToken ct)
         {

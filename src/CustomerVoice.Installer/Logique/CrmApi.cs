@@ -28,6 +28,9 @@ namespace CustomerVoice.Installer.Logique
 
         public void Dispose() { _http.Dispose(); }
 
+        /// <summary>Certificat HTTPS refusé lors du dernier appel (null si aucun).</summary>
+        public System.Security.Cryptography.X509Certificates.X509Certificate2 CertificatRefuse { get { return _auth.CertificatRefuse; } }
+
         public async Task<string> Envoyer(HttpMethod m, string chemin, object corps, CancellationToken ct, bool solution = false, IDictionary<string, string> entetes = null)
         {
             var req = new HttpRequestMessage(m, chemin.StartsWith("http", StringComparison.Ordinal) ? chemin : Racine + chemin);
@@ -49,8 +52,7 @@ namespace CustomerVoice.Installer.Logique
                     if (txt.Length == 0 && rep.Headers.TryGetValues("OData-EntityId", out id)) return id.First();
                     return txt;
                 }
-                string msg = ((int)rep.StatusCode) + " " + rep.ReasonPhrase;
-                try { var e = Json.Objet(txt).O("error"); if (e != null && e.S("message") != null) msg = e.S("message"); } catch (FormatException) { }
+                var msg = Diagnostic.Corps((int)rep.StatusCode, rep.ReasonPhrase, txt);
                 if (rep.StatusCode == HttpStatusCode.NotFound) throw new IntrouvableException(msg);
                 throw new CrmException(msg, (int)rep.StatusCode);
             }

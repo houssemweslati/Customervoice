@@ -112,7 +112,7 @@ namespace CustomerVoice.Installer
             if (p == null) return;
             NomProfil.Text = p.Nom; Mode.SelectedIndex = (int)p.Mode; Url.Text = p.Url; Domaine.Text = p.Domaine; Utilisateur.Text = p.Utilisateur;
             MotDePasse.Password = p.MotDePasse ?? ""; ClientId.Text = p.ClientId; Autorite.Text = p.Autorite; Secret.Password = p.SecretClient ?? "";
-            Empreinte.Text = p.Empreinte;
+            Empreinte.Text = p.Empreinte; _certificatApprouve = p.CertificatApprouve;
         }
 
         void Mode_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -134,27 +134,45 @@ namespace CustomerVoice.Installer
             {
                 Nom = string.IsNullOrWhiteSpace(NomProfil.Text) ? "Profil" : NomProfil.Text.Trim(), Mode = (ModeConnexion)Mode.SelectedIndex, Url = Url.Text.Trim(),
                 Domaine = Domaine.Text.Trim(), Utilisateur = Utilisateur.Text.Trim(), MotDePasse = MotDePasse.Password, ClientId = ClientId.Text.Trim(),
-                SecretClient = Secret.Password, Autorite = Autorite.Text.Trim(), Empreinte = Empreinte.Text.Trim(),
+                SecretClient = Secret.Password, Autorite = Autorite.Text.Trim(), Empreinte = Empreinte.Text.Trim(), CertificatApprouve = _certificatApprouve,
             };
         }
 
         async void Tester_Click(object sender, RoutedEventArgs e) { if (!_occupe) await Connecter(); }
 
-        async Task<bool> Connecter()
+        string _certificatApprouve;
+
+        async Task<bool> Connecter(bool nouvelEssai = false)
         {
             var p = LireProfil();
             var erreurs = p.Erreurs();
             if (erreurs.Count > 0) { Message(string.Join("\n", erreurs)); return false; }
             _infos = null; InfosOrg.Text = ""; CodeAppareil.Text = "";
-            if (_api != null) _api.Dispose();
-            _api = new CrmApi(p, msg => Dispatcher.Invoke(() => CodeAppareil.Text = msg));
-            _backend = new Backend(_api, _schema);
+            Ouvrir(p);
             try
             {
+                // URL sans nom d'organisation (ex. https://crm.exemple.tn) : recherche des organisations du serveur, comme CrmServiceClient.
+                if (Decouverte.SansOrganisation(p.Url))
+                {
+                    IReadOnlyList<InstanceCrm> instances = null;
+                    try { instances = await Occupe("Recherche des organisations…", ct => _backend.Decouvrir(p.Url, ct)); }
+                    catch (Exception) { /* découverte indisponible : on essaie l'URL telle quelle (organisation par en-tête d'hôte) */ }
+                    if (instances != null && instances.Count > 1)
+                    {
+                        InfosOrg.Text = "Plusieurs organisations sur ce serveur : complétez l'URL avec l'une d'elles.\n" + string.Join("\n", instances.Select(i => "• " + i + " : " + i.Url));
+                        return false;
+                    }
+                    if (instances != null && instances.Count == 1)
+                    {
+                        Url.Text = instances[0].Url; p.Url = instances[0].Url;
+                        Ouvrir(p);
+                    }
+                }
                 var infos = await Occupe("Connexion à " + p.UrlOrganisation + "…", ct => _backend.Connecter(ct));
                 _infos = infos; _profil = p;
                 var b = new StringBuilder();
                 b.AppendLine("✓ Connecté à « " + infos.Organisation + " » (version " + infos.Version + (infos.EnLigne ? ", online" : ", on-prem") + ")");
+                b.AppendLine("Adresse : " + p.UrlOrganisation);
                 b.AppendLine("Utilisateur : " + infos.Utilisateur);
                 b.AppendLine(infos.AdministrateurSysteme ? "✓ Rôle Administrateur système" : "⚠ Rôle Administrateur système non détecté : l'installation risque d'échouer.");
                 b.AppendLine(infos.VersionSupportee ? "✓ Version 9.x prise en charge" : "⚠ Version non prise en charge (9.0 minimum).");
@@ -166,9 +184,26 @@ namespace CustomerVoice.Installer
             }
             catch (Exception ex)
             {
-                InfosOrg.Text = "✗ Connexion impossible : " + ex.Message;
+                var c = _api.CertificatRefuse;
+                if (c != null && !nouvelEssai && MessageBox.Show(this,
+                        "Le certificat HTTPS de " + new Uri(p.UrlOrganisation).Host + " n'est pas reconnu par ce poste (autorité de certification interne ?).\n\n"
+                        + "Sujet : " + c.Subject + "\nÉmetteur : " + c.Issuer + "\nValide du " + c.NotBefore.ToString("d") + " au " + c.NotAfter.ToString("d") + "\nEmpreinte : " + c.Thumbprint
+                        + "\n\nVérifiez cette empreinte auprès de votre administrateur. Faire confiance à CE certificat pour ce profil ?",
+                        "Certificat non reconnu", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                {
+                    _certificatApprouve = c.Thumbprint;
+                    return await Connecter(true);
+                }
+                InfosOrg.Text = "✗ Connexion impossible : " + Diagnostic.Message(ex);
                 return false;
             }
+        }
+
+        void Ouvrir(ProfilConnexion p)
+        {
+            if (_api != null) _api.Dispose();
+            _api = new CrmApi(p, msg => Dispatcher.Invoke(() => CodeAppareil.Text = msg));
+            _backend = new Backend(_api, _schema);
         }
 
         async Task ChargerFiles()

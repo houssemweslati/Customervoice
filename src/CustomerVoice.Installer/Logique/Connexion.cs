@@ -43,6 +43,8 @@ namespace CustomerVoice.Installer.Logique
         public string Autorite { get; set; }
         public string Empreinte { get; set; }
         public bool MarqueProduction { get; set; }
+        /// <summary>Empreinte du certificat HTTPS du CRM approuvée explicitement (autorité interne non reconnue par ce poste).</summary>
+        public string CertificatApprouve { get; set; }
 
         /// <summary>Application publique utilisée par les exemples Microsoft pour Dynamics 365.</summary>
         public const string ClientPublic = "51f81489-12ee-4a9e-aaae-a2591f45987d";
@@ -124,7 +126,7 @@ namespace CustomerVoice.Installer.Logique
                 { "nom", x.Nom }, { "mode", x.Mode.ToString() }, { "url", x.Url }, { "domaine", x.Domaine }, { "utilisateur", x.Utilisateur },
                 { "motDePasse", string.IsNullOrEmpty(x.MotDePasse) ? null : _p.Proteger(x.MotDePasse) }, { "clientId", x.ClientId },
                 { "secretClient", string.IsNullOrEmpty(x.SecretClient) ? null : _p.Proteger(x.SecretClient) }, { "autorite", x.Autorite },
-                { "empreinte", x.Empreinte }, { "production", x.MarqueProduction },
+                { "empreinte", x.Empreinte }, { "production", x.MarqueProduction }, { "certificatApprouve", x.CertificatApprouve },
             };
             File.WriteAllText(Path.Combine(_dossier, Fichier(x.Nom)), Json.Ecrire(o));
         }
@@ -146,7 +148,7 @@ namespace CustomerVoice.Installer.Logique
                         Nom = o.S("nom"), Mode = m, Url = o.S("url"), Domaine = o.S("domaine"), Utilisateur = o.S("utilisateur"),
                         MotDePasse = o.S("motDePasse") == null ? null : _p.Deproteger(o.S("motDePasse")), ClientId = o.S("clientId"),
                         SecretClient = o.S("secretClient") == null ? null : _p.Deproteger(o.S("secretClient")), Autorite = o.S("autorite"),
-                        Empreinte = o.S("empreinte"), MarqueProduction = o.B("production"),
+                        Empreinte = o.S("empreinte"), MarqueProduction = o.B("production"), CertificatApprouve = o.S("certificatApprouve"),
                     });
                 }
                 catch (Exception) { /* profil illisible (autre utilisateur Windows) : ignoré */ }
@@ -167,17 +169,21 @@ namespace CustomerVoice.Installer.Logique
         /// <param name="messageCode">Connexion interactive : affiche à l'utilisateur l'adresse et le code à saisir.</param>
         public Authentification(ProfilConnexion p, Action<string> messageCode) { _p = p; _messageCode = messageCode ?? (m => { }); }
 
+        /// <summary>Certificat présenté par le serveur lors de la dernière connexion refusée (pour proposer de l'approuver).</summary>
+        public System.Security.Cryptography.X509Certificates.X509Certificate2 CertificatRefuse { get; private set; }
+
         public HttpMessageHandler Gestionnaire()
         {
-            var h = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate };
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            var h = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate, PreAuthenticate = true };
             if (_p.Mode == ModeConnexion.AdUtilisateurCourant) h.UseDefaultCredentials = true;
-            else if (_p.Mode == ModeConnexion.AdIdentifiants)
+            else if (_p.Mode == ModeConnexion.AdIdentifiants) h.Credentials = Identifiants.Construire(_p.Domaine, _p.Utilisateur, _p.MotDePasse);
+            h.ServerCertificateCustomValidationCallback = (req, cert, chaine, erreurs) =>
             {
-                var u = _p.Utilisateur ?? "";
-                var dom = _p.Domaine;
-                if (string.IsNullOrEmpty(dom) && u.Contains("\\")) { dom = u.Substring(0, u.IndexOf('\\')); u = u.Substring(u.IndexOf('\\') + 1); }
-                h.Credentials = new NetworkCredential(u, _p.MotDePasse, dom);
-            }
+                if (CertificatServeur.Accepter(erreurs, cert == null ? null : cert.Thumbprint, _p.CertificatApprouve)) return true;
+                CertificatRefuse = cert == null ? null : new System.Security.Cryptography.X509Certificates.X509Certificate2(cert);
+                return false;
+            };
             return h;
         }
 
