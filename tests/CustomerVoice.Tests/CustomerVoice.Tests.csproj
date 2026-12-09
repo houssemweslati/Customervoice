@@ -26,6 +26,5 @@
     <Compile Include="..\..\src\CustomerVoice.Installer\Logique\**\*.cs" LinkBase="Lies\Installer" />
     <EmbeddedResource Include="..\..\src\CustomerVoice.Installer\Logique\schema.txt" LogicalName="CustomerVoice.Installer.Logique.schema.txt" />
     <Compile Include="..\..\src\CustomerVoice.Portal\Logique\**\*.cs" LinkBase="Lies\Portal" />
-    <Compile Include="..\..\src\CustomerVoice.Workflows\Logique\**\*.cs" LinkBase="Lies\Workflows" />
   </ItemGroup>
 </Project>

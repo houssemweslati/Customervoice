@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Configuration;
 using System.Diagnostics;
 using System.IO;
@@ -93,7 +93,7 @@ namespace CustomerVoice.Portal
 
         static int _enCours;
 
-        /// <summary>Rejoue la file locale et écrit l'état du portail dans la configuration CRM (supervision).</summary>
+        /// <summary>Rejoue la file locale, exécute les tâches de fond (campagnes…) et écrit l'état du portail dans la configuration CRM (supervision).</summary>
         static void Tic()
         {
             if (Interlocked.Exchange(ref _enCours, 1) == 1) return;
@@ -101,8 +101,11 @@ namespace CustomerVoice.Portal
             {
                 var store = Store();
                 var restants = new PortailService(store, File, () => DateTime.UtcNow).Rejouer();
+                // Envoi des campagnes, relances, expirations, escalades et anonymisation : le portail est le planificateur.
+                var erreur = new PlanificateurPortail(store, () => DateTime.UtcNow, ConfigurationManager.AppSettings["CustomerVoice:Fuseau"]).Executer();
+                if (erreur != null) Trace.TraceError("Planificateur du portail : " + erreur);
                 var cfg = store.Configuration();
-                if (cfg.Id.HasValue) store.Supervision(cfg.Id.Value, DateTime.UtcNow, Version, restants, null);
+                if (cfg.Id.HasValue) store.Supervision(cfg.Id.Value, DateTime.UtcNow, Version, restants, erreur);
             }
             catch (Exception e) { Trace.TraceError("Supervision du portail : " + e.Message); }
             finally { Interlocked.Exchange(ref _enCours, 0); }
