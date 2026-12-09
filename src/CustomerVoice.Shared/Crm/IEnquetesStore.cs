@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace CustomerVoice.Crm
@@ -176,6 +176,8 @@ namespace CustomerVoice.Crm
         IList<CampagneInfo> CampagnesActives();
         void MajCampagne(Guid id, IDictionary<string, object> colonnes);
         IList<ContactCible> Cibles(string fetchXml);
+        /// <summary>Pour une cible vide : compte qui exécute la requête et nombre de contacts actifs qu'il voit.</summary>
+        string DiagnosticCible();
         IList<InvitationInfo> InvitationsDeCampagne(Guid campagneId);
         void CreerInvitation(Guid enqueteId, Guid contactId, int canal, Guid campagneId);
         void DemanderRelance(Guid invitationId);

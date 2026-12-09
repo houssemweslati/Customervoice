@@ -55,6 +55,8 @@ namespace CustomerVoice.Tests.Portal
             }
         }
         public IList<ContactCible> Cibles(string f) => CiblesListe;
+        public string Diagnostic = "";
+        public string DiagnosticCible() => Diagnostic;
         public IList<InvitationInfo> InvitationsDeCampagne(Guid c) => Invitations.Where(i => i.CampagneId == c).ToList();
         public void CreerInvitation(Guid e, Guid contact, int canal, Guid camp) =>
             Invitations.Add(new InvitationInfo(Guid.NewGuid(), e, Guid.NewGuid(), contact, canal == 1 ? 2 : 1, canal, null, null, null, null, camp, DateTime.UtcNow, 0, null, null));

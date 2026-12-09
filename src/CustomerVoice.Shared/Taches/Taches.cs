@@ -90,7 +90,8 @@ namespace CustomerVoice.Taches
             var invitations = _store.InvitationsDeCampagne(c.Id);
             // Une vue vide n'est pas une campagne finie : souvent une vue « Mes contacts » exécutée avec le compte du portail.
             if (cibles.Count == 0 && invitations.Count == 0)
-                throw new InvalidOperationException("la vue ne renvoie aucun contact actif (vue vide, ou filtre « Mes contacts » lié à l'utilisateur : replanifier la campagne).");
+                throw new InvalidOperationException("la vue ne renvoie aucun contact actif (vue vide, filtre « Mes contacts », ou droits de lecture du compte du portail) — "
+                    + _store.DiagnosticCible() + ".");
             if (c.Statut == Statuts.CampPlanifiee) _store.MajCampagne(c.Id, new Dictionary<string, object> { { "inet_statut", Statuts.CampEnCours } });
             var dejaInvites = new HashSet<Guid>(invitations.Where(i => i.ContactId.HasValue).Select(i => i.ContactId.Value));
             var restantes = cibles.Where(x => !dejaInvites.Contains(x.Id)).ToList();
