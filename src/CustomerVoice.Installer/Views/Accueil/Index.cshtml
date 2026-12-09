@@ -55,8 +55,6 @@
             <div class="card-body champs">
                 <label class="form-label large">URL publique du portail <input class="form-control" name="UrlPortail" placeholder="https://enquetes.meditel.int" /></label>
                 <label class="form-label large">File expéditrice des e-mails <select class="form-select" name="FileExpeditrice" id="files"></select></label>
-                <label class="form-label large">Compte de service du portail <span class="faible">(on-prem : DOMAINE\compte existant dans le CRM ; online : identifiant d'application)</span>
-                    <input class="form-control" name="CompteService" /></label>
                 <label class="form-check large"><input type="checkbox" class="form-check-input" name="Onglets" checked /> Ajouter l'onglet « Enquêtes » aux formulaires Contact et Incident</label>
                 <label class="form-check large"><input type="checkbox" class="form-check-input" name="ChargerDemo" /> Charger le jeu de démonstration (40 contacts, 300 réponses sur 12 mois)</label>
                 <div id="blocProduction" class="alert alert-danger large" hidden>
@@ -102,11 +100,11 @@
             <div class="card-header">Portail IIS</div>
             <div class="card-body champs">
                 <p class="faible large">Téléchargez le script et lancez-le <strong>en administrateur</strong> sur le serveur web, à côté du dossier « portail » du paquet.
-                    Le mot de passe du compte de service est demandé à l'exécution, puis chiffré dans le Web.config.</p>
+                    Le mot de passe de l'utilisateur CRM du portail est demandé à l'exécution, puis chiffré dans le Web.config.</p>
                 <label class="form-label">Nom d'hôte public <input class="form-control" id="hotePortail" placeholder="enquetes.meditel.int" /></label>
                 <label class="form-label">Empreinte du certificat TLS <input class="form-control" id="certificatPortail" /></label>
                 <label class="form-label large">Dossier du site <input class="form-control" id="dossierPortail" value="C:\inetpub\CustomerVoice.Portal" /></label>
-                <label class="form-label large">Chaîne de connexion du portail <span class="faible">(« … » = secret demandé par le script)</span> <input class="form-control mono" id="chainePortail" /></label>
+                <label class="form-label large">Chaîne de connexion du portail <span class="faible">(utilisateur CRM de l'installateur par défaut ; « … » = mot de passe demandé par le script)</span> <input class="form-control mono" id="chainePortail" /></label>
                 <div class="actions large"><button type="button" class="btn btn-primary" id="scriptPortail">Télécharger installer-portail.ps1</button></div>
             </div>
         </div>

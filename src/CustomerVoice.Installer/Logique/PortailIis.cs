@@ -88,16 +88,26 @@ namespace CustomerVoice.Installer.Logique
             return doc.Declaration + doc.ToString();
         }
 
-        /// <summary>Modèle de chaîne CrmServiceClient pour le compte du portail, sans secret (à compléter).</summary>
-        public static string ModeleChaine(ProfilConnexion p, string compteService)
+        /// <summary>
+        /// Modèle de chaîne CrmServiceClient du portail, sans secret (« … », demandé par le script). Sans compte précisé, le portail
+        /// se connecte avec l'utilisateur CRM utilisé dans l'installateur (pas de compte de service dédié).
+        /// </summary>
+        public static string ModeleChaine(ProfilConnexion p, string compte)
         {
             var url = p.UrlOrganisation;
-            if (url.IndexOf(".dynamics.com", StringComparison.OrdinalIgnoreCase) >= 0)
-                return "AuthType=ClientSecret;Url=" + url + ";ClientId=" + (compteService ?? "") + ";ClientSecret=…;RequireNewInstance=true";
-            var compte = compteService ?? "";
+            if (string.IsNullOrWhiteSpace(compte))
+            {
+                var u = (p.Utilisateur ?? "").Trim();
+                var d = (p.Domaine ?? "").Trim();
+                compte = u.Contains("\\") || u.Contains("@") || d.Length == 0 ? u : d + "\\" + u;
+            }
+            compte = compte.Trim();
+            if (p.Mode == ModeConnexion.SecretClient || p.Mode == ModeConnexion.Certificat)
+                return "AuthType=ClientSecret;Url=" + url + ";ClientId=" + (compte.Length > 0 ? compte : (p.ClientId ?? "")) + ";ClientSecret=…;RequireNewInstance=true";
+            if (p.Mode == ModeConnexion.OAuth || url.IndexOf(".dynamics.com", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "AuthType=OAuth;Url=" + url + ";Username=" + compte + ";Password=…;AppId=" + ProfilConnexion.ClientPublic + ";RedirectUri=" + ProfilConnexion.RedirectionPublique + ";LoginPrompt=Never;RequireNewInstance=true";
             var dom = compte.Contains("\\") ? compte.Substring(0, compte.IndexOf('\\')) : "";
-            var user = compte.Contains("\\") ? compte.Substring(compte.IndexOf('\\') + 1) : compte;
-            return "AuthType=AD;Url=" + url + ";Domain=" + dom + ";Username=" + (dom.Length > 0 ? dom + "\\" + user : user) + ";Password=…;RequireNewInstance=true";
+            return "AuthType=AD;Url=" + url + (dom.Length > 0 ? ";Domain=" + dom : "") + ";Username=" + compte + ";Password=…;RequireNewInstance=true";
         }
 
         /// <summary>Fichiers à copier : tout, sauf Web.config s'il existe déjà (sa chaîne est mise à jour à part) et App_Data.</summary>

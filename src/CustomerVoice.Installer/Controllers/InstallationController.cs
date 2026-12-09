@@ -194,13 +194,13 @@ namespace CustomerVoice.Installer.Controllers
             return File(new UTF8Encoding(true).GetBytes(PortailIis.ScriptPowerShell(o)), "text/plain", "installer-portail.ps1");
         }
 
-        /// <summary>Modèle de chaîne de connexion du portail (sans secret) pour le compte de service saisi.</summary>
+        /// <summary>Modèle de chaîne de connexion du portail (sans secret) : l'utilisateur CRM connecté dans l'installateur.</summary>
         [HttpGet]
-        public ActionResult ModeleChaine(string compte)
+        public ActionResult ModeleChaine(string compte = null)
         {
             var e = Courant;
             if (e.Profil == null) return Erreur("Connectez-vous d'abord.");
-            var p = new ProfilConnexion { Mode = e.Profil.Mode, Url = e.Infos.Url };
+            var p = new ProfilConnexion { Mode = e.Profil.Mode, Url = e.Infos.Url, Domaine = e.Profil.Domaine, Utilisateur = e.Profil.Utilisateur, ClientId = e.Profil.ClientId };
             return J(new { chaine = PortailIis.ModeleChaine(p, compte) });
         }
 
