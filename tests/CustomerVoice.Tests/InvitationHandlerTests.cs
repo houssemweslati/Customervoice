@@ -29,7 +29,7 @@ namespace CustomerVoice.Tests
         [Fact] public void Desinscrit_ignore_par_email() { var p = Handler(contact: new ContactPolicy(true, true, null)).Prepare(E, C, Canal.Email); Assert.Equal(StatutInvitation.Ignoree, p.Statut); Assert.Equal(MotifIgnore.Desinscrit, p.Motif); Assert.Null(p.JetonHash); }
         [Fact] public void Sans_consentement_ignore_si_requis() { Assert.Equal(MotifIgnore.SansConsentement, Handler(contact: new ContactPolicy(false, false, null), consentementRequis: true).Prepare(E, C, Canal.Email).Motif); Assert.Equal(StatutInvitation.Envoyee, Handler(contact: new ContactPolicy(false, false, null), consentementRequis: false).Prepare(E, C, Canal.Email).Statut); }
         [Fact] public void Telephone_jamais_bloque_mais_motif_signale() { var p = Handler(contact: new ContactPolicy(true, true, null)).Prepare(E, C, Canal.Telephone); Assert.Equal(StatutInvitation.Creee, p.Statut); Assert.Equal(MotifIgnore.Desinscrit, p.Motif); }
-        [Fact] public void Relance_nouveau_jeton() { var r = Handler(null).PrepareRelance(E, C, StatutInvitation.Ouverte, 1, T0.AddDays(5)); Assert.True(r.Envoyer); Assert.Equal(TokenService.Hash(r.JetonBrut), r.JetonHash); Assert.Equal(2, r.NbRelances); Assert.Equal(T0.AddDays(30), r.ExpirationUtc); Assert.StartsWith("https://enq.exemple.tn/r/", r.Lien); }
+        [Fact] public void Relance_nouveau_jeton() { var r = Handler(null).PrepareRelance(E, C, StatutInvitation.Ouverte, 1, T0.AddDays(5)); Assert.True(r.Envoyer); Assert.Equal(TokenService.Hash(r.JetonBrut), r.JetonHash); Assert.Equal(2, r.NbRelances); Assert.Equal(T0.AddDays(30), r.ExpirationUtc); Assert.StartsWith("https://enq.exemple.tn/survey/", r.Lien); }
         [Fact] public void Relance_refusee_apres_reponse_ou_deux_relances()   // Review Focus 2
         {
             foreach (var s in new[]{ StatutInvitation.Repondue, StatutInvitation.Expiree, StatutInvitation.Rebond, StatutInvitation.Ignoree })
@@ -60,7 +60,7 @@ namespace CustomerVoice.Tests
             Assert.Equal(StatutInvitation.Envoyee, p.Statut);
             Assert.Equal(TokenService.Hash(p.JetonBrut), p.JetonHash);
             Assert.Equal(T0.AddDays(30), p.ExpirationUtc);
-            Assert.Equal("https://enq.exemple.tn/r/" + p.JetonBrut, p.Lien);
+            Assert.Equal("https://enq.exemple.tn/survey/" + p.JetonBrut, p.Lien);
             Assert.Equal(V, p.VersionId);
         }
 

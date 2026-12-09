@@ -23,7 +23,14 @@ namespace CustomerVoice.Tests
             Assert.True (SolicitationPolicy.PeutSolliciter(now, 0, now));
         }
 
-        [Fact] public void Lien_construit() => Assert.Equal("https://enq.exemple.tn/r/abc", EmailLink.Build("https://enq.exemple.tn/", "abc"));
+        [Fact] public void Lien_construit() => Assert.Equal("https://enq.exemple.tn/survey/abc", EmailLink.Build("https://enq.exemple.tn/", "abc"));
+        [Fact] public void Pied_desinscription_et_pixel()
+        {
+            var c = EmailLink.Insert("<p>Bonjour {{lien}}</p>", "https://enq.exemple.tn/survey/abc");
+            Assert.Contains("href=\"https://enq.exemple.tn/survey/desinscription/abc\"", c);
+            Assert.Contains("src=\"https://enq.exemple.tn/survey/o/abc.gif\"", c);
+            Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(c, "o/abc.gif").Count);
+        }
 
         [Fact] public void Lien_insere_ou_ajoute()
         {

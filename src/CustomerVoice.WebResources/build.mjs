@@ -5,7 +5,7 @@ import { readdirSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const pages = readdirSync('src/pages').filter(f => f.endsWith('.js')).map(f => f.replace(/\.js$/, ''));
-const sortie = '../crm/webresources/inet_/enquetes';
+const sortie = '../../crm/webresources/inet_/enquetes';
 mkdirSync(sortie, { recursive: true });
 
 const LIMITE = 5 * 1024 * 1024; // limite par défaut d'une web resource

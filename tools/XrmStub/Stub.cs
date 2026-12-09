@@ -80,9 +80,18 @@ namespace Microsoft.Xrm.Sdk
         public int Value { get; set; }
     }
 
+    public sealed class AliasedValue
+    {
+        public AliasedValue(string entityLogicalName, string attributeLogicalName, object value) { EntityLogicalName = entityLogicalName; AttributeLogicalName = attributeLogicalName; Value = value; }
+        public string EntityLogicalName { get; }
+        public string AttributeLogicalName { get; }
+        public object Value { get; }
+    }
+
     public sealed class EntityCollection
     {
         public EntityCollection() { Entities = new DataCollection<Entity>(); }
+        public EntityCollection(System.Collections.Generic.IList<Entity> list) : this() { foreach (var e in list) Entities.Add(e); }
         public DataCollection<Entity> Entities { get; private set; }
         public string EntityName { get; set; }
     }
@@ -122,6 +131,7 @@ namespace Microsoft.Xrm.Sdk.Query
     }
 
     public abstract class QueryBase { }
+    public sealed class FetchExpression : QueryBase { public FetchExpression(string query) { Query = query; } public string Query { get; set; } }
 
     public enum ConditionOperator { Equal, NotEqual, GreaterThan, LessThan, GreaterEqual, LessEqual, Null, NotNull }
     public enum OrderType { Ascending, Descending }

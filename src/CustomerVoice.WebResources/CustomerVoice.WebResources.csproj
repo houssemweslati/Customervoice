@@ -13,7 +13,7 @@
     <None Include="src\**\*.js" />
     <None Include="test\**\*.js" />
     <None Include="build.mjs;package.json;README.md" />
-    <None Include="..\crm\webresources\inet_\enquetes\*.html" Link="sortie\%(Filename)%(Extension)" />
+    <None Include="..\..\crm\webresources\inet_\enquetes\*.html" Link="sortie\%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="WebResourcesNpm" BeforeTargets="Build" Condition="'$(SansNpm)' != 'true'">
     <Exec Command="npm ci --no-audit --no-fund" Condition="!Exists('node_modules')" WorkingDirectory="$(MSBuildProjectDirectory)" />
