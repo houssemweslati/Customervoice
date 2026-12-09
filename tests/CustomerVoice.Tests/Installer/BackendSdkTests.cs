@@ -113,6 +113,16 @@ namespace CustomerVoice.Tests.Installer
             Assert.NotNull(cloud.LireCustomApis(CancellationToken.None).Result);
         }
 
+        [Fact] public void Profondeur_ramenee_au_niveau_autorise_par_le_privilege()
+        {
+            // prvReadUserQuery : pas de niveau Organisation → Division (le plus haut autorisé sous Organisation)
+            Assert.Equal(PrivilegeDepth.Local, BackendSdk.ProfondeurAutorisee(PrivilegeDepth.Global, true, true, false, false));
+            Assert.Equal(PrivilegeDepth.Global, BackendSdk.ProfondeurAutorisee(PrivilegeDepth.Global, true, true, true, true));
+            Assert.Equal(PrivilegeDepth.Basic, BackendSdk.ProfondeurAutorisee(PrivilegeDepth.Deep, true, false, false, false));
+            // privilège d'organisation seulement (ex. prvExportCustomization) : relevé à Organisation
+            Assert.Equal(PrivilegeDepth.Global, BackendSdk.ProfondeurAutorisee(PrivilegeDepth.Basic, false, false, false, true));
+        }
+
         [Fact] public void Web_resource_creee_dans_la_solution()
         {
             var s = new FauxService();
