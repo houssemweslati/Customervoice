@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plugins et Custom APIs : .NET Framework 4.6.2 (Dataverse online et CRM 9.0 on-prem), assembly signée, UNE seule DLL :
+       le code partagé (CustomerVoice.Shared) est compilé dedans, sans ILMerge.
+       Vérification hors ligne : -p:XrmStub=true (net8.0 + imitation du SDK, non déployable). -->
+  <PropertyGroup>
+    <PluginTfm Condition="'$(XrmStub)' != 'true'">net462</PluginTfm>
+    <PluginTfm Condition="'$(XrmStub)' == 'true'">net8.0</PluginTfm>
+    <TargetFramework>$(PluginTfm)</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>CustomerVoice.Plugins</RootNamespace>
+    <AssemblyName>CustomerVoice.Plugins</AssemblyName>
+    <Version>2.0.0</Version>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>CustomerVoice.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(XrmStub)' != 'true'">
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.*" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(XrmStub)' == 'true'">
+    <ProjectReference Include="..\..\tools\XrmStub\XrmStub.csproj" />
+  </ItemGroup>
+  <Import Project="..\CustomerVoice.Shared\CustomerVoice.Shared.projitems" Label="Shared" />
+</Project>

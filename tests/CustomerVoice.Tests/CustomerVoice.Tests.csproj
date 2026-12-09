@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests de tout ce qui se teste hors du CRM : code partagé (domaine, accès CRM contre l'imitation du SDK),
+       logique de l'installateur, du portail et des workflows (fichiers liés, sans WPF, System.Web ni System.Activities). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>CustomerVoice.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseXunitShim)' != 'true'">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <Compile Remove="Shim/**" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(UseXunitShim)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <GenerateProgramFile>false</GenerateProgramFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\tools\XrmStub\XrmStub.csproj" />
+  </ItemGroup>
+  <Import Project="..\..\src\CustomerVoice.Shared\CustomerVoice.Shared.projitems" Label="Shared" />
+  <ItemGroup>
+    <Compile Include="..\..\src\CustomerVoice.Installer\Logique\**\*.cs" LinkBase="Lies\Installer" />
+    <EmbeddedResource Include="..\..\src\CustomerVoice.Installer\Logique\schema.txt" LogicalName="CustomerVoice.Installer.Logique.schema.txt" />
+    <Compile Include="..\..\src\CustomerVoice.Portal\Logique\**\*.cs" LinkBase="Lies\Portal" />
+    <Compile Include="..\..\src\CustomerVoice.Workflows\Logique\**\*.cs" LinkBase="Lies\Workflows" />
+  </ItemGroup>
+</Project>

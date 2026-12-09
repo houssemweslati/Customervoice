@@ -7,7 +7,7 @@
 | Dossier | Contenu |
 |---|---|
 | `crm/webresources/` | Les 8 web resources (`inet_/enquetes/*.html` et `*.js`), prêtes à déposer |
-| `crm/plugins/` | `Enquetes.Plugins.dll` après compilation (voir ci-dessous) |
+| `crm/plugins/` | `CustomerVoice.Plugins.dll` après compilation (voir ci-dessous) |
 | `installateur/` | `EnquetesCRM.Installateur.exe` après compilation |
 | `service/` | Service Enquêtes publié (portail public + tâches planifiées), ASP.NET Core 8 |
 | `sources/` | Toutes les sources, tests et scripts |

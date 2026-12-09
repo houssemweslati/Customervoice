@@ -55,8 +55,8 @@ tests/Enquetes.Installer.Core.Tests/    net8.0, xUnit (shim hors ligne)
 ### Task 1 : Manifeste du schéma `inet_`
 
 **Files :**
-- Create : `src/Enquetes.Installer.Core/Enquetes.Installer.Core.csproj` (même astuce `DomainTfm` que le domaine ; `ProjectReference` vers `Enquetes.Domain`), `Schema/SchemaModel.cs`, `Schema/SchemaManifest.cs`
-- Create : `tests/Enquetes.Installer.Core.Tests/*.csproj` (copie du projet de tests du plan 1 : shim compris, le shim est partagé par un lien `Compile Include="..\Enquetes.Domain.Tests\Shim\**"`), `SchemaManifestTests.cs`
+- Create : `src/Enquetes.Installer.Core/Enquetes.Installer.Core.csproj` (même astuce `DomainTfm` que le domaine ; `ProjectReference` vers `CustomerVoice.Domain`), `Schema/SchemaModel.cs`, `Schema/SchemaManifest.cs`
+- Create : `tests/Enquetes.Installer.Core.Tests/*.csproj` (copie du projet de tests du plan 1 : shim compris, le shim est partagé par un lien `Compile Include="..\CustomerVoice.Tests\Shim\**"`), `SchemaManifestTests.cs`
 - Modify : `scripts/test.sh` (exécute aussi le second projet de tests)
 
 **Interfaces :**
@@ -150,7 +150,7 @@ Règles :
 - Consumes : `PlanItem`, `PlanAction`, `PlanCategory` (Task 2) ; `SchemaManifest` (Task 1).
 - Produces :
   - `sealed class StepDef { string Name; string PluginType; string Message; string Entity; int Stage; int Mode; string FilteringAttributes }` (Mode 0 = synchrone, 1 = asynchrone)
-  - `static class PluginManifest { const string AssemblyName = "Enquetes.Plugins"; IReadOnlyList<StepDef> Steps }`
+  - `static class PluginManifest { const string AssemblyName = "CustomerVoice.Plugins"; IReadOnlyList<StepDef> Steps }`
   - `sealed class ExistingStep` (mêmes champs que `StepDef`) ; `sealed class AssemblyState { bool Exists; string Version; string ContentSha256 }`
   - `static IReadOnlyList<PlanItem> StepDiff.Compute(IReadOnlyList<StepDef> attendu, IReadOnlyList<ExistingStep> existant)` : rapprochement par `Name` ; tout écart de champ → `Update`.
   - `static PlanItem StepDiff.Assembly(AssemblyState existant, string version, string sha256)` : absent → `Create` ; version ou empreinte différente → `Update` ; sinon `UpToDate`.
@@ -161,11 +161,11 @@ Règles :
 
 | Name | PluginType | Message | Entity | Stage | Mode | Filtering |
 |---|---|---|---|---|---|---|
-| Enquêtes · publication | Enquetes.Plugins.PublishSurveyPlugin | Update | inet_enquete | 20 | 0 | inet_demandepublication |
-| Enquêtes · invitation (pré) | Enquetes.Plugins.InvitationPlugin | Create | inet_invitation | 20 | 0 | |
-| Enquêtes · invitation (post) | Enquetes.Plugins.InvitationPlugin | Create | inet_invitation | 40 | 0 | |
-| Enquêtes · réponse terminée (création) | Enquetes.Plugins.ResponseCompletedPlugin | Create | inet_reponse | 40 | 1 | |
-| Enquêtes · réponse terminée (mise à jour) | Enquetes.Plugins.ResponseCompletedPlugin | Update | inet_reponse | 40 | 1 | inet_statut |
+| Enquêtes · publication | CustomerVoice.Plugins.PublishSurveyPlugin | Update | inet_enquete | 20 | 0 | inet_demandepublication |
+| Enquêtes · invitation (pré) | CustomerVoice.Plugins.InvitationPlugin | Create | inet_invitation | 20 | 0 | |
+| Enquêtes · invitation (post) | CustomerVoice.Plugins.InvitationPlugin | Create | inet_invitation | 40 | 0 | |
+| Enquêtes · réponse terminée (création) | CustomerVoice.Plugins.ResponseCompletedPlugin | Create | inet_reponse | 40 | 1 | |
+| Enquêtes · réponse terminée (mise à jour) | CustomerVoice.Plugins.ResponseCompletedPlugin | Update | inet_reponse | 40 | 1 | inet_statut |
 
 Rôles : « Enquêtes – Responsable », « Enquêtes – Agent », « Enquêtes – Lecteur » et « Enquêtes – Portail », avec les droits de `docs/schema.md` (plan 1, Task 5). Les noms de privilège sont `prv{Create|Read|Write|Delete|Append|AppendTo}{SchemaName}`. Responsable et Lecteur : profondeur Organization ; Agent : User sur invitation, réponse et réponse-question, Organization en lecture ailleurs ; Portail : Organization.
 
@@ -187,11 +187,11 @@ Rôles : « Enquêtes – Responsable », « Enquêtes – Agent », « Enquête
 ### Task 4 : Adapter le noyau du plan 1 (préfixe, publication par colonne, démo sans règles)
 
 **Files :**
-- Modify : `src/Enquetes.Plugins/Crm/Fields.cs` (tout `new_` → `inet_` ; suppression de `ActionPublier` et `SortieVersionId` ; ajout de `Enquete.Code`, `Enquete.DemandePublication`, `Reponse.IgnorerRegles`)
-- Modify : `src/Enquetes.Plugins/PublishSurveyPlugin.cs`, `Crm/CrmSurveyStore.cs`, `Crm/CrmResponseStore.cs`
-- Modify : `src/Enquetes.Domain/Ports/IResponseStore.cs` (`ResponseContext` + `bool IgnorerRegles`), `Responses/ResponseCompletedHandler.cs`
+- Modify : `src/CustomerVoice.Plugins/Crm/Fields.cs` (tout `new_` → `inet_` ; suppression de `ActionPublier` et `SortieVersionId` ; ajout de `Enquete.Code`, `Enquete.DemandePublication`, `Reponse.IgnorerRegles`)
+- Modify : `src/CustomerVoice.Plugins/PublishSurveyPlugin.cs`, `Crm/CrmSurveyStore.cs`, `Crm/CrmResponseStore.cs`
+- Modify : `src/CustomerVoice.Domain/Ports/IResponseStore.cs` (`ResponseContext` + `bool IgnorerRegles`), `Responses/ResponseCompletedHandler.cs`
 - Create : `src/Enquetes.Installer.Core/Schema/SchemaMarkdown.cs` ; regenerate `docs/schema.md` ; Modify `docs/registration.md`, `docs/recette.md`
-- Test : `tests/Enquetes.Domain.Tests/ResponseCompletedHandlerTests.cs` (+1), `tests/Enquetes.Installer.Core.Tests/NamesConsistencyTests.cs`
+- Test : `tests/CustomerVoice.Tests/ResponseCompletedHandlerTests.cs` (+1), `tests/Enquetes.Installer.Core.Tests/NamesConsistencyTests.cs`
 
 **Interfaces :**
 - Produces :
@@ -205,10 +205,10 @@ Comportements :
 - [ ] **Step 1 : Tests qui échouent**
 
 ```csharp
-// Enquetes.Domain.Tests
+// CustomerVoice.Tests
 [Fact] public void Reponse_de_demo_scores_sans_regles() { var r = Run(sat: 2, nps: 3, regles: RegleIncident("q:sat","inferieurOuEgal","2","x"), ignorerRegles: true); Assert.Equal(-100, r.Store.SavedScores.NpsContribution); Assert.Empty(r.Exec.Calls); Assert.Empty(r.Store.Lignes); }
 // Enquetes.Installer.Core.Tests
-[Fact] public void Fields_cs_et_manifeste_concordent() { var noms = Regex.Matches(File.ReadAllText(Racine("src/Enquetes.Plugins/Crm/Fields.cs")), "\"(inet_[a-z_]+|new_[a-z_]+)\"").Cast<Match>().Select(x => x.Groups[1].Value).Distinct(); var m = SchemaManifest.Build(); var connus = m.Entities.SelectMany(e => new[]{ e.LogicalName, e.LogicalName + "id" }.Concat(e.Attributes.Select(a => a.LogicalName)).Concat(e.Keys.Select(k => k.LogicalName))); Assert.Empty(noms.Except(connus)); }
+[Fact] public void Fields_cs_et_manifeste_concordent() { var noms = Regex.Matches(File.ReadAllText(Racine("src/CustomerVoice.Plugins/Crm/Fields.cs")), "\"(inet_[a-z_]+|new_[a-z_]+)\"").Cast<Match>().Select(x => x.Groups[1].Value).Distinct(); var m = SchemaManifest.Build(); var connus = m.Entities.SelectMany(e => new[]{ e.LogicalName, e.LogicalName + "id" }.Concat(e.Attributes.Select(a => a.LogicalName)).Concat(e.Keys.Select(k => k.LogicalName))); Assert.Empty(noms.Except(connus)); }
 [Fact] public void Schema_md_genere_depuis_le_manifeste() => Assert.Contains(SchemaMarkdown.Render(SchemaManifest.Build()), File.ReadAllText(Racine("docs/schema.md")));
 ```
 `Run(..., ignorerRegles)` étend l'aide existante. `Racine(chemin)` remonte depuis le répertoire du test jusqu'au dossier qui contient `Enquetes.sln`.
@@ -496,7 +496,7 @@ Chaque contact candidat est revérifié avec `DemoMarkers.IsDemoContact` avant d
 ### Task 12 : Application WPF et livraison
 
 **Files :**
-- Create : `src/Enquetes.Installer/Enquetes.Installer.csproj` (WPF net48, `UseWPF`, référence Core et Crm ; `EmbeddedResource` = sortie Release de `Enquetes.Plugins`, nommée `Enquetes.Plugins.dll`, avec dépendance de build sur ce projet), `App.xaml(.cs)`, `MainWindow.xaml`, `Views/ConnectionView.xaml`, `ChecksView.xaml`, `OptionsView.xaml`, `PlanView.xaml`, `InstallView.xaml`, `ResultView.xaml`, `DemoView.xaml`, `DpapiProtector.cs` (`ProtectedData`, portée `CurrentUser`)
+- Create : `src/Enquetes.Installer/Enquetes.Installer.csproj` (WPF net48, `UseWPF`, référence Core et Crm ; `EmbeddedResource` = sortie Release de `CustomerVoice.Plugins`, nommée `CustomerVoice.Plugins.dll`, avec dépendance de build sur ce projet), `App.xaml(.cs)`, `MainWindow.xaml`, `Views/ConnectionView.xaml`, `ChecksView.xaml`, `OptionsView.xaml`, `PlanView.xaml`, `InstallView.xaml`, `ResultView.xaml`, `DemoView.xaml`, `DpapiProtector.cs` (`ProtectedData`, portée `CurrentUser`)
 - Create : `docs/installateur.md` (prérequis, compilation, utilisation pas à pas, dépannage des erreurs de connexion les plus courantes)
 - Modify : `README.md`, `docs/recette.md` (la recette commence par « Installer avec l'installateur »)
 

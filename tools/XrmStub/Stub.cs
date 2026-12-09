@@ -1,4 +1,4 @@
-// Sous-ensemble des signatures publiques de Microsoft.Xrm.Sdk 9.x utilisées par Enquetes.Plugins.
+// Sous-ensemble des signatures publiques de Microsoft.Xrm.Sdk 9.x utilisées par CustomerVoice.Plugins.
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;

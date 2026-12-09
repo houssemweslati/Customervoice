@@ -6,13 +6,13 @@ set RACINE=%~dp0..
 set SORTIE=%~dp0..\..
 pushd "%RACINE%"
 echo === Plugins (net462, signés) ===
-dotnet build src\Enquetes.Plugins -c Release || goto :erreur
+dotnet build src\CustomerVoice.Plugins -c Release || goto :erreur
 if not exist "%SORTIE%\crm\plugins" mkdir "%SORTIE%\crm\plugins"
-copy /Y src\Enquetes.Plugins\bin\Release\net462\Enquetes.Plugins.dll "%SORTIE%\crm\plugins\" >nul || goto :erreur
+copy /Y src\CustomerVoice.Plugins\bin\Release\net462\CustomerVoice.Plugins.dll "%SORTIE%\crm\plugins\" >nul || goto :erreur
 echo === Installateur (net471) ===
-dotnet build src\Enquetes.Installateur -c Release || goto :erreur
+dotnet build src\CustomerVoice.Installer -c Release || goto :erreur
 if not exist "%SORTIE%\installateur" mkdir "%SORTIE%\installateur"
-xcopy /Y /E /I src\Enquetes.Installateur\bin\Release\net471\* "%SORTIE%\installateur\" >nul || goto :erreur
+xcopy /Y /E /I src\CustomerVoice.Installer\bin\Release\net471\* "%SORTIE%\installateur\" >nul || goto :erreur
 popd
 echo.
 echo Terminé. Lancez installateur\EnquetesCRM.Installateur.exe

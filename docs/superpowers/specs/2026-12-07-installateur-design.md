@@ -32,7 +32,7 @@ Pourquoi : aucune solution CRM n'a encore pu être exportée (les tables n'exist
 
 - **WPF .NET Framework 4.8**, avec `Microsoft.CrmSdk.XrmTooling.CoreAssembly` (`CrmServiceClient`) : c'est la seule bibliothèque qui gère à la fois AD, IFD, OAuth, secret client et certificat. Le client .NET 8 (`Dataverse.Client`) ne gère pas l'AD de l'on-prem.
 - Uniquement des API disponibles en on-prem 9.0 **et** en online (pas d'API personnalisée, ni de variables d'environnement, ni de paquets de plugins).
-- L'assembly `Enquetes.Plugins.dll` (plan 1) est **embarqué** dans l'installateur : une version d'installateur = une version de plugins.
+- L'assembly `CustomerVoice.Plugins.dll` (plan 1) est **embarqué** dans l'installateur : une version d'installateur = une version de plugins.
 - Les opérations sur les métadonnées sont lentes en on-prem : délai d'attente porté à 10 minutes, et publication groupée à la fin.
 
 ## 4. Approches envisagées

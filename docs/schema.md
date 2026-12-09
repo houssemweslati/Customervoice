@@ -1,6 +1,6 @@
 # Schéma CRM — solution EnquetesCRM
 
-Source de vérité des noms logiques ; les constantes C# sont dans `src/Enquetes.Plugins/Crm/Fields.cs`.
+Source de vérité des noms logiques ; les constantes C# sont dans `src/CustomerVoice.Plugins/Crm/Fields.cs`.
 
 ## À créer dans l'organisation de dev **on-prem v9**
 

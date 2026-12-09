@@ -8,16 +8,16 @@
 
 ## Structure
 
-- `src/Enquetes.Domain` : logique métier (netstandard2.0, aucune dépendance) : scores, règles, compilation SurveyJS, jetons,
+- `src/CustomerVoice.Domain` : logique métier (netstandard2.0, aucune dépendance) : scores, règles, compilation SurveyJS, jetons,
   logique d'enquête (`Logic/`), variables CRM (`Variables/`), retours à traiter (`Retours/`).
-- `src/Enquetes.Plugins` : plugins CRM (net462) — publication, invitation (envoi, relance), réponse terminée, retour ; compile les sources du domaine en lien, ce qui donne **un seul assembly**, compatible avec le bac à sable cloud.
-- `tests/Enquetes.Domain.Tests` : tests xUnit.
+- `src/CustomerVoice.Plugins` : plugins CRM (net462) — publication, invitation (envoi, relance), réponse terminée, retour ; compile les sources du domaine en lien, ce qui donne **un seul assembly**, compatible avec le bac à sable cloud.
+- `tests/CustomerVoice.Tests` : tests xUnit.
 
 ## Construire et tester (poste avec accès à NuGet)
 
 ```bash
-dotnet test tests/Enquetes.Domain.Tests
-dotnet build src/Enquetes.Plugins -c Release   # → src/Enquetes.Plugins/bin/Release/net462/Enquetes.Plugins.dll (signé)
+dotnet test tests/CustomerVoice.Tests
+dotnet build src/CustomerVoice.Plugins -c Release   # → src/CustomerVoice.Plugins/bin/Release/net462/CustomerVoice.Plugins.dll (signé)
 ```
 
 ## Sans accès à NuGet (vérification uniquement)
@@ -31,12 +31,12 @@ scripts/build-plugins-stub.sh      # compile les plugins contre une imitation du
 
 | Projet | Rôle | Cible |
 |---|---|---|
-| `src/Enquetes.Domain` | Logique métier commune | netstandard2.0 |
-| `src/Enquetes.Plugins` | Plugins CRM et Custom APIs (online) | .NET Framework 4.6.2, signé |
+| `src/CustomerVoice.Domain` | Logique métier commune | netstandard2.0 |
+| `src/CustomerVoice.Plugins` | Plugins CRM et Custom APIs (online) | .NET Framework 4.6.2, signé |
 | `src/Enquetes.Service` | Portail public + tâches planifiées | ASP.NET Core 8 |
 | `webresources/Enquetes.WebResources` | Les 8 web resources (build npm intégré) | Node.js 18+ |
-| `src/Enquetes.Installateur.Core` | Logique de l'installateur (Web API) | netstandard2.0 |
-| `src/Enquetes.Installateur` | Assistant d'installation WPF | .NET Framework 4.7.1 |
+| `src/CustomerVoice.Installer.Logique` | Logique de l'installateur (Web API) | netstandard2.0 |
+| `src/CustomerVoice.Installer` | Assistant d'installation WPF | .NET Framework 4.7.1 |
 | `tests/*` | Tests du domaine, du service et de l'installateur | net8.0 |
 
 Sous Windows (Visual Studio 2022 ou `dotnet build Enquetes.sln -c Release`) : SDK .NET 8, pack de ciblage .NET Framework 4.7.1, Node.js et accès à nuget.org.

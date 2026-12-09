@@ -26,7 +26,7 @@ echo "== Documentation"
 cp docs/schema.md docs/registration.md docs/recette.md "$P/docs/" 2>/dev/null || true
 cp docs/superpowers/specs/2026-12-07-v2-lot1-design.md "$P/docs/conception-v2.md"
 cp scripts/LISEZMOI-paquet.md "$P/LISEZMOI.md"
-printf 'Compiler sous Windows : sources\\scripts\\construire.cmd\nLa DLL Enquetes.Plugins.dll sera copiée ici.\n' > "$P/crm/plugins/A-COMPILER.txt"
+printf 'Compiler sous Windows : sources\\scripts\\construire.cmd\nLa DLL CustomerVoice.Plugins.dll sera copiée ici.\n' > "$P/crm/plugins/A-COMPILER.txt"
 printf 'Compiler sous Windows : sources\\scripts\\construire.cmd\nL installateur EnquetesCRM.Installateur.exe sera copié ici.\n' > "$P/installateur/A-COMPILER.txt"
 
 (cd "$SORTIE" && zip -qr EnquetesCRM-v2.0.zip EnquetesCRM-v2.0)
