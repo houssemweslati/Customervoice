@@ -559,6 +559,18 @@ namespace CustomerVoice.Installer.Logique
                 : p == Logique.Profondeur.Division ? PrivilegeDepth.Local : PrivilegeDepth.Basic;
         }
 
+        /// <summary>
+        /// Profondeur demandée ramenée au niveau le plus élevé que le privilège accepte sans la dépasser ; s'il n'en accepte
+        /// aucun en dessous (privilège d'organisation seulement), le plus bas qu'il accepte. Ex. : prvReadUserQuery refuse Organisation.
+        /// </summary>
+        public static PrivilegeDepth ProfondeurAutorisee(PrivilegeDepth demandee, bool basic, bool local, bool deep, bool global)
+        {
+            var ok = new[] { basic, local, deep, global };
+            for (int d = (int)demandee; d >= 0; d--) if (ok[d]) return (PrivilegeDepth)d;
+            for (int d = (int)demandee + 1; d < 4; d++) if (ok[d]) return (PrivilegeDepth)d;
+            return demandee;
+        }
+
         void Role(RoleDef r)
         {
             var x = Premier("role", "roleid", C("name", "eq", r.Nom) + C("businessunitid", "eq", _divisionRacine));
@@ -587,6 +599,19 @@ namespace CustomerVoice.Installer.Logique
                     if (t != null) pid = t.PrivilegeId;
                 }
                 if (pid.HasValue) privileges.Add(new RolePrivilege { PrivilegeId = pid.Value, Depth = Profondeur(p.Profondeur), BusinessUnitId = _divisionRacine });
+            }
+            // Niveaux autorisés par chaque privilège (canbebasic…canbeglobal), lus en une requête.
+            if (privileges.Count > 0)
+            {
+                var valeurs = string.Concat(privileges.Select(rp => "<value>" + rp.PrivilegeId.ToString("D") + "</value>").Distinct());
+                var niveaux = Liste("privilege", "privilegeid,canbebasic,canbelocal,canbedeep,canbeglobal", "<condition attribute='privilegeid' operator='in'>" + valeurs + "</condition>")
+                    .ToDictionary(en => en.Id);
+                foreach (var rp in privileges)
+                {
+                    Entity n;
+                    if (niveaux.TryGetValue(rp.PrivilegeId, out n))
+                        rp.Depth = ProfondeurAutorisee(rp.Depth, Val<bool>(n, "canbebasic"), Val<bool>(n, "canbelocal"), Val<bool>(n, "canbedeep"), Val<bool>(n, "canbeglobal"));
+                }
             }
             // AddPrivilegesRole relève la profondeur et ne retire rien : idempotent.
             _s.Execute(new AddPrivilegesRoleRequest { RoleId = id, Privileges = privileges.ToArray() });
