@@ -23,6 +23,36 @@ namespace CustomerVoice.Tests.Installer
             Assert.Contains("1 web resource", p.Description);
         }
 
+        [Fact] public void Paquet_vide_sous_visual_studio_prend_les_fichiers_de_la_solution()
+        {
+            // Dépôt : src/CustomerVoice.Installer (site), src/CustomerVoice.Plugins/bin/Debug/net462, crm/webresources
+            var r = Path.Combine(Path.GetTempPath(), "depot-" + Guid.NewGuid().ToString("N"));
+            var site = Path.Combine(r, "src", "CustomerVoice.Installer");
+            Directory.CreateDirectory(Path.Combine(site, "App_Data", "paquet"));
+            File.WriteAllText(Path.Combine(site, "App_Data", "paquet", "LISEZMOI.txt"), "x");
+            var bin = Path.Combine(r, "src", "CustomerVoice.Plugins", "bin", "Debug", "net462");
+            Directory.CreateDirectory(bin);
+            File.Copy(typeof(Paquet).Assembly.Location, Path.Combine(bin, "CustomerVoice.Plugins.dll"));
+            Directory.CreateDirectory(Path.Combine(r, "crm", "webresources", "inet_", "enquetes"));
+            File.WriteAllText(Path.Combine(r, "crm", "webresources", "inet_", "enquetes", "tableau.html"), "<html/>");
+
+            var p = Paquet.Trouver(Path.Combine(site, "App_Data", "paquet"), site);
+            Assert.NotNull(p.AssemblyPlugins);
+            Assert.Equal("inet_/enquetes/tableau.html", p.WebResources.Single().Nom);
+            Assert.Contains("compilation de la solution", p.Description);
+        }
+
+        [Fact] public void Paquet_complet_reste_prioritaire()
+        {
+            var site = Path.Combine(Path.GetTempPath(), "site-" + Guid.NewGuid().ToString("N"));
+            var paquet = Path.Combine(site, "App_Data", "paquet");
+            Directory.CreateDirectory(Path.Combine(paquet, "webresources", "inet_", "enquetes"));
+            File.WriteAllText(Path.Combine(paquet, "webresources", "inet_", "enquetes", "a.html"), "<html/>");
+            var p = Paquet.Trouver(paquet, site);
+            Assert.Equal("inet_/enquetes/a.html", p.WebResources.Single().Nom);
+            Assert.DoesNotContain("compilation de la solution", p.Description);
+        }
+
         [Fact] public void Paquet_absent_description_claire()
         {
             var p = Paquet.Lire(Path.Combine(Path.GetTempPath(), "nexiste-pas-" + Guid.NewGuid().ToString("N")));

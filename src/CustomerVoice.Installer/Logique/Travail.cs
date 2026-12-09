@@ -72,28 +72,76 @@ namespace CustomerVoice.Installer.Logique
                 p.Description = "⚠ Dossier du paquet introuvable (" + dossier + ") : copiez-y crm\\plugins et crm\\webresources.";
                 return p;
             }
-            var racine = Path.Combine(dossier, "webresources");
+            p.WebResources = LireWebResources(Path.Combine(dossier, "webresources"));
+            string v;
+            p.AssemblyPlugins = Dll(Path.Combine(dossier, "plugins", Plugins.Assembly + ".dll"), out v); p.VersionPlugins = v;
+            p.AssemblyWorkflows = Dll(Path.Combine(dossier, "plugins", Workflows.Assembly + ".dll"), out v); p.VersionWorkflows = v;
+            p.Decrire(null);
+            return p;
+        }
+
+        /// <summary>
+        /// Paquet du site (App_Data\paquet) ; ce qui y manque est pris dans la solution compilée quand le site tourne depuis
+        /// le dépôt (Visual Studio) : src\CustomerVoice.Plugins|Workflows\bin\(Release|Debug)\net462 et crm\webresources.
+        /// </summary>
+        public static Paquet Trouver(string dossierPaquet, string racineSite)
+        {
+            var p = Lire(dossierPaquet);
+            if (p.AssemblyPlugins != null && p.AssemblyWorkflows != null && p.WebResources.Count > 0) return p;
+            var depot = Depot(racineSite);
+            if (depot == null) return p;
+            if (p.WebResources.Count == 0) p.WebResources = LireWebResources(Path.Combine(depot, "crm", "webresources"));
+            string v;
+            if (p.AssemblyPlugins == null) { p.AssemblyPlugins = Dll(Compilee(depot, Plugins.Assembly), out v); p.VersionPlugins = v; }
+            if (p.AssemblyWorkflows == null) { p.AssemblyWorkflows = Dll(Compilee(depot, Workflows.Assembly), out v); p.VersionWorkflows = v; }
+            p.Decrire(depot);
+            return p;
+        }
+
+        /// <summary>Racine du dépôt : premier dossier parent (4 niveaux au plus) contenant src\ et crm\.</summary>
+        static string Depot(string racineSite)
+        {
+            var d = string.IsNullOrEmpty(racineSite) ? null : new DirectoryInfo(racineSite);
+            for (int i = 0; d != null && i < 5; i++, d = d.Parent)
+                if (Directory.Exists(Path.Combine(d.FullName, "src")) && Directory.Exists(Path.Combine(d.FullName, "crm"))) return d.FullName;
+            return null;
+        }
+
+        /// <summary>DLL la plus récente parmi bin\Release et bin\Debug du projet (net462).</summary>
+        static string Compilee(string depot, string assembly)
+        {
+            var bin = Path.Combine(depot, "src", assembly, "bin");
+            if (!Directory.Exists(bin)) return null;
+            return Directory.GetFiles(bin, assembly + ".dll", SearchOption.AllDirectories)
+                .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+                .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+        }
+
+        static IReadOnlyList<WebResourceDef> LireWebResources(string racine)
+        {
             var fichiers = new List<KeyValuePair<string, byte[]>>();
             if (Directory.Exists(racine))
                 foreach (var f in Directory.GetFiles(racine, "*.*", SearchOption.AllDirectories))
                     fichiers.Add(new KeyValuePair<string, byte[]>(f.Substring(racine.Length).Replace('\\', '/').TrimStart('/'), File.ReadAllBytes(f)));
-            p.WebResources = Logique.WebResources.Depuis(fichiers);
-            string v;
-            p.AssemblyPlugins = Dll(Path.Combine(dossier, "plugins", Plugins.Assembly + ".dll"), out v); p.VersionPlugins = v;
-            p.AssemblyWorkflows = Dll(Path.Combine(dossier, "plugins", Workflows.Assembly + ".dll"), out v); p.VersionWorkflows = v;
-            p.Description = string.Join("\n", new[]
+            return Logique.WebResources.Depuis(fichiers);
+        }
+
+        void Decrire(string depot)
+        {
+            var l = new List<string>
             {
-                p.AssemblyPlugins != null ? "✓ " + Plugins.Assembly + ".dll " + p.VersionPlugins : "⚠ " + Plugins.Assembly + ".dll absente : les étapes ne seront pas enregistrées.",
-                p.AssemblyWorkflows != null ? "✓ " + Workflows.Assembly + ".dll " + p.VersionWorkflows : "⚠ " + Workflows.Assembly + ".dll absente : activités de workflow non enregistrées.",
-                "✓ " + p.WebResources.Count + " web resource(s)",
-            });
-            return p;
+                AssemblyPlugins != null ? "✓ " + Plugins.Assembly + ".dll " + VersionPlugins : "⚠ " + Plugins.Assembly + ".dll absente : les étapes ne seront pas enregistrées (compilez la solution).",
+                AssemblyWorkflows != null ? "✓ " + Workflows.Assembly + ".dll " + VersionWorkflows : "⚠ " + Workflows.Assembly + ".dll absente : activités de workflow non enregistrées (compilez la solution).",
+                (WebResources.Count > 0 ? "✓ " : "⚠ ") + WebResources.Count + " web resource(s)",
+            };
+            if (depot != null) l.Add("ℹ Fichiers manquants du paquet pris dans la compilation de la solution (" + depot + ").");
+            Description = string.Join("\n", l);
         }
 
         static byte[] Dll(string chemin, out string version)
         {
             version = null;
-            if (!File.Exists(chemin)) return null;
+            if (string.IsNullOrEmpty(chemin) || !File.Exists(chemin)) return null;
             version = AssemblyName.GetAssemblyName(chemin).Version.ToString();
             return File.ReadAllBytes(chemin);
         }

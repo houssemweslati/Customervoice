@@ -120,7 +120,7 @@ namespace CustomerVoice.Installer.Controllers
             var files = new List<object>();
             try { files.AddRange((await e.Backend.Files(CancellationToken.None)).Select(f => (object)new { id = f.Key, nom = f.Value })); }
             catch (Exception) { /* droits de lecture des files : la liste reste vide */ }
-            var paquet = Paquet.Lire(DossierPaquet());
+            var paquet = Paquet.Trouver(DossierPaquet(), HostingEnvironment.MapPath("~/"));
             return J(new { files, paquet = paquet.Description, enLigne = e.Infos.EnLigne });
         }
 
@@ -136,7 +136,7 @@ namespace CustomerVoice.Installer.Controllers
                 return Erreur("Organisation de production : recopiez exactement son nom (" + e.Infos.Organisation + ") pour autoriser l'installation.");
             e.ProductionConfirmee = true;
             Guid file;
-            var paquet = Paquet.Lire(DossierPaquet());
+            var paquet = Paquet.Trouver(DossierPaquet(), HostingEnvironment.MapPath("~/"));
             e.Options = new OptionsInstallation
             {
                 UrlPortail = (r.UrlPortail ?? "").Trim(), FileExpeditrice = Guid.TryParse(r.FileExpeditrice, out file) ? (Guid?)file : null,

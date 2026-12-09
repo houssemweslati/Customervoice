@@ -290,18 +290,30 @@ namespace CustomerVoice.Installer.Logique
             return Async(() => Premier("appmodule", "appmoduleid", C("uniquename", "eq", Application.NomUnique)) != null, ct);
         }
 
+        /// <summary>
+        /// Formulaires principaux actifs des tables visées. systemform.objecttypecode se filtre par le code numérique de la
+        /// table (2 = contact, 112 = incident…) : un nom logique est refusé (« Expected type of attribute value: System.Int32 »).
+        /// </summary>
         List<Entity> FormulairesPrincipaux()
         {
             var r = new List<Entity>();
             foreach (var t in Formulaires.Tables)
-                r.AddRange(Liste("systemform", "formid,name,formxml,objecttypecode", C("objecttypecode", "eq", t) + C("type", "eq", 2) + C("formactivationstate", "eq", 1)));
+            {
+                var m = EntiteOuNull(t, EntityFilters.Entity);
+                if (m == null || !m.ObjectTypeCode.HasValue) continue;
+                foreach (var f in Liste("systemform", "formid,name,formxml", C("objecttypecode", "eq", m.ObjectTypeCode.Value) + C("type", "eq", 2) + C("formactivationstate", "eq", 1)))
+                {
+                    f["inet_table"] = t;   // nom lisible pour le plan (l'attribut lu n'est pas toujours une chaîne)
+                    r.Add(f);
+                }
+            }
             return r;
         }
 
         public Task<IReadOnlyList<string>> FormulairesSansOnglet(CancellationToken ct)
         {
             return Async<IReadOnlyList<string>>(() => FormulairesPrincipaux().Where(f => !(Val<string>(f, "formxml") ?? "").Contains(Formulaires.Onglet))
-                .Select(f => Val<string>(f, "objecttypecode") + " « " + Val<string>(f, "name") + " »").ToList(), ct);
+                .Select(f => Val<string>(f, "inet_table") + " « " + Val<string>(f, "name") + " »").ToList(), ct);
         }
 
         public Task<int> NombreCausesRacines(CancellationToken ct)
@@ -504,7 +516,11 @@ namespace CustomerVoice.Installer.Logique
         void Etape(EtapeDef e)
         {
             var message = Premier("sdkmessage", "sdkmessageid", C("name", "eq", e.Message)) ?? throw new InvalidOperationException("Message SDK introuvable : " + e.Message);
-            var filtre = Premier("sdkmessagefilter", "sdkmessagefilterid", C("primaryobjecttypecode", "eq", e.Table) + C("sdkmessageid", "eq", message.Id))
+            // Comme Synchro2CRM : QueryExpression (primaryobjecttypecode accepte le nom logique de la table).
+            var q = new QueryExpression("sdkmessagefilter") { ColumnSet = new ColumnSet(false), TopCount = 1 };
+            q.Criteria.AddCondition("sdkmessageid", ConditionOperator.Equal, message.Id);
+            q.Criteria.AddCondition("primaryobjecttypecode", ConditionOperator.Equal, e.Table);
+            var filtre = _s.RetrieveMultiple(q).Entities.FirstOrDefault()
                 ?? throw new InvalidOperationException("Filtre de message introuvable : " + e.Message + " / " + e.Table);
             var type = Premier("plugintype", "plugintypeid", C("typename", "eq", e.Type)) ?? throw new InvalidOperationException("Type de plugin introuvable : " + e.Type);
             var colonnes = Enregistrement("sdkmessageprocessingstep", "name", e.Nom, "stage", new OptionSetValue(e.Etape), "mode", new OptionSetValue(e.Mode), "rank", 1,
