@@ -112,19 +112,19 @@ namespace CustomerVoice.Installer
             if (p == null) return;
             NomProfil.Text = p.Nom; Mode.SelectedIndex = (int)p.Mode; Url.Text = p.Url; Domaine.Text = p.Domaine; Utilisateur.Text = p.Utilisateur;
             MotDePasse.Password = p.MotDePasse ?? ""; ClientId.Text = p.ClientId; Autorite.Text = p.Autorite; Secret.Password = p.SecretClient ?? "";
-            Empreinte.Text = p.Empreinte; Production.IsChecked = p.MarqueProduction;
+            Empreinte.Text = p.Empreinte;
         }
 
         void Mode_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (BlocIdentifiants == null) return;
             var m = (ModeConnexion)Math.Max(0, Mode.SelectedIndex);
-            BlocIdentifiants.Visibility = m == ModeConnexion.AdIdentifiants || m == ModeConnexion.Ifd ? Visibility.Visible : Visibility.Collapsed;
-            BlocApplication.Visibility = m == ModeConnexion.Ifd || m == ModeConnexion.SecretClient || m == ModeConnexion.Certificat || m == ModeConnexion.OAuth ? Visibility.Visible : Visibility.Collapsed;
+            BlocIdentifiants.Visibility = m == ModeConnexion.AdIdentifiants ? Visibility.Visible : Visibility.Collapsed;
+            BlocApplication.Visibility = m == ModeConnexion.SecretClient || m == ModeConnexion.Certificat || m == ModeConnexion.OAuth ? Visibility.Visible : Visibility.Collapsed;
             BlocSecret.Visibility = m == ModeConnexion.SecretClient ? Visibility.Visible : Visibility.Collapsed;
             BlocCertificat.Visibility = m == ModeConnexion.Certificat ? Visibility.Visible : Visibility.Collapsed;
-            EtiquetteClient.Text = m == ModeConnexion.Ifd ? "Identifiant du client ADFS (Add-AdfsClient)" : m == ModeConnexion.OAuth ? "Identifiant d'application (facultatif)" : "Identifiant d'application (client)";
-            EtiquetteAutorite.Text = m == ModeConnexion.Ifd ? "Serveur ADFS (https://adfs.exemple.tn)" : m == ModeConnexion.OAuth ? "Locataire (facultatif)" : "Locataire Entra ID (domaine ou GUID)";
+            EtiquetteClient.Text = m == ModeConnexion.OAuth ? "Identifiant d'application (facultatif)" : "Identifiant d'application (client)";
+            EtiquetteAutorite.Text = m == ModeConnexion.OAuth ? "Locataire (facultatif)" : "Locataire Entra ID (domaine ou GUID)";
             _infos = null;
         }
 
@@ -134,7 +134,7 @@ namespace CustomerVoice.Installer
             {
                 Nom = string.IsNullOrWhiteSpace(NomProfil.Text) ? "Profil" : NomProfil.Text.Trim(), Mode = (ModeConnexion)Mode.SelectedIndex, Url = Url.Text.Trim(),
                 Domaine = Domaine.Text.Trim(), Utilisateur = Utilisateur.Text.Trim(), MotDePasse = MotDePasse.Password, ClientId = ClientId.Text.Trim(),
-                SecretClient = Secret.Password, Autorite = Autorite.Text.Trim(), Empreinte = Empreinte.Text.Trim(), MarqueProduction = Production.IsChecked == true,
+                SecretClient = Secret.Password, Autorite = Autorite.Text.Trim(), Empreinte = Empreinte.Text.Trim(),
             };
         }
 

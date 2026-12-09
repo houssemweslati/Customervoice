@@ -96,8 +96,7 @@ namespace CustomerVoice.Installer.Logique
             var compte = compteService ?? "";
             var dom = compte.Contains("\\") ? compte.Substring(0, compte.IndexOf('\\')) : "";
             var user = compte.Contains("\\") ? compte.Substring(compte.IndexOf('\\') + 1) : compte;
-            var type = p.Mode == ModeConnexion.Ifd ? "IFD" : "AD";
-            return "AuthType=" + type + ";Url=" + url + ";Domain=" + dom + ";Username=" + user + ";Password=…;RequireNewInstance=true";
+            return "AuthType=AD;Url=" + url + ";Domain=" + dom + ";Username=" + user + ";Password=…;RequireNewInstance=true";
         }
 
         /// <summary>Fichiers à copier : tout, sauf Web.config s'il existe déjà (sa chaîne est mise à jour à part) et App_Data.</summary>

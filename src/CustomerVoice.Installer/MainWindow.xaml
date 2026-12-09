@@ -38,9 +38,8 @@
               <TextBox x:Name="NomProfil"/>
               <TextBlock Style="{StaticResource Etiquette}" Text="Mode d'authentification"/>
               <ComboBox x:Name="Mode" SelectionChanged="Mode_SelectionChanged">
-                <ComboBoxItem Content="On-prem — compte Windows courant"/>
-                <ComboBoxItem Content="On-prem — domaine, utilisateur et mot de passe"/>
-                <ComboBoxItem Content="On-prem IFD — ADFS (OAuth)"/>
+                <ComboBoxItem Content="On-prem AD — compte Windows courant"/>
+                <ComboBoxItem Content="On-prem AD — domaine, utilisateur et mot de passe"/>
                 <ComboBoxItem Content="Online — connexion interactive (MFA)"/>
                 <ComboBoxItem Content="Online — application et secret client"/>
                 <ComboBoxItem Content="Online — application et certificat"/>
@@ -69,8 +68,7 @@
                   <TextBox x:Name="Empreinte"/>
                 </StackPanel>
               </StackPanel>
-              <CheckBox x:Name="Production" Margin="0,10,0,0" Content="Organisation de production"/>
-              <CheckBox x:Name="Memoriser" Margin="0,6,0,0" Content="Enregistrer ce profil (secrets protégés pour mon compte Windows)" IsChecked="True"/>
+              <CheckBox x:Name="Memoriser" Margin="0,10,0,0" Content="Enregistrer ce profil (secrets protégés pour mon compte Windows)" IsChecked="True"/>
               <Button x:Name="BoutonTester" Content="Tester la connexion" HorizontalAlignment="Left" Margin="0,12,0,0" Click="Tester_Click"/>
             </StackPanel>
             <StackPanel Grid.Column="2">

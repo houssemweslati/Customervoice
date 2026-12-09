@@ -110,6 +110,23 @@ namespace CustomerVoice.Tests.Installer
             Assert.Equal("a;b=c'd \"e\\", m.Tous().Single().MotDePasse);
         }
 
+        [Fact] public void Ancien_profil_ifd_relu_en_authentification_ad()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "profils-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "Prod.json"), "{\"nom\":\"Prod\",\"mode\":\"Ifd\",\"url\":\"https://crm/Org\",\"domaine\":\"EXEMPLE\",\"utilisateur\":\"admin\",\"clientId\":\"x\",\"autorite\":\"https://adfs\"}");
+            var p = new MagasinProfils(dir, new ProtecteurTest()).Tous().Single();
+            Assert.Equal(ModeConnexion.AdIdentifiants, p.Mode);
+            Assert.Equal("EXEMPLE", p.Domaine);
+        }
+
+        [Fact] public void Authentification_ad_identifiants_sans_champ_adfs()
+        {
+            var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm.exemple.tn/Contoso", Domaine = "EXEMPLE", Utilisateur = "admin", MotDePasse = "x" };
+            Assert.Empty(p.Erreurs());
+            Assert.Equal("AuthType=AD;Url=https://crm.exemple.tn/Contoso;Domain=EXEMPLE;Username=svc;Password=…;RequireNewInstance=true", PortailIis.ModeleChaine(p, "EXEMPLE\\svc"));
+        }
+
         sealed class ProtecteurTest : IProtecteur
         {
             public string Proteger(string c) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(c).Reverse().ToArray());

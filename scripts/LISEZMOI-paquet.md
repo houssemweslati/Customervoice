@@ -31,7 +31,7 @@ par assembly enregistrée dans le CRM.
 Lancer `installateur\CustomerVoice.Installer.exe` avec un compte **Administrateur système** du CRM — **en tant
 qu'administrateur Windows** sur le serveur web si l'on installe aussi le portail :
 
-1. **Connexion** : on-prem (compte Windows, domaine/utilisateur, IFD/ADFS) ou online (connexion interactive MFA,
+1. **Connexion** : on-prem en authentification AD (compte Windows courant, ou domaine/utilisateur/mot de passe) ou online (connexion interactive MFA,
    secret client, certificat). Une organisation dont le nom ou l'URL contient « prod » exige de recopier son nom.
 2. **Options** : URL publique du portail, file expéditrice des e-mails, compte de service du portail, onglet sur les
    formulaires Contact et Incident, jeu de démonstration.

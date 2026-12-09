@@ -19,8 +19,6 @@ namespace CustomerVoice.Installer.Logique
         AdUtilisateurCourant,
         /// <summary>On-prem : domaine, utilisateur et mot de passe (NTLM).</summary>
         AdIdentifiants,
-        /// <summary>On-prem IFD : OAuth ADFS avec utilisateur et mot de passe (client ADFS enregistré).</summary>
-        Ifd,
         /// <summary>Online : connexion interactive (MFA) par code d'appareil.</summary>
         OAuth,
         /// <summary>Online : application Entra ID et secret client.</summary>
@@ -38,10 +36,10 @@ namespace CustomerVoice.Installer.Logique
         public string Domaine { get; set; }
         public string Utilisateur { get; set; }
         public string MotDePasse { get; set; }
-        /// <summary>Identifiant d'application (Entra ID ou client ADFS). Vide en OAuth : application publique de Microsoft.</summary>
+        /// <summary>Identifiant d'application Entra ID. Vide en OAuth : application publique de Microsoft.</summary>
         public string ClientId { get; set; }
         public string SecretClient { get; set; }
-        /// <summary>Entra : locataire (domaine ou GUID). ADFS : https://adfs.exemple.tn</summary>
+        /// <summary>Entra : locataire (domaine ou GUID).</summary>
         public string Autorite { get; set; }
         public string Empreinte { get; set; }
         public bool MarqueProduction { get; set; }
@@ -73,11 +71,8 @@ namespace CustomerVoice.Installer.Logique
             switch (Mode)
             {
                 case ModeConnexion.AdIdentifiants:
-                case ModeConnexion.Ifd:
                     if (string.IsNullOrWhiteSpace(Utilisateur)) e.Add("Utilisateur obligatoire.");
                     if (string.IsNullOrEmpty(MotDePasse)) e.Add("Mot de passe obligatoire.");
-                    if (Mode == ModeConnexion.Ifd && string.IsNullOrWhiteSpace(Autorite)) e.Add("Adresse du serveur ADFS obligatoire.");
-                    if (Mode == ModeConnexion.Ifd && string.IsNullOrWhiteSpace(ClientId)) e.Add("Identifiant du client ADFS obligatoire.");
                     break;
                 case ModeConnexion.SecretClient:
                 case ModeConnexion.Certificat:
@@ -143,7 +138,9 @@ namespace CustomerVoice.Installer.Logique
                 {
                     var o = Json.Objet(File.ReadAllText(f));
                     ModeConnexion m;
-                    Enum.TryParse(o.S("mode"), out m);
+                    // Ancien mode « Ifd » (ADFS) retiré : relu en authentification AD (domaine, utilisateur, mot de passe).
+                    if (string.Equals(o.S("mode"), "Ifd", StringComparison.OrdinalIgnoreCase)) m = ModeConnexion.AdIdentifiants;
+                    else Enum.TryParse(o.S("mode"), out m);
                     r.Add(new ProfilConnexion
                     {
                         Nom = o.S("nom"), Mode = m, Url = o.S("url"), Domaine = o.S("domaine"), Utilisateur = o.S("utilisateur"),
@@ -197,13 +194,6 @@ namespace CustomerVoice.Installer.Logique
                 Dictionary<string, object> r;
                 switch (_p.Mode)
                 {
-                    case ModeConnexion.Ifd:
-                        r = await Poster(http, _p.Autorite.TrimEnd('/') + "/adfs/oauth2/token", new Dictionary<string, string>
-                        {
-                            { "grant_type", "password" }, { "client_id", _p.ClientId }, { "resource", Ressource },
-                            { "username", string.IsNullOrEmpty(_p.Domaine) ? _p.Utilisateur : _p.Domaine + "\\" + _p.Utilisateur }, { "password", _p.MotDePasse },
-                        }, ct).ConfigureAwait(false);
-                        break;
                     case ModeConnexion.SecretClient:
                         r = await Poster(http, Entra("token"), new Dictionary<string, string>
                         {
