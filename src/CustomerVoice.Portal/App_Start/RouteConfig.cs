@@ -1,4 +1,4 @@
-using System.Web.Mvc;
+﻿using System.Web.Mvc;
 using System.Web.Routing;
 
 namespace CustomerVoice.Portal
@@ -14,6 +14,9 @@ namespace CustomerVoice.Portal
             routes.MapRoute("Pixel", "survey/o/{fichier}", new { controller = "Survey", action = "Pixel" });
             routes.MapRoute("Desinscription", "survey/desinscription/{jeton}", new { controller = "Survey", action = "Desinscription" });
             routes.MapRoute("Permanent", "survey/q/{code}", new { controller = "Survey", action = "Permanent" });
+            // / et /survey sans jeton : page d'accueil explicite plutôt qu'un 404 IIS.
+            routes.MapRoute("Accueil", "", new { controller = "Survey", action = "Accueil" });
+            routes.MapRoute("AccueilSurvey", "survey", new { controller = "Survey", action = "Accueil" });
             routes.MapRoute("Enquete", "survey/{jeton}", new { controller = "Survey", action = "Enquete" });
         }
     }

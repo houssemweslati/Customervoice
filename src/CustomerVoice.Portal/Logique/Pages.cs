@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -50,6 +50,12 @@ public static class Pages
 
     public static string Message(string langue, string titreFr, string titreAr, string titreEn, string fr, string ar, string en) =>
         Cadre(langue, T(langue, titreFr, titreAr, titreEn), "<div class=\"carte\"><h1>" + E(T(langue, titreFr, titreAr, titreEn)) + "</h1><p>" + E(T(langue, fr, ar, en)) + "</p></div>");
+
+    /// <summary>Page d'accueil (/ et /survey sans jeton) : le portail ne sert que des liens d'enquête complets.</summary>
+    public static string Accueil(string langue) => Message(langue, "Portail des enquêtes", "بوابة الاستبيانات", "Survey portal",
+        "Ce portail affiche les enquêtes envoyées par e-mail ou par QR code. Ouvrez le lien complet reçu dans votre message.",
+        "تعرض هذه البوابة الاستبيانات المرسلة عبر البريد الإلكتروني أو رمز QR. افتح الرابط الكامل الوارد في رسالتك.",
+        "This portal shows surveys sent by e-mail or QR code. Open the full link from your message.");
 
     public static string Etat(EtatLien etat, string langue)
     {
