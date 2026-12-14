@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -14,7 +14,23 @@ public static class Pages
 
     static string T(string langue, string fr, string ar, string en) => langue == "ar" ? ar : langue == "en" ? en : fr;
 
-    static string Couleur(string c) { return c != null && Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$") ? c : "#0b57d0"; }
+    static string Couleur(string c) { return CouleurValide(c) ? c : "#0b57d0"; }
+
+    public static bool CouleurValide(string c) { return c != null && Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$"); }
+
+    /// <summary>Logo affichable : adresse https, ou image servie par le portail lui-même (/survey/logo/…).</summary>
+    static bool LogoAffichable(string logo) =>
+        !string.IsNullOrEmpty(logo) && (logo.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || logo.StartsWith("/survey/logo/", StringComparison.Ordinal));
+
+    /// <summary>Type réel d'une image d'après ses premiers octets (PNG, JPEG, GIF) ; null pour tout le reste, SVG compris.</summary>
+    public static string TypeImage(byte[] b)
+    {
+        if (b == null || b.Length < 4) return null;
+        if (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return "image/png";
+        if (b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return "image/jpeg";
+        if (b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x38) return "image/gif";
+        return null;
+    }
 
     static string Cadre(string langue, string titre, string corps, string logo = null, string couleur = null, string tete = null, string langues = null) =>
         "<!DOCTYPE html><html lang=\"" + langue + "\" dir=\"" + (langue == "ar" ? "rtl" : "ltr") + "\"><head><meta charset=\"utf-8\">"
@@ -38,7 +54,7 @@ public static class Pages
         + ".sd-navigation__next-btn,.sd-navigation__complete-btn,.sd-navigation__prev-btn{border-radius:24px!important;box-shadow:none!important}"
         + ".sd-navigation__next-btn .sd-action__title,.sd-navigation__complete-btn .sd-action__title{color:#fff!important}.sd-navigation__prev-btn .sd-action__title{color:var(--c)!important}"
         + ".sd-rating__item{min-width:40px}.sd-rating fieldset{flex-wrap:wrap;gap:6px}</style></head><body><header>"
-        + (string.IsNullOrEmpty(logo) || !logo.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? "" : "<img src=\"" + E(logo) + "\" alt=\"\">")
+        + (LogoAffichable(logo) ? "<img src=\"" + E(logo) + "\" alt=\"\">" : "")
         + "<strong>" + E(titre) + "</strong>" + (langues ?? "") + "</header><main>" + corps + "</main></body></html>";
 
     static string Langues(IList<string> langues, string actuelle) =>
@@ -59,33 +75,34 @@ public static class Pages
         return Cadre(a.Langue, a.Titre ?? "", corps, a.Logo, a.Couleur, tete, Langues(a.Langues, a.Langue));
     }
 
-    public static string Message(string langue, string titreFr, string titreAr, string titreEn, string fr, string ar, string en) =>
-        Cadre(langue, T(langue, titreFr, titreAr, titreEn), "<div class=\"carte\"><h1>" + E(T(langue, titreFr, titreAr, titreEn)) + "</h1><p>" + E(T(langue, fr, ar, en)) + "</p></div>");
+    public static string Message(string langue, string titreFr, string titreAr, string titreEn, string fr, string ar, string en, ThemePortail theme = null) =>
+        Cadre(langue, T(langue, titreFr, titreAr, titreEn), "<div class=\"carte\"><h1>" + E(T(langue, titreFr, titreAr, titreEn)) + "</h1><p>" + E(T(langue, fr, ar, en)) + "</p></div>",
+            theme == null ? null : theme.Logo, theme == null ? null : theme.Couleur);
 
     /// <summary>Page d'accueil (/ et /survey sans jeton) : le portail ne sert que des liens d'enquête complets.</summary>
-    public static string Accueil(string langue) => Message(langue, "Portail des enquêtes", "بوابة الاستبيانات", "Survey portal",
+    public static string Accueil(string langue, ThemePortail theme = null) => Message(langue, "Portail des enquêtes", "بوابة الاستبيانات", "Survey portal",
         "Ce portail affiche les enquêtes envoyées par e-mail ou par QR code. Ouvrez le lien complet reçu dans votre message.",
         "تعرض هذه البوابة الاستبيانات المرسلة عبر البريد الإلكتروني أو رمز QR. افتح الرابط الكامل الوارد في رسالتك.",
-        "This portal shows surveys sent by e-mail or QR code. Open the full link from your message.");
+        "This portal shows surveys sent by e-mail or QR code. Open the full link from your message.", theme);
 
-    public static string Etat(EtatLien etat, string langue)
+    public static string Etat(EtatLien etat, string langue, ThemePortail theme = null)
     {
         if (etat == EtatLien.Expire) return Message(langue, "Lien expiré", "انتهت صلاحية الرابط", "Link expired",
-            "Ce lien d'enquête a expiré. Merci de l'intérêt que vous nous portez.", "انتهت صلاحية رابط الاستبيان. شكرا لاهتمامكم.", "This survey link has expired. Thank you for your interest.");
+            "Ce lien d'enquête a expiré. Merci de l'intérêt que vous nous portez.", "انتهت صلاحية رابط الاستبيان. شكرا لاهتمامكم.", "This survey link has expired. Thank you for your interest.", theme);
         if (etat == EtatLien.DejaRepondu) return Message(langue, "Déjà répondu", "تمت الإجابة", "Already answered",
-            "Vous avez déjà répondu à cette enquête. Merci !", "لقد أجبت على هذا الاستبيان. شكرا!", "You have already answered this survey. Thank you!");
+            "Vous avez déjà répondu à cette enquête. Merci !", "لقد أجبت على هذا الاستبيان. شكرا!", "You have already answered this survey. Thank you!", theme);
         return Message(langue, "Lien invalide", "رابط غير صالح", "Invalid link",
-            "Ce lien d'enquête n'est pas valide. Vérifiez qu'il est complet.", "رابط الاستبيان غير صالح. تحقق من اكتماله.", "This survey link is not valid. Check that it is complete.");
+            "Ce lien d'enquête n'est pas valide. Vérifiez qu'il est complet.", "رابط الاستبيان غير صالح. تحقق من اكتماله.", "This survey link is not valid. Check that it is complete.", theme);
     }
 
-    public static string Desinscription(string langue, string jeton) => Cadre(langue, T(langue, "Désinscription", "إلغاء الاشتراك", "Unsubscribe"),
+    public static string Desinscription(string langue, string jeton, ThemePortail theme = null) => Cadre(langue, T(langue, "Désinscription", "إلغاء الاشتراك", "Unsubscribe"),
         "<div class=\"carte\"><h1>" + E(T(langue, "Ne plus recevoir nos enquêtes", "عدم تلقي استبياناتنا", "Stop receiving our surveys")) + "</h1><p>"
         + E(T(langue, "Confirmez-vous que vous ne souhaitez plus recevoir nos enquêtes de satisfaction par e-mail ?", "هل تؤكد أنك لا ترغب في تلقي استبياناتنا عبر البريد؟", "Do you confirm you no longer wish to receive our satisfaction surveys by e-mail?"))
         + "</p><form method=\"post\" action=\"/survey/desinscription/" + E(jeton) + "\"><input type=\"hidden\" name=\"lang\" value=\"" + langue + "\"><button type=\"submit\">"
-        + E(T(langue, "Confirmer la désinscription", "تأكيد إلغاء الاشتراك", "Confirm")) + "</button></form></div>");
+        + E(T(langue, "Confirmer la désinscription", "تأكيد إلغاء الاشتراك", "Confirm")) + "</button></form></div>", theme == null ? null : theme.Logo, theme == null ? null : theme.Couleur);
 
-    public static string Desinscrit(string langue) => Message(langue, "Désinscription confirmée", "تم إلغاء الاشتراك", "Unsubscribed",
-        "Vous ne recevrez plus nos enquêtes par e-mail.", "لن تتلقى استبياناتنا عبر البريد بعد الآن.", "You will no longer receive our surveys by e-mail.");
+    public static string Desinscrit(string langue, ThemePortail theme = null) => Message(langue, "Désinscription confirmée", "تم إلغاء الاشتراك", "Unsubscribed",
+        "Vous ne recevrez plus nos enquêtes par e-mail.", "لن تتلقى استبياناتنا عبر البريد بعد الآن.", "You will no longer receive our surveys by e-mail.", theme);
 
     public static string Erreur(string langue) => Message(langue, "Service momentanément indisponible", "الخدمة غير متاحة مؤقتا", "Service temporarily unavailable",
         "Merci de réessayer dans quelques minutes.", "يرجى إعادة المحاولة بعد بضع دقائق.", "Please try again in a few minutes.");

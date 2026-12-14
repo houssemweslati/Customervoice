@@ -2,6 +2,8 @@
 // messages, boîtes de dialogue (jamais alert/confirm : bloquants dans l'interface unifiée).
 import { L, getLangue, setLangue, detecterLangue } from './i18n.js';
 import { svgIcone } from './icones.js';
+import { api } from './api.js';
+import { appliquerTheme, couleurValide, lireThemeOrganisation } from './theme.js';
 
 /** h('div', {class: 'x', onclick: f}, 'texte', enfant…) */
 export function h(tag, attrs, ...children) {
@@ -35,7 +37,8 @@ body{margin:0;font:14px/1.5 Roboto,"Segoe UI",system-ui,-apple-system,Tahoma,Ari
 a{color:var(--c)}
 .appli{display:flex;min-height:100vh}
 nav.rail{flex:0 0 88px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 0;background:var(--surf-cont);position:sticky;top:0;height:100vh;overflow-y:auto}
-nav.rail .marque{width:56px;height:56px;border-radius:16px;background:var(--c);color:var(--sur-c);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+nav.rail .marque{width:56px;height:56px;border-radius:16px;background:var(--c);color:var(--sur-c);display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden}
+nav.rail .marque.avec-logo{background:var(--surf);border:1px solid var(--bord)}nav.rail .marque img{max-width:48px;max-height:48px}
 nav.rail a{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;width:80px;text-align:center;text-decoration:none;color:var(--txt);font-size:12px;line-height:16px}
 nav.rail a .pastille{display:flex;align-items:center;justify-content:center;width:56px;height:32px;border-radius:16px;color:var(--gris);transition:background .15s}
 nav.rail a:hover .pastille{background:var(--surf-haut)}
@@ -129,7 +132,18 @@ export function page(actif, titre) {
   const haut = h('header', { class: 'haut' }, h('div', { class: 'titre' }, L('Enquêtes CRM', 'استبيانات CRM', 'CRM Surveys')), langue);
   const main = h('main');
   document.body.append(h('div', { class: 'appli' }, rail, h('div', { class: 'zone' }, haut, main)));
+  themeOrganisation(rail.querySelector('.marque'));
   return main;
+}
+
+/** Couleur et logo de l'organisation (Administration › Thème) ; la couleur mémorisée évite un changement visible au chargement. */
+function themeOrganisation(marque) {
+  try { const c = sessionStorage.getItem('cv.couleur'); if (couleurValide(c)) appliquerTheme(c); } catch (e) { /* stockage indisponible */ }
+  lireThemeOrganisation(api()).then(t => {
+    appliquerTheme(t.couleur);
+    try { if (t.couleur) sessionStorage.setItem('cv.couleur', t.couleur); else sessionStorage.removeItem('cv.couleur'); } catch (e) { /* stockage indisponible */ }
+    if (t.logo && marque) { marque.classList.add('avec-logo'); vider(marque).append(h('img', { src: t.logo, alt: '' })); }
+  }).catch(() => { /* droits insuffisants ou CRM lent : thème par défaut */ });
 }
 
 /** Lien vers une autre page de la solution (même dossier inet_/enquetes/), avec un paramètre « data ». */

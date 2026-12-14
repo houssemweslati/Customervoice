@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace CustomerVoice.Crm
@@ -79,10 +79,20 @@ namespace CustomerVoice.Crm
         public byte[] Contenu { get; }
     }
 
+    /// <summary>Logo stocké dans le CRM : note « inet_logo » (pièce jointe) d'une enquête ou de la configuration.</summary>
+    public sealed class LogoInfo
+    {
+        public LogoInfo(byte[] contenu, DateTime modifieLeUtc) { Contenu = contenu; ModifieLeUtc = modifieLeUtc; }
+        public byte[] Contenu { get; }
+        public DateTime ModifieLeUtc { get; }
+    }
+
     public sealed class ConfigurationInfo
     {
-        public ConfigurationInfo(Guid? id, string urlPortail, int heureDebut, int heureFin, int conservationMois, bool anonymisationAuto)
-        { Id = id; UrlPortail = urlPortail; HeureDebut = heureDebut; HeureFin = heureFin; ConservationMois = conservationMois; AnonymisationAuto = anonymisationAuto; }
+        public ConfigurationInfo(Guid? id, string urlPortail, int heureDebut, int heureFin, int conservationMois, bool anonymisationAuto, string couleur = null)
+        { Id = id; UrlPortail = urlPortail; HeureDebut = heureDebut; HeureFin = heureFin; ConservationMois = conservationMois; AnonymisationAuto = anonymisationAuto; Couleur = couleur; }
+        /// <summary>Couleur principale de l'organisation (#rrggbb), appliquée aux enquêtes qui n'en ont pas.</summary>
+        public string Couleur { get; }
         public Guid? Id { get; }
         public string UrlPortail { get; }
         public int HeureDebut { get; }
@@ -170,6 +180,8 @@ namespace CustomerVoice.Crm
 
         // Configuration et supervision
         ConfigurationInfo Configuration();
+        /// <summary>Dernière note « inet_logo » avec pièce jointe d'une enquête ou de la configuration ; null si aucune.</summary>
+        LogoInfo Logo(Guid objetId);
         void Supervision(Guid configurationId, DateTime vuUtc, string version, int fileAttente, string derniereErreur);
 
         // Campagnes

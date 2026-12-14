@@ -184,7 +184,24 @@ utilisateur ou équipe) avec un délai. `inet_regleexecution` garantit qu'une r�
   cause racine, compte rendu ; à la clôture, `RetourPlugin` peut envoyer une enquête de suivi.
 - **Tableau de bord** : NPS, CSAT, CES, taux de réponse, NPS par mois et par agence (unité commerciale), filtres par
   période, enquête, canal et agence ; chacun ne voit que son périmètre de sécurité CRM.
-- **Administration** : configuration, supervision du portail, causes racines, demandes RGPD, journal d'audit.
+- **Administration** : configuration, thème de l'organisation, supervision du portail, causes racines, demandes RGPD,
+  journal d'audit.
+
+### 4.6 Thème et logo
+
+- **Thème de l'organisation** (Administration › Thème) : une couleur principale (`inet_configuration.inet_couleur`) et un
+  logo. Il s'applique aux pages de la solution dans le CRM, au portail (enquêtes et pages d'état) et aux e-mails.
+- **Thème d'une enquête** (Éditeur › Réglages et thème) : « De l'organisation », une des huit palettes, ou une couleur
+  libre. Une couleur trop claire pour le texte blanc des boutons (contraste < 4,5) est refusée. Un aperçu du portail
+  se met à jour pendant le réglage.
+- **Logo dans le CRM** : fichier PNG, JPEG ou GIF (512 Ko au plus) enregistré en **note** `inet_logo` sur l'enquête ou sur
+  la configuration. Priorité : logo de l'enquête, ancienne adresse https (`inet_logo`, encore lue), logo de l'organisation.
+  Le portail le lit par le SDK, vérifie le type réel du fichier (le SVG est refusé) et le sert à `/survey/logo/{id}`.
+- **Droits** : le rôle Responsable ne reçoit les droits sur les notes qu'au niveau Utilisateur (le privilège Note couvre
+  toutes les notes du CRM). Pour voir ou remplacer le logo déposé par un collègue, et pour que les agents voient le logo
+  dans la barre des pages, leurs rôles métier habituels doivent donner la lecture (et l'écriture pour les responsables)
+  des notes. Sans ce droit, la couleur s'applique quand même ; seul le logo manque dans les pages du CRM.
+- **E-mails** : le corps par défaut commence par le logo ; dans un modèle d'e-mail, `{{logo}}` marque son emplacement.
 
 ---
 
@@ -201,7 +218,7 @@ utilisateur ou équipe) avec un délai. `inet_regleexecution` garantit qu'une r�
 | `questionnaire.html` | Questionnaire agent (depuis Incident ou Contact) |
 | `retours.html` | Retours à traiter |
 | `tableau.html` | Tableau de bord |
-| `admin.html` | Administration |
+| `admin.html` | Administration (configuration, thème de l'organisation, supervision, référentiels, RGPD, audit) |
 
 Elles appellent la **Web API OData v9.0** du CRM avec les droits de l'utilisateur connecté, et déclenchent les traitements
 serveur par des champs déclencheurs (`inet_demandepublication`, `inet_demanderelance`). Langue : sélecteur fr / ar / en.
@@ -233,6 +250,7 @@ retire ceux qu'une version précédente avait installés (`inet_PublierEnquete`,
 | `/survey/q/{code}` | Lien permanent / QR code |
 | `/survey/desinscription/{jeton}` | Désinscription |
 | `/survey/o/{fichier}` | Pixel de suivi d'ouverture |
+| `/survey/logo/{enquête\|organisation}` | Logo lu dans le CRM (note `inet_logo`), gardé 5 minutes en mémoire ; pixel transparent s'il n'y en a pas |
 | `/sante` | Contrôle de vie (`ok`) |
 
 - **Connexion au CRM** : `CrmServiceClient` (chaîne `CustomerVoice.Crm` du Web.config, **chiffrée** par `aspnet_regiis`),

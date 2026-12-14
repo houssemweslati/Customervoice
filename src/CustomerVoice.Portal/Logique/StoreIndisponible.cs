@@ -20,6 +20,7 @@ namespace CustomerVoice.Portal.Logique
         public void AjouterFichier(Guid r, FichierJoint f) { V(); }
         public void Desinscrire(Guid c, DateTime m) { V(); }
         public ConfigurationInfo Configuration() { return X<ConfigurationInfo>(); }
+        public LogoInfo Logo(Guid o) { return X<LogoInfo>(); }
         public void Supervision(Guid id, DateTime vu, string v, int f, string e) { V(); }
         public IList<CampagneInfo> CampagnesActives() { return X<IList<CampagneInfo>>(); }
         public void MajCampagne(Guid id, IDictionary<string, object> c) { V(); }

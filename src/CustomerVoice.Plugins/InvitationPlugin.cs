@@ -156,12 +156,12 @@ namespace CustomerVoice.Plugins
             {
                 email = new Entity("email");
                 email["subject"] = "Votre avis nous intéresse — " + reglages.GetAttributeValue<string>(Enquete.Name);
-                email["description"] = "<p>Bonjour,</p><p>Merci de prendre deux minutes pour répondre à notre enquête :</p>" + EmailLink.Marqueur;
+                email["description"] = EmailLink.MarqueurLogo + "<p>Bonjour,</p><p>Merci de prendre deux minutes pour répondre à notre enquête :</p>" + EmailLink.Marqueur;
             }
 
             var variables = InvitationVariables.FromJson(variablesJson);
             email["subject"] = VariableTemplate.Sujet(prefixeObjet, email.GetAttributeValue<string>("subject"), variables, Limites.SujetActivite);
-            email["description"] = EmailLink.Insert(VariableTemplate.ApplyToHtml(email.GetAttributeValue<string>("description"), variables), lien);
+            email["description"] = EmailLink.Insert(VariableTemplate.ApplyToHtml(email.GetAttributeValue<string>("description"), variables), lien, enquete.Id);
             email["to"] = Parties(contact);
             email["from"] = Parties(CrmConfiguration.Expediteur(system, new EntityReference("systemuser", context.InitiatingUserId)));
             email["regardingobjectid"] = new EntityReference(Invitation.Entity, context.PrimaryEntityId);

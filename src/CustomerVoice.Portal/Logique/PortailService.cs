@@ -17,6 +17,38 @@ namespace CustomerVoice.Portal.Logique
         public Guid? InvitationId; public Guid? ContactId; public Guid? VersionId;
     }
 
+    /// <summary>Logo et couleur de l'organisation, pour les pages sans enquête (accueil, lien expiré, désinscription…).</summary>
+    public sealed class ThemePortail { public string Logo; public string Couleur; }
+
+    /// <summary>Image de logo vérifiée, prête à servir.</summary>
+    public sealed class LogoImage
+    {
+        public LogoImage(byte[] contenu, string mime, string version) { Contenu = contenu; Mime = mime; Version = version; }
+        public byte[] Contenu { get; }
+        public string Mime { get; }
+        /// <summary>Change quand le logo change : mis dans l'adresse pour que les navigateurs ne gardent pas l'ancien.</summary>
+        public string Version { get; }
+    }
+
+    /// <summary>Petit cache en mémoire (logos, configuration) : évite une lecture CRM à chaque page. Partagé par les requêtes.</summary>
+    public sealed class CacheTheme
+    {
+        public static readonly TimeSpan Duree = TimeSpan.FromMinutes(5);
+        readonly Dictionary<string, KeyValuePair<DateTime, object>> _d = new Dictionary<string, KeyValuePair<DateTime, object>>();
+
+        public T Obtenir<T>(string cle, DateTime maintenantUtc, Func<T> lire) where T : class
+        {
+            lock (_d)
+            {
+                KeyValuePair<DateTime, object> v;
+                if (_d.TryGetValue(cle, out v) && v.Key > maintenantUtc) return (T)v.Value;
+            }
+            var r = lire();
+            lock (_d) { if (_d.Count > 2000) _d.Clear(); _d[cle] = new KeyValuePair<DateTime, object>(maintenantUtc + Duree, r); }
+            return r;
+        }
+    }
+
     public enum ResultatEnvoi { Enregistree, MiseEnFile, Robot, Invalide, Expire, DejaRepondu, Introuvable }
 
     public sealed class Envoi
@@ -33,6 +65,8 @@ namespace CustomerVoice.Portal.Logique
     public sealed class PortailService
     {
         public const int TailleMaxFichier = 5 * 1024 * 1024;
+        /// <summary>Taille maximale d'un logo servi (l'éditeur refuse déjà au-delà de 512 Ko).</summary>
+        public const int TailleMaxLogo = 1024 * 1024;
         static readonly Dictionary<string, string> TypesPermis = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         { { "application/pdf", ".pdf" }, { "image/jpeg", ".jpg" }, { "image/png", ".png" } };
 
@@ -40,9 +74,77 @@ namespace CustomerVoice.Portal.Logique
         readonly FileAttente _file;
         readonly Func<DateTime> _maintenant;
         readonly Action<string, Exception> _log;
+        readonly CacheTheme _cache;
 
-        public PortailService(IEnquetesStore store, FileAttente file, Func<DateTime> maintenant, Action<string, Exception> journal = null)
-        { _store = store; _file = file; _maintenant = maintenant; _log = journal ?? ((m, e) => { }); }
+        public PortailService(IEnquetesStore store, FileAttente file, Func<DateTime> maintenant, Action<string, Exception> journal = null, CacheTheme cache = null)
+        { _store = store; _file = file; _maintenant = maintenant; _log = journal ?? ((m, e) => { }); _cache = cache ?? new CacheTheme(); }
+
+        // ---------- Thème et logo (stockés dans le CRM) ----------
+
+        sealed class Absent { public static readonly Absent Valeur = new Absent(); }
+
+        ConfigurationInfo Config() { return _cache.Obtenir("config", _maintenant(), () => _store.Configuration()); }
+
+        /// <summary>Note « inet_logo » d'un enregistrement, vérifiée : PNG, JPEG ou GIF réel, 1 Mo au plus.</summary>
+        LogoImage LogoDe(Guid objet)
+        {
+            var r = _cache.Obtenir<object>("logo:" + objet.ToString("N"), _maintenant(), () =>
+            {
+                var l = _store.Logo(objet);
+                var mime = l == null ? null : Pages.TypeImage(l.Contenu);
+                if (mime == null || l.Contenu.Length > TailleMaxLogo) return Absent.Valeur;
+                return new LogoImage(l.Contenu, mime, l.ModifieLeUtc.Ticks.ToString("x"));
+            });
+            return r as LogoImage;
+        }
+
+        LogoImage LogoOrganisation()
+        {
+            var cfg = Config();
+            return cfg == null || !cfg.Id.HasValue ? null : LogoDe(cfg.Id.Value);
+        }
+
+        /// <summary>GET /survey/logo/{id} : id = enquête (son logo, à défaut celui de l'organisation) ou « organisation ». Null si aucun.</summary>
+        public LogoImage Logo(string id)
+        {
+            if (id == "organisation") return LogoOrganisation();
+            Guid g;
+            if (!Guid.TryParseExact(id ?? "", "N", out g)) return null;
+            return LogoDe(g) ?? LogoOrganisation();
+        }
+
+        /// <summary>Priorité : logo de l'enquête dans le CRM, ancienne adresse https, logo de l'organisation.</summary>
+        string UrlLogo(EnqueteInfo e)
+        {
+            try
+            {
+                var propre = LogoDe(e.Id);
+                if (propre != null) return "/survey/logo/" + e.Id.ToString("N") + "?v=" + propre.Version;
+                if (!string.IsNullOrEmpty(e.Logo) && e.Logo.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return e.Logo;
+                var org = LogoOrganisation();
+                return org == null ? null : "/survey/logo/" + e.Id.ToString("N") + "?v=" + org.Version;
+            }
+            catch (Exception x) { _log("Logo non lu", x); return null; }
+        }
+
+        string CouleurDe(EnqueteInfo e)
+        {
+            if (Pages.CouleurValide(e.Couleur)) return e.Couleur;
+            try { var c = Config(); return c != null && Pages.CouleurValide(c.Couleur) ? c.Couleur : null; }
+            catch (Exception x) { _log("Configuration non lue", x); return null; }
+        }
+
+        /// <summary>Thème des pages sans enquête ; jamais d'exception (thème par défaut si le CRM ne répond pas).</summary>
+        public ThemePortail ThemeOrganisation()
+        {
+            try
+            {
+                var c = Config();
+                var l = LogoOrganisation();
+                return new ThemePortail { Couleur = c != null && Pages.CouleurValide(c.Couleur) ? c.Couleur : null, Logo = l == null ? null : "/survey/logo/organisation?v=" + l.Version };
+            }
+            catch (Exception x) { _log("Thème non lu", x); return new ThemePortail(); }
+        }
 
         public static bool JetonPlausible(string jeton)
         {
@@ -77,7 +179,7 @@ namespace CustomerVoice.Portal.Logique
             return new EnqueteAAfficher
             {
                 Etat = EtatLien.Valide, Definition = VariablesSurvey.Appliquer(version.Definition, InvitationVariables.FromJson(i.Variables)),
-                Langue = Choisir(langues, langueDemandee, langueContact, navigateur), Langues = langues, Titre = enquete.Nom, Logo = enquete.Logo, Couleur = enquete.Couleur,
+                Langue = Choisir(langues, langueDemandee, langueContact, navigateur), Langues = langues, Titre = enquete.Nom, Logo = UrlLogo(enquete), Couleur = CouleurDe(enquete),
                 InvitationId = i.Id, ContactId = i.ContactId, VersionId = version.Id,
             };
         }
@@ -130,7 +232,7 @@ namespace CustomerVoice.Portal.Logique
             return new EnqueteAAfficher
             {
                 Etat = EtatLien.Valide, Definition = VariablesSurvey.Appliquer(v.Definition, new Dictionary<string, string> { { "enquete.nom", e.Nom } }),
-                Langue = Choisir(langues, langueDemandee, null, navigateur), Langues = langues, Titre = e.Nom, Logo = e.Logo, Couleur = e.Couleur, VersionId = v.Id,
+                Langue = Choisir(langues, langueDemandee, null, navigateur), Langues = langues, Titre = e.Nom, Logo = UrlLogo(e), Couleur = CouleurDe(e), VersionId = v.Id,
             };
         }
 

@@ -8,6 +8,8 @@ namespace CustomerVoice.Plugins.Crm
         public const string Name = "inet_name";
         public const string UrlPortail = "inet_urlportail";
         public const string LangueParDefaut = "inet_languepardefaut";
+        /// <summary>Couleur principale de l'organisation (#rrggbb) ; le logo est une note « inet_logo ».</summary>
+        public const string Couleur = "inet_couleur";
         /// <summary>File d'attente (avec boîte aux lettres approuvée) expéditrice des e-mails d'invitation et de notification.</summary>
         public const string FileExpeditrice = "inet_fileexpeditrice";
         public const string ConsentementRequis = "inet_consentementrequis";
