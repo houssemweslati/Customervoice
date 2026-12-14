@@ -136,3 +136,42 @@ hr { border: 0; border-top: 1px solid var(--cv-border); margin: 16px 0; }
 @keyframes cv-progress { 0% { left: -40%; width: 40%; } 60% { width: 55%; } 100% { left: 100%; width: 30%; } }
 @media (prefers-reduced-motion: reduce) { #cvProgress::before { animation-duration: 2.4s; } }
 @media (max-width: 860px) { .app-sidebar { display: none; } .barre-actions { left: 0; } .champs { grid-template-columns: 1fr; } }
+
+/* ── Material 3 (comme les maquettes) : palette claire par défaut, tiroir de navigation clair, formes arrondies ── */
+:root {
+    --cv-primary: #0B57D0; --cv-primary-dark: #0842A0; --cv-primary-soft: #D3E3FD;
+    --cv-bg: #F8FAFD; --cv-surface: #FFFFFF; --cv-surface-alt: #F0F4F9;
+    --cv-border: #E1E3E1; --cv-border-strong: #747775; --cv-row-line: #E9EEF6;
+    --cv-text: #1F1F1F; --cv-text-muted: #444746; --cv-text-faint: #5E5E5E;
+    --cv-ok-bg: #C4EED0; --cv-ok: #0A3818; --cv-warn-bg: #FFDCC1; --cv-warn: #5A2B00; --cv-bad-bg: #F9DEDC; --cv-bad: #8C1D18;
+    --cv-mute-bg: #E9EEF6; --cv-info-bg: #D3E3FD; --cv-info: #041E49;
+    --cv-navy: #F0F4F9; --cv-navy-card: #FFFFFF; --cv-navy-line: #E1E3E1; --cv-navy-hover: #E1E6EE; --cv-navy-active: #C2E7FF;
+    --cv-navy-text: #1F1F1F; --cv-navy-muted: #444746; --cv-navy-strong: #1F1F1F; --cv-navy-active-text: #001D35;
+    --cv-btn-bg: #0B57D0; --cv-btn-hover: #0842A0;
+    --cv-box: #1F1F1F; --cv-focus: 0 0 0 2px #0B57D0;
+    --cv-font: Roboto, "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+}
+html[data-cv-theme="dark"] { --cv-navy-strong: #FFFFFF; --cv-navy-active-text: #FFFFFF; }
+h1 { font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
+.app-sidebar { width: 280px; padding: 16px 12px; border-right: 0; }
+.app-sidebar-brand-name, .app-sidebar-platform-name { color: var(--cv-navy-strong); font-weight: 500; }
+.app-sidebar-platform { border-radius: 16px; }
+.app-nav-link { min-height: 56px; padding: 0 16px; border-radius: 28px; font-weight: 500; gap: 12px; }
+.app-nav-link svg { width: 22px; height: 22px; }
+.app-nav-link:hover { color: var(--cv-navy-strong); }
+.app-nav-link.active { color: var(--cv-navy-active-text); font-weight: 600; }
+.app-nav-link.active svg, .app-nav-link:hover svg { stroke: var(--cv-navy-active-text); }
+.app-nav-link.faite svg { stroke: #146C2E; }
+.card { border-radius: 16px; }
+.card-header { padding: 16px 20px; font-weight: 500; font-size: 16px; }
+.card-body { padding: 20px; }
+.form-label { font-weight: 400; font-size: 12px; color: var(--cv-text-muted); }
+.form-control, .form-select { min-height: 48px; padding: 10px 14px; font-size: 15px; border-radius: 4px; }
+.form-control:focus, .form-select:focus { box-shadow: inset 0 0 0 1px var(--cv-primary); }
+.btn { min-height: 40px; padding: 0 24px; border-radius: 20px; font-weight: 500; }
+.btn-outline-secondary { background: transparent; color: var(--cv-primary); }
+.alert { border-radius: 16px; border: 0; padding: 16px 20px; }
+.badge { border-radius: 8px; font-weight: 500; }
+.progress { height: 4px; }
+.barre-actions { left: 280px; }
+@media (max-width: 860px) { .barre-actions { left: 0; } }
