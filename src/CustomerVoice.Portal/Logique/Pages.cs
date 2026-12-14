@@ -14,38 +14,49 @@ public static class Pages
 
     static string T(string langue, string fr, string ar, string en) => langue == "ar" ? ar : langue == "en" ? en : fr;
 
-    static string Couleur(string c) { return c != null && Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$") ? c : "#0f6cbd"; }
+    static string Couleur(string c) { return c != null && Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$") ? c : "#0b57d0"; }
 
-    static string Cadre(string langue, string titre, string corps, string logo = null, string couleur = null, string tete = null) =>
+    static string Cadre(string langue, string titre, string corps, string logo = null, string couleur = null, string tete = null, string langues = null) =>
         "<!DOCTYPE html><html lang=\"" + langue + "\" dir=\"" + (langue == "ar" ? "rtl" : "ltr") + "\"><head><meta charset=\"utf-8\">"
         + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>" + E(titre) + "</title>"
         + (tete ?? "")
-        + "<style>body{margin:0;font:16px/1.5 'Segoe UI',Tahoma,Arial,sans-serif;background:#f5f6f8;color:#1f2328}"
-        + "header{background:#fff;border-bottom:4px solid " + Couleur(couleur) + ";padding:12px 16px;display:flex;align-items:center;gap:12px}"
-        + "header img{max-height:48px}main{max-width:860px;margin:24px auto;padding:0 12px}.carte{background:#fff;border-radius:8px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.08)}"
-        + "button{font:inherit;padding:10px 18px;border-radius:6px;border:0;background:" + Couleur(couleur) + ";color:#fff;cursor:pointer}"
-        + "#msg.err{color:#c4314b;margin:12px 0}#msg.info{color:#5f6b7a;margin:12px 0}.piege{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}"
-        + "nav a{margin-inline-start:8px;color:#5f6b7a}</style></head><body><header>"
+        + "<style>:root{--c:" + Couleur(couleur) + "}*{box-sizing:border-box}"
+        + "body{margin:0;font:16px/1.5 Roboto,'Segoe UI',system-ui,-apple-system,Tahoma,Arial,sans-serif;background:#f8fafd;color:#1f1f1f}"
+        + "[lang=ar] body,body:lang(ar){font-family:'Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif}"
+        + "header{background:#fff;border-bottom:1px solid #e1e3e1;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}"
+        + "header img{max-height:40px}header strong{font-weight:500;font-size:18px;flex:1;min-width:0}"
+        + "main{max-width:760px;margin:24px auto;padding:0 16px}.carte{background:#fff;border:1px solid #e1e3e1;border-radius:16px;padding:24px}"
+        + "h1{font-size:24px;line-height:32px;font-weight:400;margin:0 0 12px}"
+        + "button{font:inherit;font-weight:500;min-height:48px;padding:0 24px;border-radius:24px;border:0;background:var(--c);color:#fff;cursor:pointer}"
+        + "button:focus-visible,a:focus-visible{outline:2px solid var(--c);outline-offset:2px}"
+        + "#msg.err{color:#b3261e;margin:12px 0}#msg.info{color:#444746;margin:12px 0}.piege{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}"
+        + "nav.langues{display:flex;border:1px solid #747775;border-radius:16px;overflow:hidden;height:32px}"
+        + "nav.langues a{display:flex;align-items:center;padding:0 12px;color:#1f1f1f;text-decoration:none;font-size:14px;font-weight:500}"
+        + "nav.langues a+a{border-inline-start:1px solid #747775}nav.langues a[aria-current]{background:#c2e7ff;color:#001d35}"
+        + ".sd-btn{border-radius:24px!important;box-shadow:none!important}.sd-btn--action,.sd-navigation__next-btn,.sd-navigation__complete-btn,.sd-navigation__prev-btn{background:var(--c)!important;color:#fff!important;font-weight:500!important}"
+        + ".sd-navigation__prev-btn{background:transparent!important;color:var(--c)!important;border:1px solid #747775!important}.sd-btn:hover,.sd-action:hover{filter:brightness(.92)}"
+        + ".sd-navigation__next-btn,.sd-navigation__complete-btn,.sd-navigation__prev-btn{border-radius:24px!important;box-shadow:none!important}"
+        + ".sd-navigation__next-btn .sd-action__title,.sd-navigation__complete-btn .sd-action__title{color:#fff!important}.sd-navigation__prev-btn .sd-action__title{color:var(--c)!important}"
+        + ".sd-rating__item{min-width:40px}.sd-rating fieldset{flex-wrap:wrap;gap:6px}</style></head><body><header>"
         + (string.IsNullOrEmpty(logo) || !logo.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? "" : "<img src=\"" + E(logo) + "\" alt=\"\">")
-        + "<strong>" + E(titre) + "</strong></header><main>" + corps + "</main></body></html>";
+        + "<strong>" + E(titre) + "</strong>" + (langues ?? "") + "</header><main>" + corps + "</main></body></html>";
 
     static string Langues(IList<string> langues, string actuelle) =>
-        langues.Count < 2 ? "" : "<nav>" + string.Join("", langues.Where(l => l != actuelle).Select(l =>
-            "<a href=\"?lang=" + l + "\">" + (l == "ar" ? "العربية" : l == "en" ? "English" : "Français") + "</a>")) + "</nav>";
+        langues == null || langues.Count < 2 ? "" : "<nav class=\"langues\" aria-label=\"Langue\">" + string.Join("", langues.Select(l =>
+            "<a lang=\"" + l + "\"" + (l == actuelle ? " aria-current=\"true\"" : "") + " href=\"?lang=" + l + "\">" + (l == "ar" ? "ع" : l == "en" ? "EN" : "FR") + "</a>")) + "</nav>";
 
     public static string Enquete(EnqueteAAfficher a)
     {
-        var cfg = Json.Ecrire(new Dictionary<string, object> { { "langue", a.Langue }, { "definition", Json.Lire(a.Definition) } })
+        var cfg = Json.Ecrire(new Dictionary<string, object> { { "langue", a.Langue }, { "couleur", Couleur(a.Couleur) }, { "definition", Json.Lire(a.Definition) } })
             .Replace("</", "<\\/"); // pas de fermeture de balise dans le JSON
         var i18n = a.Langue == "ar" ? "arabic" : a.Langue == "en" ? "english" : "french";
         var tete = "<link rel=\"stylesheet\" href=\"/Content/survey/survey-core.min.css\">";
-        var corps = Langues(a.Langues, a.Langue)
-            + "<div id=\"enquete\"></div><div id=\"msg\" role=\"status\"></div>"
+        var corps = "<div id=\"enquete\"></div><div id=\"msg\" role=\"status\"></div>"
             + "<div class=\"piege\" aria-hidden=\"true\"><label>Site web <input id=\"site\" tabindex=\"-1\" autocomplete=\"off\"></label></div>"
             + "<script id=\"cfg\" type=\"application/json\">" + cfg + "</script>"
             + "<script src=\"/Content/survey/survey.core.min.js\"></script><script src=\"/Content/survey/survey-i18n-" + i18n + ".min.js\"></script>"
             + "<script src=\"/Content/survey/survey-js-ui.min.js\"></script><script src=\"/Content/survey/portail.js\"></script>";
-        return Cadre(a.Langue, a.Titre ?? "", corps, a.Logo, a.Couleur, tete);
+        return Cadre(a.Langue, a.Titre ?? "", corps, a.Logo, a.Couleur, tete, Langues(a.Langues, a.Langue));
     }
 
     public static string Message(string langue, string titreFr, string titreAr, string titreEn, string fr, string ar, string en) =>

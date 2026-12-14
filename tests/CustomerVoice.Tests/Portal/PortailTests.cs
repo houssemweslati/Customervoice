@@ -166,7 +166,7 @@ public class PortailTests
         Assert.DoesNotContain("</script><script>alert", html);
         Assert.DoesNotContain("<img onerror", html);
         Assert.DoesNotContain("javascript:alert", html);
-        Assert.Contains("#0f6cbd", html);
+        Assert.Contains("--c:#0b57d0", html); // couleur invalide → couleur par défaut du thème
     }
 
     [Fact] public void Crm_injoignable_des_le_debut_reponse_mise_en_file_puis_rejouee()

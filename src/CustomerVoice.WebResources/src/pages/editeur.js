@@ -333,7 +333,7 @@ async function ongletReglages(el) {
   const cases = ['fr', 'ar', 'en'].map(l => h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px' } },
     h('input', { type: 'checkbox', value: l, checked: langues.includes(l), disabled: l === 'fr' }), { fr: 'Français', ar: 'العربية', en: 'English' }[l]));
   const logo = h('input', { type: 'url', value: enquete.inet_logo || '', placeholder: 'https://…/logo.png' });
-  const couleur = h('input', { type: 'color', value: enquete.inet_couleur || '#0f6cbd' });
+  const couleur = h('input', { type: 'color', value: enquete.inet_couleur || '#0b57d0' });
   const fin = saisieTrilingue({ fr: enquete.inet_messagefin_fr, ar: enquete.inet_messagefin_ar, en: enquete.inet_messagefin_en }, langues, { multi: true });
   const validite = h('input', { type: 'number', min: 1, value: enquete.inet_validiteliensjours || 30 });
   const delai = h('input', { type: 'number', min: 0, value: enquete.inet_delaisollicitationjours ?? 30 });
