@@ -1,4 +1,5 @@
 // Lecture et écriture des enquêtes, questions et options (tables inet_).
+import { L } from './i18n.js';
 import { ref, lookupId } from './api.js';
 import { parseLignes, serializeLignes, parseCondition, serializeCondition, parseLangues } from './model.js';
 
@@ -143,3 +144,14 @@ export async function definitionPubliee(api, enquete) {
 }
 
 export { parseLangues };
+
+/** Puces de filtre du catalogue : Toutes / Publiées / Brouillons / Archivées, avec leur nombre. */
+export function filtresStatut(enquetes) {
+  const defs = [
+    ['toutes', () => true, L('Toutes', 'الكل', 'All')],
+    ['publiees', e => e.inet_statut === STATUT.Publiee, L('Publiées', 'منشورة', 'Published')],
+    ['brouillons', e => e.inet_statut === STATUT.Brouillon, L('Brouillons', 'مسودات', 'Drafts')],
+    ['archivees', e => e.inet_statut === STATUT.Archivee, L('Archivées', 'مؤرشفة', 'Archived')],
+  ];
+  return defs.map(([cle, garder, titre]) => ({ cle, garder, titre, nombre: enquetes.filter(garder).length }));
+}

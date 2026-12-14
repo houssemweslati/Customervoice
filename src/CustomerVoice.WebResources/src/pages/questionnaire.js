@@ -2,7 +2,8 @@
 // Utilisable seul (choix du contact) ou sur les formulaires Contact et Incident (paramètres id et typename).
 import { api, ref, lookupId } from '../lib/api.js';
 import { L, dateCourte, getLangue } from '../lib/i18n.js';
-import { h, page, data, champ, liste, texte, tableau, erreur, message, vider, chargement, confirmer } from '../lib/ui.js';
+import { h, page, data, champ, liste, texte, tableau, erreur, message, vider, chargement, confirmer, entete, bouton } from '../lib/ui.js';
+import { svgIcone } from '../lib/icones.js';
 import { STATUT, definitionPubliee, parseLangues } from '../lib/enquetes.js';
 import { afficherEnquete } from '../lib/survey.js';
 import { variablesDepuis } from '../lib/variables.js';
@@ -12,7 +13,7 @@ const surFormulaire = params.get('typename');
 const main = page('questionnaire', L('Questionnaire agent', 'استبيان الوكيل', 'Agent survey'));
 const haut = h('div', { class: 'carte pile' });
 const zone = h('div');
-main.append(h('h1', {}, L('Questionnaire agent', 'استبيان الوكيل', 'Agent survey')), haut, zone);
+main.append(entete(L('Questionnaire agent', 'استبيان الوكيل', 'Agent survey'), L('Posez les questions au client et saisissez ses réponses, en son nom.', 'اطرح الأسئلة على العميل وأدخل إجاباته.', 'Ask the customer the questions and enter the answers on their behalf.')), haut, zone);
 
 let contact = null, incident = null, enquetes = [];
 
@@ -57,7 +58,7 @@ function rendreHaut() {
       } catch (e) { erreur(e); }
     };
     recherche.addEventListener('keydown', e => { if (e.key === 'Enter') chercher(); });
-    haut.append(champ(L('Rechercher le client', 'البحث عن العميل', 'Find the customer'), h('div', { class: 'ligne', style: { flexWrap: 'nowrap' } }, recherche, h('button', { onclick: chercher }, L('Chercher', 'بحث', 'Search')))), res);
+    haut.append(champ(L('Rechercher le client', 'البحث عن العميل', 'Find the customer'), h('div', { class: 'ligne', style: { flexWrap: 'nowrap' } }, recherche, bouton(L('Chercher', 'بحث', 'Search'), { icone: 'personne', p: true, onclick: chercher }))), res);
     return;
   }
   const choix = liste([{ value: '', label: L('— choisir une enquête —', '— اختر استبيانا —', '— choose a survey —') }].concat(enquetes.map(e => ({ value: e.inet_enqueteid, label: e.inet_name }))), '');
@@ -67,10 +68,13 @@ function rendreHaut() {
   if (contact.inet_dernieresollicitation && Date.now() - new Date(contact.inet_dernieresollicitation) < 30 * 864e5)
     avertissements.push(L('Déjà sollicité le ', 'تم طلبه في ', 'Already surveyed on ') + dateCourte(contact.inet_dernieresollicitation) + '.');
   haut.append(
-    h('div', { class: 'ligne', style: { justifyContent: 'space-between' } },
-      h('div', {}, h('strong', { style: { fontSize: '16px' } }, contact.fullname), ' ',
-        tel ? h('a', { href: 'tel:' + tel }, '📞 ' + tel) : null,
-        incident ? h('div', { class: 'petit' }, (incident.ticketnumber || '') + ' — ' + (incident.title || '')) : null),
+    h('div', { class: 'ligne', style: { justifyContent: 'space-between', flexWrap: 'nowrap', gap: '14px' } },
+      h('span', { 'aria-hidden': 'true', style: { width: '48px', height: '48px', borderRadius: '24px', background: 'var(--c-cont)', color: 'var(--sur-c-cont)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '500', flex: '0 0 auto' } },
+        (contact.fullname || '?').split(/\s+/).map(m => m[0]).slice(0, 2).join('').toUpperCase()),
+      h('div', { style: { flex: '1', minWidth: '0' } }, h('div', { style: { fontSize: '18px' } }, contact.fullname),
+        h('div', { class: 'ligne', style: { gap: '12px', marginTop: '4px' } },
+          tel ? h('a', { href: 'tel:' + tel, class: 'ligne', style: { gap: '6px' } }, h('span', { html: svgIcone('appel', 18), style: { display: 'flex' } }), tel) : null,
+          incident ? h('span', { class: 'badge c' }, (incident.ticketnumber || '') + ' · ' + (incident.title || '')) : null)),
       surFormulaire ? null : h('button', { class: 'lien', onclick: () => { contact = null; incident = null; vider(zone); rendreHaut(); } }, L('Changer de client', 'تغيير العميل', 'Change customer'))),
     avertissements.map(a => h('div', { class: 'badge att', style: { display: 'block', borderRadius: '4px', padding: '6px 10px' } }, a)),
     champ(L('Enquête', 'الاستبيان', 'Survey'), choix));

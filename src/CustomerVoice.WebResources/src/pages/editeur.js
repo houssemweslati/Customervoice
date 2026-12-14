@@ -1,7 +1,8 @@
 // Éditeur d'enquête : Questions, Logique, Réglages et thème, Traductions, Indicateurs, Versions (publication et aperçu).
 import { api, lookupId, formatted } from '../lib/api.js';
 import { L, lib, dateHeure, getLangue } from '../lib/i18n.js';
-import { h, page, data, lien, onglets, dialogue, champ, texte, liste, saisieTrilingue, tableau, erreur, message, confirmer, vider, chargement } from '../lib/ui.js';
+import { h, page, data, lien, onglets, dialogue, champ, texte, liste, saisieTrilingue, tableau, erreur, message, confirmer, vider, chargement, bouton, boutonIcone } from '../lib/ui.js';
+import { svgIcone } from '../lib/icones.js';
 import * as M from '../lib/model.js';
 import { saisieCondition, decrireCondition } from '../lib/conditions.js';
 import * as E from '../lib/enquetes.js';
@@ -13,7 +14,27 @@ let enquete = null;
 let questions = [];
 let langues = ['fr'];
 
-const entete = h('div', { class: 'ligne', style: { justifyContent: 'space-between' } });
+const entete = h('div', { class: 'entete' });
+main.append(h('style', {}, `
+.ed-grille{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.ed-pages{flex:0 1 220px;display:flex;flex-direction:column;gap:4px;position:sticky;top:88px}
+.ed-pages a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--txt);text-decoration:none}
+.ed-pages a:hover{background:var(--surf-cont)}
+.ed-num{width:28px;height:28px;border-radius:14px;background:var(--c);color:#fff;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ed-questions{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.ed-page-titre{display:flex;align-items:center;gap:8px;margin:12px 0 0;scroll-margin-top:96px}
+.q-carte{background:var(--surf);border:1px solid var(--bord);border-radius:16px;padding:16px 20px;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.q-carte:hover,.q-carte:focus-visible{border-color:var(--c);box-shadow:0 1px 3px rgba(0,0,0,.12);outline:none}
+.q-haut{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--gris)}
+.q-texte{font-size:16px;line-height:23px}
+.ed-apercu{flex:0 1 316px;display:flex;flex-direction:column;gap:12px;align-items:center;position:sticky;top:88px}
+.telephone{width:300px;border:8px solid #1f1f1f;border-radius:36px;background:#fff;overflow:hidden}
+.telephone .tete{background:var(--c);color:#fff;padding:14px 16px;font-weight:500}
+.telephone .corps{padding:18px 16px;display:flex;flex-direction:column;gap:12px;min-height:280px}
+.tel-notes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.tel-notes span{height:34px;border:1px solid #c4c7c5;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.tel-choix{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border:1px solid var(--bord);border-radius:10px;font-size:14px}
+.tel-suivant{height:44px;border-radius:22px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:500;margin-top:auto}
+`));
 const corps = h('div');
 main.append(entete, corps);
 
@@ -24,12 +45,13 @@ async function charger() {
     [enquete, questions] = await Promise.all([E.chargerEnquete(api(), id), E.chargerQuestions(api(), id)]);
     langues = M.parseLangues(enquete.inet_langues);
     vider(entete).append(
-      h('div', {}, h('h1', { style: { marginBottom: '2px' } }, enquete.inet_name),
-        h('span', { class: 'badge ' + (enquete.inet_statut === E.STATUT.Publiee ? 'ok' : 'att') }, formatted(enquete, 'inet_statut') || ''),
-        ' ', h('span', { class: 'petit' }, langues.join(' · '))),
-      h('div', { class: 'ligne' },
-        h('a', { href: lien('regles', id) }, L('Règles', 'القواعد', 'Rules')),
-        h('button', { class: 'p', onclick: () => publierMaintenant() }, L('Publier', 'نشر', 'Publish'))));
+      boutonIcone('retour', L('Retour aux enquêtes', 'العودة إلى الاستبيانات', 'Back to surveys'), { href: lien('accueil') }),
+      h('div', { style: { flex: '1 1 300px', minWidth: '0' } }, h('h1', { style: { margin: '0', fontSize: '24px' } }, enquete.inet_name),
+        h('div', { class: 'ligne', style: { marginTop: '6px' } },
+          h('span', { class: 'badge ' + (enquete.inet_statut === E.STATUT.Publiee ? 'ok' : 'att') }, formatted(enquete, 'inet_statut') || ''),
+          h('span', { class: 'badge' }, langues.join(' · ').toUpperCase()))),
+      h('a', { class: 'ic', href: lien('regles', id) }, h('span', { html: svgIcone('regle', 18), style: { display: 'flex' } }), L('Règles', 'القواعد', 'Rules')),
+      bouton(L('Publier', 'نشر', 'Publish'), { icone: 'publier', p: true, onclick: () => publierMaintenant() }));
     vider(corps);
     onglets(corps, [
       { titre: L('Questions', 'الأسئلة', 'Questions'), rendu: ongletQuestions },
@@ -48,28 +70,59 @@ async function rechargerQuestions() { questions = await E.chargerQuestions(api()
 
 function libelle(q) { return q.libelle[getLangue()] || q.libelle.fr; }
 
+function apercuQuestion(q) {
+  const t = M.type(q.type).code;
+  let rep;
+  if (t === 'Nps') rep = h('div', { class: 'tel-notes' }, Array.from({ length: 11 }, (_, i) => h('span', {}, String(i))));
+  else if (t === 'Etoiles' || t === 'Emoticones') rep = h('div', { class: 'ligne', style: { gap: '2px', color: '#f9ab00' } }, Array.from({ length: 5 }, () => h('span', { html: svgIcone('etoile', 30), style: { display: 'flex' } })));
+  else if (t === 'OuiNon') rep = h('div', { class: 'pile' }, h('div', { class: 'tel-choix' }, L('Oui', 'نعم', 'Yes')), h('div', { class: 'tel-choix' }, L('Non', 'لا', 'No')));
+  else if ((q.options || []).length) rep = h('div', { class: 'pile', style: { gap: '8px' } }, q.options.slice(0, 5).map(o => h('div', { class: 'tel-choix' }, o[getLangue()] || o.fr || o.valeur)));
+  else rep = h('div', { style: { minHeight: '72px', border: '1px solid #747775', borderRadius: '8px' } });
+  return h('div', { class: 'telephone', 'aria-label': L('Aperçu mobile', 'معاينة الهاتف', 'Mobile preview') },
+    h('div', { class: 'tete' }, enquete.inet_name),
+    h('div', { class: 'corps' }, h('div', { class: 'petit' }, L('Page ', 'الصفحة ', 'Page ') + q.page),
+      h('div', { style: { fontSize: '16px', lineHeight: '22px' } }, libelle(q)), rep,
+      h('div', { class: 'tel-suivant' }, L('Suivant', 'التالي', 'Next'))));
+}
+
 async function ongletQuestions(el) {
   const pages = [...new Set(questions.map(q => q.page))].sort((a, b) => a - b);
-  el.append(h('div', { class: 'ligne', style: { marginBottom: '12px' } },
-    h('button', { class: 'p', onclick: () => editerQuestion(null, el) }, L('Ajouter une question', 'إضافة سؤال', 'Add question')),
-    h('button', { onclick: () => depuisBibliotheque(el) }, L('Depuis la bibliothèque', 'من المكتبة', 'From library'))));
+  el.append(h('div', { class: 'ligne', style: { marginBottom: '16px' } },
+    bouton(L('Ajouter une question', 'إضافة سؤال', 'Add question'), { icone: 'ajouter', p: true, onclick: () => editerQuestion(null, el) }),
+    bouton(L('Depuis la bibliothèque', 'من المكتبة', 'From library'), { icone: 'copier', onclick: () => depuisBibliotheque(el) })));
   if (!questions.length) { el.append(h('div', { class: 'vide carte' }, L('Aucune question. Commencez par en ajouter une.', 'لا توجد أسئلة.', 'No questions yet.'))); return; }
+  const apercu = h('div', { class: 'ed-apercu' });
+  const montrer = q => vider(apercu).append(h('h2', { style: { margin: '0', alignSelf: 'flex-start' } }, L('Aperçu mobile', 'معاينة الهاتف', 'Mobile preview')), apercuQuestion(q));
+  const sommaire = h('nav', { class: 'ed-pages', 'aria-label': L('Pages', 'الصفحات', 'Pages') }, h('h2', { style: { margin: '0 0 8px' } }, L('Pages', 'الصفحات', 'Pages')),
+    pages.map(p => {
+      const qs = questions.filter(q => q.page === p);
+      const cond = qs.find(q => q.condition);
+      return h('a', { href: '#page-' + p }, h('span', { class: 'ed-num' }, String(p)),
+        h('span', { style: { minWidth: '0' } }, h('span', { style: { display: 'block', fontWeight: '500' } }, L('Page ', 'الصفحة ', 'Page ') + p),
+          h('span', { class: 'petit', style: { display: 'block' } }, cond ? L('si ', 'إذا ', 'if ') + decrireCondition(cond.condition) : qs.length + ' ' + L('question(s)', 'سؤال', 'question(s)'))));
+    }));
+  const liste = h('div', { class: 'ed-questions' });
   for (const p of pages) {
-    const qs = questions.filter(q => q.page === p);
-    el.append(h('h3', {}, L('Page ', 'الصفحة ', 'Page ') + p),
-      h('div', { class: 'carte', style: { padding: 0 } }, tableau([
-        { titre: '#', val: q => String(q.ordre) },
-        { titre: L('Clé', 'المفتاح', 'Key'), val: q => h('code', {}, q.cle) },
-        { titre: L('Question', 'السؤال', 'Question'), val: q => libelle(q) },
-        { titre: L('Type', 'النوع', 'Type'), val: q => lib(M.type(q.type)) },
-        { titre: L('Indicateur', 'المؤشر', 'Indicator'), val: q => q.indicateur > 1 ? h('span', { class: 'badge c' }, lib(M.INDICATEURS[q.indicateur - 1])) : '' },
-        { titre: L('Affichée si', 'تظهر إذا', 'Shown if'), val: q => decrireCondition(q.condition) },
-        { titre: '', val: q => h('span', { class: 'ligne', style: { flexWrap: 'nowrap' } },
-          h('button', { class: 'lien', title: L('Monter', 'أعلى', 'Up'), onclick: e => { e.stopPropagation(); deplacer(q, -1, el); } }, '↑'),
-          h('button', { class: 'lien', title: L('Descendre', 'أسفل', 'Down'), onclick: e => { e.stopPropagation(); deplacer(q, 1, el); } }, '↓'),
-          h('button', { class: 'lien d', onclick: e => { e.stopPropagation(); supprimer(q, el); } }, L('Supprimer', 'حذف', 'Delete'))) },
-      ], qs, q => editerQuestion(q, el))));
+    liste.append(h('h2', { class: 'ed-page-titre', id: 'page-' + p }, L('Page ', 'الصفحة ', 'Page ') + p));
+    for (const q of questions.filter(x => x.page === p)) {
+      const carte = h('div', { class: 'q-carte', tabindex: '0', role: 'button', 'aria-label': L('Modifier la question ', 'تعديل السؤال ', 'Edit question ') + q.cle,
+        onclick: () => editerQuestion(q, el), onmouseenter: () => montrer(q), onfocus: () => montrer(q),
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editerQuestion(q, el); } } },
+        h('div', { class: 'q-haut' }, h('code', {}, q.cle), '·', lib(M.type(q.type)), q.obligatoire ? h('span', {}, '· ' + L('obligatoire', 'إجباري', 'required')) : null,
+          h('span', { style: { flex: '1' } }),
+          q.indicateur > 1 ? h('span', { class: 'badge c' }, lib(M.INDICATEURS[q.indicateur - 1])) : null,
+          boutonIcone('retour', L('Monter', 'أعلى', 'Move up'), { onclick: e => { e.stopPropagation(); deplacer(q, -1, el); } }),
+          boutonIcone('retour', L('Descendre', 'أسفل', 'Move down'), { onclick: e => { e.stopPropagation(); deplacer(q, 1, el); } }),
+          boutonIcone('supprimer', L('Supprimer', 'حذف', 'Delete'), { onclick: e => { e.stopPropagation(); supprimer(q, el); } })),
+        h('div', { class: 'q-texte' }, libelle(q)),
+        q.condition ? h('div', { class: 'petit' }, L('Affichée si ', 'تظهر إذا ', 'Shown if ') + decrireCondition(q.condition)) : null);
+      carte.querySelector('[aria-label="' + L('Monter', 'أعلى', 'Move up') + '"] svg').style.transform = 'rotate(90deg)';
+      carte.querySelector('[aria-label="' + L('Descendre', 'أسفل', 'Move down') + '"] svg').style.transform = 'rotate(-90deg)';
+      liste.append(carte);
+    }
   }
+  el.append(h('div', { class: 'ed-grille' }, sommaire, liste, apercu));
+  montrer(questions[0]);
 }
 
 async function rafraichir(el) { await rechargerQuestions(); vider(el); await ongletQuestions(el); }
@@ -111,7 +164,7 @@ function editeurLignes(titre, items, { valeurLibre = true } = {}) {
       val.addEventListener('input', () => { o.valeurTouchee = true; });
       box.append(h('div', { class: 'ligne', style: { flexWrap: 'nowrap' } }, val, libs,
         h('button', { class: 'lien', onclick: () => { if (i > 0) { [liste[i - 1], liste[i]] = [liste[i], liste[i - 1]]; rendre(); } } }, '↑'),
-        h('button', { class: 'lien d', onclick: () => { liste.splice(i, 1); rendre(); } }, '✕')));
+        boutonIcone('fermer', L('Retirer', 'إزالة', 'Remove'), { onclick: () => { liste.splice(i, 1); rendre(); } })));
     });
     box.append(h('button', { class: 'lien', onclick: () => { liste.push({ valeur: '', fr: '', ar: '', en: '' }); rendre(); } }, '+ ' + L('Ajouter', 'إضافة', 'Add')));
   }
@@ -280,7 +333,7 @@ async function ongletReglages(el) {
   const cases = ['fr', 'ar', 'en'].map(l => h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px' } },
     h('input', { type: 'checkbox', value: l, checked: langues.includes(l), disabled: l === 'fr' }), { fr: 'Français', ar: 'العربية', en: 'English' }[l]));
   const logo = h('input', { type: 'url', value: enquete.inet_logo || '', placeholder: 'https://…/logo.png' });
-  const couleur = h('input', { type: 'color', value: enquete.inet_couleur || '#0f6cbd' });
+  const couleur = h('input', { type: 'color', value: enquete.inet_couleur || '#0b57d0' });
   const fin = saisieTrilingue({ fr: enquete.inet_messagefin_fr, ar: enquete.inet_messagefin_ar, en: enquete.inet_messagefin_en }, langues, { multi: true });
   const validite = h('input', { type: 'number', min: 1, value: enquete.inet_validiteliensjours || 30 });
   const delai = h('input', { type: 'number', min: 0, value: enquete.inet_delaisollicitationjours ?? 30 });

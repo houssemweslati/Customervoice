@@ -1,16 +1,19 @@
 // Accueil : enquêtes et modèles, création, duplication, archivage.
 import { api, formatted } from '../lib/api.js';
 import { L, dateCourte } from '../lib/i18n.js';
-import { h, page, lien, tableau, dialogue, champ, texte, erreur, message, chargement, vider, confirmer } from '../lib/ui.js';
-import { listerEnquetes, dupliquer, STATUT } from '../lib/enquetes.js';
+import { h, page, lien, tableau, dialogue, champ, texte, erreur, message, chargement, vider, confirmer, bouton, boutonIcone, entete, puces } from '../lib/ui.js';
+import { svgIcone } from '../lib/icones.js';
+import { listerEnquetes, dupliquer, filtresStatut, STATUT } from '../lib/enquetes.js';
 
 const main = page('accueil', L('Enquêtes', 'الاستبيانات', 'Surveys'));
 const zone = h('div');
 main.append(
-  h('div', { class: 'ligne', style: { justifyContent: 'space-between' } },
-    h('h1', {}, L('Enquêtes', 'الاستبيانات', 'Surveys')),
-    h('button', { class: 'p', onclick: () => nouvelle() }, L('Nouvelle enquête', 'استبيان جديد', 'New survey'))),
+  entete(L('Enquêtes', 'الاستبيانات', 'Surveys'),
+    L('Concevez, publiez et suivez vos enquêtes de satisfaction.', 'صمّم استبيانات الرضا وانشرها وتابعها.', 'Design, publish and follow your satisfaction surveys.'),
+    bouton(L('Nouvelle enquête', 'استبيان جديد', 'New survey'), { icone: 'ajouter', p: true, onclick: () => nouvelle() })),
   zone);
+let filtre = 'toutes';
+const ICONES_MODELES = ['etoile', 'personne', 'horloge', 'enquetes'];
 
 function badgeStatut(e) {
   const s = e.inet_statut;
@@ -42,20 +45,26 @@ async function afficher() {
       { titre: L('Langues', 'اللغات', 'Languages'), val: e => e.inet_langues || 'fr' },
       { titre: L('Réponses', 'الإجابات', 'Responses'), val: e => String(nb.get(e.inet_enqueteid.toLowerCase()) || 0) },
       { titre: L('Modifiée le', 'آخر تعديل', 'Modified'), val: e => dateCourte(e.modifiedon) },
-      { titre: '', val: e => h('span', { class: 'ligne' },
-        h('a', { href: lien('regles', e.inet_enqueteid) }, L('Règles', 'القواعد', 'Rules')),
-        h('a', { href: lien('campagnes', { enquete: e.inet_enqueteid }) }, L('Campagne', 'حملة', 'Campaign')),
-        h('button', { class: 'lien', onclick: ev => { ev.stopPropagation(); copier(e); } }, L('Dupliquer', 'نسخ', 'Duplicate')),
-        e.inet_statut !== STATUT.Archivee ? h('button', { class: 'lien', onclick: ev => { ev.stopPropagation(); archiver(e); } }, L('Archiver', 'أرشفة', 'Archive')) : null) },
+      { titre: '', val: e => h('span', { class: 'ligne', style: { gap: '0', justifyContent: 'flex-end', flexWrap: 'nowrap' } },
+        boutonIcone('modifier', L('Modifier', 'تعديل', 'Edit'), { href: lien('editeur', e.inet_enqueteid) }),
+        boutonIcone('regle', L('Règles', 'القواعد', 'Rules'), { href: lien('regles', e.inet_enqueteid) }),
+        boutonIcone('campagnes', L('Nouvelle campagne', 'حملة جديدة', 'New campaign'), { href: lien('campagnes', { enquete: e.inet_enqueteid }) }),
+        boutonIcone('copier', L('Dupliquer', 'نسخ', 'Duplicate'), { onclick: ev => { ev.stopPropagation(); copier(e); } }),
+        e.inet_statut !== STATUT.Archivee ? boutonIcone('archiver', L('Archiver', 'أرشفة', 'Archive'), { onclick: ev => { ev.stopPropagation(); archiver(e); } }) : null) },
     ];
-    zone.append(h('div', { class: 'carte' }, tableau(colonnes, autres)));
+    const liste = h('div');
+    const dessiner = () => vider(liste).append(h('div', { class: 'carte' }, tableau(colonnes, autres.filter(filtresStatut(autres).find(f => f.cle === filtre).garder))));
+    zone.append(puces(filtresStatut(autres), filtre, (cle) => { filtre = cle; dessiner(); }), liste);
+    dessiner();
     if (modeles.length) {
       zone.append(h('h2', {}, L('Modèles', 'النماذج', 'Templates')),
-        h('div', { class: 'grille' }, modeles.map(m => h('div', { class: 'carte pile' },
-          h('strong', {}, m.inet_name), h('div', { class: 'petit' }, m.inet_categorie || ''), h('div', { class: 'petit' }, m.inet_description || ''),
-          h('div', { class: 'ligne' },
-            h('button', { class: 'p', onclick: () => copier(m, true) }, L('Utiliser ce modèle', 'استعمال النموذج', 'Use template')),
-            h('a', { href: lien('editeur', m.inet_enqueteid) }, L('Modifier', 'تعديل', 'Edit')))))));
+        h('div', { class: 'grille' }, modeles.map((m, i) => h('div', { class: 'carte pile', style: { display: 'flex', flexDirection: 'column', marginBottom: '0' } },
+          h('span', { class: 'pastille-ic', html: svgIcone(ICONES_MODELES[i % ICONES_MODELES.length]) }),
+          h('h3', { style: { margin: '0' } }, m.inet_name), m.inet_categorie ? h('div', { class: 'petit' }, m.inet_categorie) : null,
+          h('div', { style: { color: 'var(--gris)' } }, m.inet_description || ''),
+          h('div', { class: 'ligne', style: { marginTop: 'auto' } },
+            h('button', { class: 'lien', onclick: () => copier(m, true) }, L('Utiliser ce modèle', 'استعمال النموذج', 'Use template')),
+            boutonIcone('modifier', L('Modifier le modèle', 'تعديل النموذج', 'Edit template'), { href: lien('editeur', m.inet_enqueteid) }))))));
     }
   } catch (e) { vider(zone); erreur(e); }
 }

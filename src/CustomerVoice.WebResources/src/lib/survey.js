@@ -9,6 +9,13 @@ import { appliquerVariables } from './variables.js';
 
 let cssInjecte = false;
 
+export const THEME = {
+  '--sjs-font-family': 'Roboto, "Segoe UI", system-ui, Tahoma, Arial, sans-serif',
+  '--sjs-primary-backcolor': '#0b57d0', '--sjs-primary-backcolor-dark': '#0842a0', '--sjs-primary-backcolor-light': 'rgba(11, 87, 208, 0.1)', '--sjs-primary-forecolor': '#ffffff',
+  '--sjs-general-backcolor-dim': '#f8fafd', '--sjs-general-backcolor': '#ffffff', '--sjs-general-forecolor': '#1f1f1f', '--sjs-general-forecolor-light': '#444746',
+  '--sjs-border-default': '#e1e3e1', '--sjs-border-light': '#e9eef6', '--sjs-corner-radius': '12px', '--sjs-base-unit': '8px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1',
+};
+
 /**
  * Affiche la définition (inet_enqueteversion.inet_definition) dans el.
  * options : {langue, variables, data, lectureSeule, onComplete(data, survey)}
@@ -21,6 +28,8 @@ export function afficherEnquete(el, definitionJson, options = {}) {
   survey.locale = options.langue && options.langue !== 'fr' ? options.langue : '';
   // Les fichiers joints restent dans les données (base64), le service et le plugin les traitent.
   survey.storeOthersAsComment = false;
+  // Thème Material 3 de la solution (mêmes couleurs que les pages et le portail).
+  if (typeof survey.applyTheme === 'function') survey.applyTheme({ cssVariables: THEME });
   if (options.data) survey.data = options.data;
   if (options.lectureSeule) survey.mode = 'display';
   if (options.onComplete) survey.onComplete.add(s => options.onComplete(s.data, s));

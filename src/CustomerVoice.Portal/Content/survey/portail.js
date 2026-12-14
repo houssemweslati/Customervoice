@@ -10,8 +10,18 @@
   var survey = new Survey.Model(cfg.definition);
   survey.locale = cfg.langue === 'fr' ? '' : cfg.langue;
   survey.storeOthersAsComment = false;
+  // Thème Material 3 (couleur de l'enquête), comme les pages du CRM.
+  if (typeof survey.applyTheme === 'function') survey.applyTheme({ cssVariables: {
+    '--sjs-font-family': getComputedStyle(document.body).fontFamily,
+    '--sjs-primary-backcolor': cfg.couleur || '#0b57d0', '--sjs-primary-backcolor-dark': cfg.couleur || '#0842a0',
+    '--sjs-primary-backcolor-light': 'rgba(11, 87, 208, 0.1)', '--sjs-primary-forecolor': '#ffffff',
+    '--sjs-general-backcolor-dim': '#f8fafd', '--sjs-general-backcolor': '#ffffff', '--sjs-general-forecolor': '#1f1f1f', '--sjs-general-forecolor-light': '#444746',
+    '--sjs-border-default': '#e1e3e1', '--sjs-corner-radius': '12px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1' } });
+  if (!survey.showProgressBar || survey.showProgressBar === 'off') { survey.showProgressBar = 'top'; survey.progressBarType = 'percentage'; }
   // Fichiers : 5 Mo, pdf / jpg / png ; envoyés avec la réponse.
   survey.getAllQuestions().forEach(function (q) {
+    // Notes en boutons même sur téléphone (SurveyJS les replie sinon en liste déroulante).
+    if (q.getType() === 'rating') q.displayMode = 'buttons';
     if (q.getType() === 'file') { q.maxSize = 5 * 1024 * 1024; q.acceptedTypes = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'; q.storeDataAsText = true; }
   });
   survey.onCompleting.add(function (s, opt) {

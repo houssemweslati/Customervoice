@@ -1,14 +1,21 @@
 // Retours à traiter : tableau en colonnes (Nouveau, En cours, Client rappelé, Clôturé) et fiche de traitement.
 import { api, ref, lookupId, formatted } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
-import { h, page, dialogue, champ, liste, erreur, message, vider, chargement } from '../lib/ui.js';
+import { h, page, champ, liste, erreur, message, vider, chargement, entete, puces, bouton, boutonIcone } from '../lib/ui.js';
+import { svgIcone } from '../lib/icones.js';
 import { STATUT_RETOUR as S, parStatut, enRetard, indicateursRetours, restant } from '../lib/retours.js';
 
 const main = page('retours', L('Retours à traiter', 'ملاحظات للمعالجة', 'Follow-ups'));
-const filtres = h('div', { class: 'ligne' });
-const kpis = h('div', { class: 'grille', style: { margin: '12px 0' } });
-const zone = h('div');
-main.append(h('h1', {}, L('Retours à traiter', 'ملاحظات للمعالجة', 'Follow-ups')), filtres, kpis, zone);
+const filtres = h('div');
+const kpis = h('div', { class: 'ligne', style: { gap: '24px', marginBottom: '16px' } });
+const zone = h('div', { style: { flex: '1 1 640px', minWidth: '0' } });
+const panneau = h('aside', { class: 'carte rt-panneau', 'aria-label': L('Détail du retour', 'تفاصيل الملاحظة', 'Follow-up detail'), hidden: true });
+main.append(h('style', {}, '.rt-corps{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.rt-panneau{flex:0 1 360px;position:sticky;top:88px;margin:0;box-shadow:0 4px 12px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:14px}'
+  + '.rt-panneau[hidden]{display:none}.colonne h3{display:flex;justify-content:space-between}.colonne .carte{display:flex;flex-direction:column;gap:6px}.colonne .carte.sel{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}'
+  + '.rt-citation{background:var(--surf-cont);border-radius:12px;padding:12px 14px}.rt-citation table{background:transparent;border:0}.rt-citation td{border:0;padding:4px 6px}'),
+  entete(L('Retours à traiter', 'ملاحظات للمعالجة', 'Follow-ups'), L('Réponses insatisfaites à traiter dans les délais, avec rappel du client et cause racine.', 'إجابات غير راضية تُعالج في الموعد.', 'Unsatisfied answers to handle on time, with call-back and root cause.')),
+  filtres, kpis, h('div', { class: 'rt-corps' }, zone, panneau));
+let selection = null;
 
 let moi = null, filtre = 'tous', causes = [];
 const COLS = '$select=inet_retourid,inet_name,inet_statut,inet_echeance,inet_escalade,_inet_causeracine_value,inet_compterendu,inet_rappelele,inet_cloturele,'
@@ -25,8 +32,8 @@ async function charger() {
     if (!moi) {
       moi = (await api().whoAmI()).UserId;
       causes = await api().list('inet_causeracine', '$select=inet_causeracineid,inet_name&$filter=statecode eq 0 and inet_active eq true&$orderby=inet_name');
-      vider(filtres).append(...[['tous', L('Tous', 'الكل', 'All')], ['moi', L('Les miens', 'الخاصة بي', 'Mine')], ['retard', L('En retard', 'متأخرة', 'Overdue')]]
-        .map(([k, t]) => h('button', { class: k === filtre ? 'p' : null, onclick: () => { filtre = k; vider(filtres); moi = null; charger(); } }, t)));
+      vider(filtres).append(puces([['tous', L('Tous', 'الكل', 'All')], ['moi', L('Les miens', 'الخاصة بي', 'Mine')], ['retard', L('En retard', 'متأخرة', 'Overdue')]]
+        .map(([cle, titre]) => ({ cle, titre })), filtre, cle => { filtre = cle; charger(); }));
     }
     const depuis = new Date(Date.now() - 30 * 864e5).toISOString();
     let f = '(inet_statut ne ' + S.Cloture + ' or inet_cloturele ge ' + depuis + ')';
@@ -34,21 +41,23 @@ async function charger() {
     if (filtre === 'retard') f += ' and inet_statut ne ' + S.Cloture + ' and inet_echeance lt ' + new Date().toISOString();
     const retours = await api().list('inet_retour', COLS + '&$filter=' + f + '&$orderby=inet_echeance asc');
     const k = indicateursRetours(retours);
+    const kpi = (t, v, c) => h('div', {}, h('span', { style: { fontSize: '24px', color: c || null } }, v), ' ', h('span', { class: 'petit' }, t));
     vider(kpis).append(
-      h('div', { class: 'carte' }, h('div', { class: 'petit' }, L('Ouverts', 'مفتوحة', 'Open')), h('div', { class: 'kpi' }, String(k.ouverts))),
-      h('div', { class: 'carte' }, h('div', { class: 'petit' }, L('Hors délai', 'متأخرة', 'Overdue')), h('div', { class: 'kpi', style: { color: k.horsDelai ? 'var(--err)' : null } }, String(k.horsDelai))),
-      h('div', { class: 'carte' }, h('div', { class: 'petit' }, L('Clôturés dans le délai (30 j)', 'مغلقة في الموعد', 'Closed on time (30 d)')), h('div', { class: 'kpi' }, k.pctDansDelai == null ? '—' : k.pctDansDelai + ' %')));
+      kpi(L('ouverts', 'مفتوحة', 'open'), String(k.ouverts)),
+      kpi(L('hors délai', 'متأخرة', 'overdue'), String(k.horsDelai), k.horsDelai ? 'var(--err)' : null),
+      kpi(L('clôturés dans le délai (30 j)', 'مغلقة في الموعد', 'closed on time (30 d)'), k.pctDansDelai == null ? '—' : k.pctDansDelai + ' %'));
     const g = parStatut(retours);
     vider(zone).append(h('div', { class: 'colonnes' }, [S.Nouveau, S.EnCours, S.ClientRappele, S.Cloture].map(s => h('div', { class: 'colonne' },
-      h('h3', { style: { marginTop: 0 } }, TITRES[s] + ' (' + g[s].length + ')'),
-      g[s].map(r => h('div', { class: 'carte' + (enRetard(r) ? ' retard' : ''), onclick: () => fiche(r) },
-        h('strong', {}, formatted(r, '_inet_contact_value') || r.inet_name),
-        h('div', { class: 'petit' }, r.inet_name),
-        h('div', { class: 'ligne petit', style: { justifyContent: 'space-between' } },
-          h('span', {}, formatted(r, '_ownerid_value') || ''),
-          s === S.Cloture ? h('span', {}, r.inet_notesuivi != null ? L('suivi ', 'متابعة ', 'follow-up ') + r.inet_notesuivi : '')
-            : h('span', { class: 'badge ' + (enRetard(r) ? 'err' : 'att') }, restant(r.inet_echeance))),
-        r.inet_escalade ? h('span', { class: 'badge err' }, L('escaladé', 'مصعّد', 'escalated')) : null))))));
+      h('h3', { style: { marginTop: 0 } }, h('span', {}, TITRES[s]), h('span', { class: 'petit' }, String(g[s].length))),
+      g[s].map(r => h('div', { class: 'carte' + (enRetard(r) ? ' retard' : '') + (selection === r.inet_retourid ? ' sel' : ''), tabindex: '0', role: 'button',
+        onclick: () => fiche(r), onkeydown: e => { if (e.key === 'Enter') fiche(r); } },
+        h('strong', { style: { fontWeight: '500', fontSize: '15px' } }, formatted(r, '_inet_contact_value') || r.inet_name),
+        h('div', { class: 'petit' }, formatted(r, '_inet_enquete_value') || r.inet_name),
+        h('div', { class: 'ligne', style: { gap: '6px' } },
+          s === S.Cloture ? (r.inet_notesuivi != null ? h('span', { class: 'badge ok' }, L('suivi ', 'متابعة ', 'follow-up ') + r.inet_notesuivi) : null)
+            : h('span', { class: 'badge ' + (enRetard(r) ? 'err' : 'att') }, h('span', { html: svgIcone('horloge', 14), style: { display: 'flex', marginInlineEnd: '4px' } }), restant(r.inet_echeance)),
+          r.inet_escalade ? h('span', { class: 'badge err' }, h('span', { html: svgIcone('alerte', 14), style: { display: 'flex', marginInlineEnd: '4px' } }), L('Escaladé', 'مصعّد', 'Escalated')) : null),
+        h('div', { class: 'ligne petit', style: { gap: '6px' } }, h('span', { html: svgIcone('personne', 16), style: { display: 'flex' } }), formatted(r, '_ownerid_value') || '')))))));
   } catch (e) { vider(zone); erreur(e); }
 }
 
@@ -69,35 +78,43 @@ async function fiche(r) {
     const cr = h('textarea', { maxlength: 4000, style: { minHeight: '100px' } }); cr.value = r.inet_compterendu || '';
     const suivi = h('input', { type: 'checkbox', checked: r.inet_envoyersuivi, disabled: r.inet_suivienvoye });
     const contactId = lookupId(r, 'inet_contact');
-    dialogue(r.inet_name, [
-      h('div', { class: 'ligne' },
-        contactId ? h('button', { class: 'lien', onclick: () => ouvrirFiche('contact', contactId) }, '👤 ' + (formatted(r, '_inet_contact_value') || '')) : null,
-        h('span', { class: 'petit' }, formatted(r, '_inet_enquete_value') || ''),
+    selection = r.inet_retourid;
+    const fermer = () => { selection = null; panneau.hidden = true; vider(panneau); charger(); };
+    const enregistrer = async () => {
+      const s = Number(statut.value);
+      if (s === S.Cloture && !cause.value) { message(L('La cause racine est obligatoire pour clôturer un retour.', 'السبب الجذري إجباري للإغلاق.', 'A root cause is required to close a follow-up.'), 'err'); return; }
+      const cols = { inet_compterendu: cr.value, inet_envoyersuivi: suivi.checked };
+      if (cause.value) cols.inet_causeracine = ref('inet_causeracine', cause.value);
+      else if (lookupId(r, 'inet_causeracine')) cols['inet_causeracine@lookup'] = null;
+      // Statut en dernier, dans la même requête : le plugin contrôle la cause racine avec les valeurs envoyées.
+      if (s !== r.inet_statut) cols.inet_statut = s;
+      try {
+        await api().update('inet_retour', r.inet_retourid, cols);
+        message(s === S.Cloture ? L('Retour clôturé.', 'تم الإغلاق.', 'Follow-up closed.') : L('Retour enregistré.', 'تم الحفظ.', 'Follow-up saved.'), 'ok');
+        fermer();
+      } catch (e) { erreur(e); }
+    };
+    vider(panneau).append(...[
+      h('div', { class: 'ligne', style: { flexWrap: 'nowrap' } }, h('h2', { style: { margin: '0', flex: '1', minWidth: '0' } }, formatted(r, '_inet_contact_value') || r.inet_name),
+        boutonIcone('fermer', L('Fermer', 'إغلاق', 'Close'), { onclick: fermer })),
+      h('div', { class: 'ligne', style: { gap: '6px' } },
         h('span', { class: 'badge ' + (enRetard(r) ? 'err' : 'att') }, L('Échéance ', 'الموعد ', 'Due ') + dateHeure(r.inet_echeance)),
-        r.inet_escalade ? h('span', { class: 'badge err' }, L('escaladé', 'مصعّد', 'escalated')) : null),
-      h('div', { class: 'carte' }, h('strong', {}, L('Réponse du client', 'إجابة العميل', 'Customer answer')),
+        r.inet_escalade ? h('span', { class: 'badge err' }, L('Escaladé', 'مصعّد', 'Escalated')) : null),
+      h('div', { class: 'petit' }, formatted(r, '_inet_enquete_value') || r.inet_name),
+      h('div', { class: 'rt-citation' }, h('div', { class: 'petit', style: { marginBottom: '4px' } }, L('Réponse du client', 'إجابة العميل', 'Customer answer')),
         lignes.length ? h('table', {}, h('tbody', {}, lignes.map(l => h('tr', {}, h('td', { class: 'petit' }, l.inet_cle), h('td', {}, l.inet_valeurtexte || (l.inet_valeurnombre ?? '')))))) : h('div', { class: 'petit' }, '—')),
-      h('div', { class: 'grille' }, champ(L('Statut', 'الحالة', 'Status'), statut), champ(L('Cause racine (obligatoire pour clôturer)', 'السبب الجذري', 'Root cause (required to close)'), cause)),
+      champ(L('Statut', 'الحالة', 'Status'), statut),
+      champ(L('Cause racine (obligatoire pour clôturer)', 'السبب الجذري', 'Root cause (required to close)'), cause),
       champ(L('Compte rendu', 'التقرير', 'Report'), cr),
-      h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px' } }, suivi,
+      h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px', flexWrap: 'nowrap' } }, suivi,
         r.inet_suivienvoye ? L('Enquête de suivi envoyée', 'تم إرسال استبيان المتابعة', 'Follow-up survey sent') + (r.inet_notesuivi != null ? ' — ' + L('note ', 'التقييم ', 'score ') + r.inet_notesuivi : '')
           : L('Envoyer l\'enquête de suivi à la clôture', 'إرسال استبيان المتابعة عند الإغلاق', 'Send the follow-up survey when closing')),
       r.inet_rappelele ? h('div', { class: 'petit' }, L('Client rappelé le ', 'تم الاتصال في ', 'Called back on ') + dateHeure(r.inet_rappelele)) : null,
-    ], [
-      { texte: L('Annuler', 'إلغاء', 'Cancel') },
-      { texte: L('Enregistrer', 'حفظ', 'Save'), p: true, action: async () => {
-        const s = Number(statut.value);
-        if (s === S.Cloture && !cause.value) { message(L('La cause racine est obligatoire pour clôturer un retour.', 'السبب الجذري إجباري للإغلاق.', 'A root cause is required to close a follow-up.'), 'err'); return false; }
-        const cols = { inet_compterendu: cr.value, inet_envoyersuivi: suivi.checked };
-        if (cause.value) cols.inet_causeracine = ref('inet_causeracine', cause.value);
-        else if (lookupId(r, 'inet_causeracine')) cols['inet_causeracine@lookup'] = null;
-        // Statut en dernier, dans la même requête : le plugin contrôle la cause racine avec les valeurs envoyées.
-        if (s !== r.inet_statut) cols.inet_statut = s;
-        await api().update('inet_retour', r.inet_retourid, cols);
-        message(s === S.Cloture ? L('Retour clôturé.', 'تم الإغلاق.', 'Follow-up closed.') : L('Retour enregistré.', 'تم الحفظ.', 'Follow-up saved.'), 'ok');
-        charger();
-      } },
-    ]);
+      h('div', { class: 'ligne', style: { justifyContent: 'flex-end' } },
+        contactId ? bouton(L('Fiche contact', 'بطاقة جهة الاتصال', 'Contact'), { icone: 'personne', onclick: () => ouvrirFiche('contact', contactId) }) : null,
+        bouton(L('Enregistrer', 'حفظ', 'Save'), { icone: 'enregistrer', p: true, onclick: enregistrer }))].filter(Boolean));
+    panneau.hidden = false;
+    zone.querySelectorAll('.colonne .carte').forEach(c => c.classList.remove('sel'));
   } catch (e) { erreur(e); }
 }
 
