@@ -88,7 +88,7 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:#f3f6fc}
 .vide{color:var(--gris);padding:32px;text-align:center}
 .kpi{font-size:36px;line-height:44px;font-weight:400} .petit{font-size:12px;color:var(--gris)}
 .err-liste{color:var(--err);margin:8px 0;padding-inline-start:18px}
-.colonnes{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow-x:auto}
+.colonnes{display:grid;grid-template-columns:repeat(4,minmax(190px,1fr));gap:12px;overflow-x:auto}
 .colonne{background:var(--surf-cont);border-radius:16px;padding:12px;min-height:200px}
 .colonne .carte{cursor:pointer;margin-bottom:10px;padding:14px;border-radius:12px}
 .colonne .carte:hover{box-shadow:0 1px 3px rgba(0,0,0,.15)}
