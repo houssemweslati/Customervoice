@@ -94,6 +94,11 @@ tr.clic{cursor:pointer} tr.clic:hover td{background:#f3f6fc}
 .colonne .carte:hover{box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .retard{border-inline-start:4px solid var(--err)}
 .barre{height:4px;background:var(--c-cont);border-radius:2px;overflow:hidden}.barre>div{height:100%;background:var(--c)}
+.entete{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px}.entete>div:first-child{flex:1 1 300px;min-width:0}.entete h1{margin:0}.entete .sous-titre{margin:4px 0 0;color:var(--gris)}
+button.ic,a.ic{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px 0 16px}a.ic{min-height:40px;border-radius:20px;text-decoration:none;font-weight:500}a.ic.p{background:var(--c);color:var(--sur-c)}a.ic:not(.p){border:1px solid var(--contour)}
+.btn-icone{width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;color:var(--gris);background:transparent;text-decoration:none}.btn-icone:hover{background:var(--surf-haut);color:var(--txt)}
+.puces{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.puces button{min-height:32px;border-radius:8px;padding:0 12px;color:var(--gris);font-size:14px;display:inline-flex;align-items:center;gap:6px}.puces button.actif{background:var(--sec-cont);border-color:var(--sec-cont);color:var(--sur-sec-cont)}
+.pastille-ic{width:48px;height:48px;border-radius:12px;background:var(--c-cont);color:var(--sur-c-cont);display:flex;align-items:center;justify-content:center}
 @media (max-width:640px){.appli{flex-direction:column}nav.rail{flex-direction:row;height:auto;position:static;padding:8px;overflow-x:auto;justify-content:flex-start}nav.rail .marque{display:none}main{padding:16px}header.haut{padding:8px 16px}}
 `;
 
@@ -228,6 +233,35 @@ export function onglets(conteneur, liste, initial = 0) {
   }
   choisir(initial);
   return { choisir };
+}
+
+/** Bouton avec icône Material à gauche du texte. */
+export function bouton(texte, { icone, p = false, onclick, titre } = {}) {
+  return h('button', { class: 'ic' + (p ? ' p' : ''), onclick, title: titre }, icone ? h('span', { html: svgIcone(icone, 18), style: { display: 'flex' } }) : null, texte);
+}
+
+/** Bouton (ou lien si href) réduit à une icône ; le libellé sert d'aria-label et d'infobulle. */
+export function boutonIcone(icone, libelle, { onclick, href } = {}) {
+  const attrs = { class: 'btn-icone', 'aria-label': libelle, title: libelle, html: svgIcone(icone, 20) };
+  return href ? h('a', { ...attrs, href }) : h('button', { ...attrs, onclick });
+}
+
+/** En-tête de page : titre, sous-titre et actions à droite. */
+export function entete(titre, sousTitre, ...actions) {
+  return h('div', { class: 'entete' }, h('div', {}, h('h1', {}, titre), sousTitre ? h('p', { class: 'sous-titre' }, sousTitre) : null), actions);
+}
+
+/** Puces de filtre : [{cle, titre, nombre}] ; onchange(cle). */
+export function puces(filtres, actif, onchange) {
+  const el = h('div', { class: 'puces', role: 'group' });
+  const dessiner = (cle) => {
+    vider(el).append(...filtres.map(f => h('button', { class: f.cle === cle ? 'actif' : null, 'aria-pressed': f.cle === cle ? 'true' : 'false',
+      onclick: () => { dessiner(f.cle); onchange(f.cle); } },
+      f.cle === cle ? h('span', { html: svgIcone('verifie', 18), style: { display: 'flex' } }) : null,
+      f.titre + (f.nombre !== undefined ? ' · ' + f.nombre : ''))));
+  };
+  dessiner(actif);
+  return el;
 }
 
 export function chargement(el) { vider(el).append(h('div', { class: 'vide' }, L('Chargement…', 'جار التحميل…', 'Loading…'))); }
