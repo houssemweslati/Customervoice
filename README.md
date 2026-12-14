@@ -321,4 +321,5 @@ Recette : [`docs/recette.md`](docs/recette.md).
 - Plan 1 (noyau CRM) : `docs/superpowers/plans/2026-11-28-enquetes-plan-1-noyau-crm.md`
 - V2 lot 1 : `docs/superpowers/specs/2026-12-07-v2-lot1-design.md`, plan `docs/superpowers/plans/2026-12-07-noyau-v2.md`
 - Installateur : `docs/superpowers/specs/2026-12-07-installateur-design.md`, plan `docs/superpowers/plans/2026-12-07-installateur.md`
+- Tous les scénarios en diagrammes : `docs/scenarios.md`
 - Schéma : `docs/schema.md` · Enregistrement : `docs/registration.md` · Recette : `docs/recette.md`
