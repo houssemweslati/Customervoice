@@ -3,7 +3,7 @@
 import qrcode from 'qrcode-generator';
 import { api, ref, formatted, utilisateurId } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
-import { h, page, data, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, chargement } from '../lib/ui.js';
+import { h, page, data, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, chargement, bouton, entete } from '../lib/ui.js';
 import { STATUT } from '../lib/enquetes.js';
 import { compteurs, pourcent, verifierCampagne, figerFetch, requeteComptage, STATUT_CAMPAGNE as S } from '../lib/campagnes.js';
 
@@ -25,14 +25,14 @@ async function charger() {
     ]);
     enquetes = enq; config = cfg[0] || {};
     vider(zone).append(
-      h('div', { class: 'ligne', style: { justifyContent: 'space-between' } },
-        h('h1', {}, L('Campagnes', 'الحملات', 'Campaigns')),
-        h('div', { class: 'ligne' },
-          h('button', { onclick: () => qr() }, L('Lien permanent et QR code', 'رابط دائم و QR', 'Permanent link & QR code')),
-          h('button', { class: 'p', onclick: () => assistant() }, L('Nouvelle campagne', 'حملة جديدة', 'New campaign')))),
+      entete(L('Campagnes', 'الحملات', 'Campaigns'),
+        L('Diffusez une enquête à une vue de contacts, par e-mail, appel ou QR code. Le portail envoie chaque minute.', 'انشر استبيانًا لقائمة جهات اتصال عبر البريد أو الهاتف أو رمز QR.', 'Send a survey to a contact view by e-mail, call or QR code. The portal sends every minute.'),
+        bouton(L('Lien permanent et QR code', 'رابط دائم و QR', 'Permanent link & QR code'), { icone: 'qr', onclick: () => qr() }),
+        bouton(L('Nouvelle campagne', 'حملة جديدة', 'New campaign'), { icone: 'ajouter', p: true, onclick: () => assistant() })),
       h('div', { class: 'carte', style: { padding: 0 } }, tableau([
         { titre: L('Campagne', 'الحملة', 'Campaign'), val: c => c.inet_name },
         { titre: L('Enquête', 'الاستبيان', 'Survey'), val: c => formatted(c, '_inet_enquete_value') || '' },
+        { titre: L('Canal', 'القناة', 'Channel'), val: c => (c.inet_canaux || '').split(',').filter(Boolean).map(x => ({ email: L('E-mail', 'بريد', 'E-mail'), lien: L('Lien', 'رابط', 'Link'), telephone: L('Appel', 'هاتف', 'Call') }[x] || x)).join(', ') },
         { titre: L('Statut', 'الحالة', 'Status'), val: c => h('span', { class: 'badge ' + ({ [S.EnCours]: 'c', [S.Terminee]: 'ok', [S.Annulee]: '', [S.Planifiee]: 'att' }[c.inet_statut] || '') }, formatted(c, 'inet_statut') || '') },
         { titre: L('Envoi', 'الإرسال', 'Sending'), val: c => dateHeure(c.inet_envoile) },
         { titre: L('Progression', 'التقدم', 'Progress'), val: c => { const k = compteurs(c); return h('div', { style: { minWidth: '160px' } },
