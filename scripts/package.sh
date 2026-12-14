@@ -21,7 +21,7 @@ cp docs/schema.md docs/registration.md docs/recette.md "$P/docs/" 2>/dev/null ||
 cp docs/superpowers/specs/2026-12-07-v2-lot1-design.md "$P/docs/conception-v2.md"
 cp scripts/LISEZMOI-paquet.md "$P/LISEZMOI.md"
 A='Compiler sous Windows : sources\scripts\construire.cmd'
-printf '%s\nCustomerVoice.Plugins.dll et CustomerVoice.Workflows.dll seront copiées ici.\n' "$A" > "$P/crm/plugins/A-COMPILER.txt"
+printf '%s\nCustomerVoice.Plugins.dll sera copiée ici.\n' "$A" > "$P/crm/plugins/A-COMPILER.txt"
 printf '%s\nLe portail MVC publié sera copié ici (installé dans IIS par l installateur).\n' "$A" > "$P/portail/A-COMPILER.txt"
 printf '%s\nL installateur web publié sera copié ici (à héberger dans IIS).\n' "$A" > "$P/installateur/A-COMPILER.txt"
 

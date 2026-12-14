@@ -1,4 +1,4 @@
-using CustomerVoice;
+﻿using CustomerVoice;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,9 +29,6 @@ namespace CustomerVoice.Installer.Logique
         /// <summary>Contenu de CustomerVoice.Plugins.dll (null : absente).</summary>
         public byte[] AssemblyPlugins { get; set; }
         public string VersionPlugins { get; set; }
-        /// <summary>Contenu de CustomerVoice.Workflows.dll (null : absente).</summary>
-        public byte[] AssemblyWorkflows { get; set; }
-        public string VersionWorkflows { get; set; }
         public IReadOnlyList<WebResourceDef> WebResources { get; set; } = new WebResourceDef[0];
         /// <summary>On-prem : DOMAINE\compte du service. Online : identifiant d'application (GUID) de l'utilisateur d'application.</summary>
         public string CompteService { get; set; }
@@ -56,7 +53,7 @@ namespace CustomerVoice.Installer.Logique
         Task<bool> AuditOrganisation(CancellationToken ct);
         Task<AssemblyExistante> LireAssembly(string nom, CancellationToken ct);
         Task<IReadOnlyList<EtapeDef>> LireEtapes(CancellationToken ct);
-        /// <summary>Custom APIs de la solution déjà présentes ; null si la table customapi n'existe pas (on-prem 9.0).</summary>
+        /// <summary>Custom APIs inet_* présentes (versions précédentes, à retirer) ; null si la table customapi n'existe pas.</summary>
         Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct);
         Task<IReadOnlyList<string>> LireRoles(CancellationToken ct);
         Task<IDictionary<string, string>> LireWebResources(IEnumerable<string> noms, CancellationToken ct);
@@ -83,14 +80,14 @@ namespace CustomerVoice.Installer.Logique
             if (schema.Any(x => x.Action == ActionPlan.Creer || x.Action == ActionPlan.MettreAJour))
                 plan.Add(new ElementPlan(Categorie.Publication, "schéma", ActionPlan.MettreAJour, "publier les tables avant les plugins"));
 
+            // Composants des versions précédentes, retirés avant la mise à jour de la DLL des plugins.
+            plan.AddRange(Obsoletes.Comparer(await b.LireCustomApis(ct).ConfigureAwait(false), await b.LireAssembly(Obsoletes.AssemblyWorkflows, ct).ConfigureAwait(false)));
+
             var empreinte = o.AssemblyPlugins == null ? null : Empreinte.Sha256(o.AssemblyPlugins);
             var assembly = Plugins.ComparerAssembly(await b.LireAssembly(Plugins.Assembly, ct).ConfigureAwait(false), o.VersionPlugins, empreinte);
             plan.Add(assembly);
             if (assembly.Action != ActionPlan.Conflit) plan.AddRange(Plugins.Comparer(await b.LireEtapes(ct).ConfigureAwait(false)));
             else plan.AddRange(Plugins.Etapes.Select(e => new ElementPlan(Categorie.Etape, e.Nom, ActionPlan.Conflit, "assembly des plugins absente", e)));
-            plan.AddRange(CustomApis.Comparer(await b.LireCustomApis(ct).ConfigureAwait(false), assembly.Action != ActionPlan.Conflit));
-            plan.Add(Assemblies.Comparer(Workflows.Assembly, await b.LireAssembly(Workflows.Assembly, ct).ConfigureAwait(false), o.VersionWorkflows,
-                o.AssemblyWorkflows == null ? null : Empreinte.Sha256(o.AssemblyWorkflows)));
 
             var roles = await b.LireRoles(ct).ConfigureAwait(false);
             foreach (var r in Roles.Construire(s))
@@ -138,7 +135,7 @@ namespace CustomerVoice.Installer.Logique
                 ct.ThrowIfCancellationRequested();
                 if (e.Action == ActionPlan.AJour) continue;
                 if (e.Action == ActionPlan.Conflit) { j.Report(new LigneJournal("attention", e.Categorie + " " + e.Cible + " : " + e.Detail)); continue; }
-                j.Report(new LigneJournal("info", (e.Action == ActionPlan.Creer ? "Création " : "Mise à jour ") + e.Categorie + " " + e.Cible));
+                j.Report(new LigneJournal("info", (e.Action == ActionPlan.Creer ? "Création " : e.Action == ActionPlan.Supprimer ? "Retrait " : "Mise à jour ") + e.Categorie + " " + e.Cible));
                 try
                 {
                     await b.Executer(e, o, j, ct).ConfigureAwait(false);

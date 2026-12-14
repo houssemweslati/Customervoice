@@ -15,11 +15,8 @@ flowchart LR
     WR["8 web resources<br/>(pages Enquêtes CRM)"]
     T[("Tables inet_*")]
     P["Plugins<br/>(CustomerVoice.Plugins)"]
-    W["Activités de workflow<br/>(CustomerVoice.Workflows)"]
-    API["Custom APIs<br/>(online seulement)"]
     WR -- "Web API OData v9.0" --> T
     T -- "événements Create / Update" --> P
-    API --> P
     P -- "e-mails d'invitation" --> MAIL["Boîte aux lettres<br/>expéditrice"]
   end
   CLIENT["Client<br/>(navigateur, mobile)"] -- "lien / QR code" --> PORTAIL
@@ -33,8 +30,6 @@ flowchart LR
 |---|---|---|
 | **Web resources** | Toute l'interface interne : catalogue d'enquêtes, éditeur, règles, campagnes, questionnaire agent, retours à traiter, tableau de bord, administration | Dans le CRM (pages HTML/JS) |
 | **Plugins** | Logique serveur déclenchée par les tables : publication d'une version, préparation et envoi des invitations, exécution des règles, cycle de vie des retours | Bac à sable du CRM |
-| **Activités de workflow** | Les mêmes traitements, utilisables dans des workflows CRM | Bac à sable du CRM |
-| **Custom APIs** | Actions publiques (publier, envoyer, relancer) pour Power Automate et les intégrations | CRM online uniquement |
 | **Portail** | Pages publiques de réponse (`/survey/...`) et **planificateur** des tâches de fond | IIS, hors du CRM |
 | **Installateur** | Assistant web qui déploie tout dans une organisation | Poste d'administration |
 
@@ -45,8 +40,7 @@ flowchart LR
 | Projet | Rôle | Cible |
 |---|---|---|
 | `src/CustomerVoice.Shared` (.shproj) | Code commun **compilé dans chaque projet** : domaine, accès CRM, tâches de fond, JSON | projet partagé |
-| `src/CustomerVoice.Plugins` | Plugins CRM et Custom APIs | .NET Framework 4.6.2, signé (`CustomerVoice.snk`) |
-| `src/CustomerVoice.Workflows` | Activités de workflow (groupe « Enquêtes CRM ») | .NET Framework 4.6.2, signé |
+| `src/CustomerVoice.Plugins` | Plugins CRM | .NET Framework 4.6.2, signé (`CustomerVoice.snk`) |
 | `src/CustomerVoice.WebResources` | Les 8 web resources, construites par npm (esbuild) | Node.js 18+ |
 | `src/CustomerVoice.Portal` | Portail public + planificateur | ASP.NET MVC 5, .NET Framework 4.8 |
 | `src/CustomerVoice.Installer` | Installateur web | ASP.NET MVC 5, .NET Framework 4.8 |
@@ -76,8 +70,7 @@ CustomerVoice.sln
 │   │   ├── Crm/                         IEnquetesStore + SdkStore (FetchXML), CampagneInfo, ContactCible…
 │   │   ├── Taches/                      CampagneRunner, SuiviInvitations, EscaladeRunner, AnonymisationRunner
 │   │   └── JsonLibre.cs
-│   ├── CustomerVoice.Plugins/           PublishSurvey, Invitation, ResponseCompleted, Retour, CustomApis
-│   ├── CustomerVoice.Workflows/         Activites.cs
+│   ├── CustomerVoice.Plugins/           PublishSurvey, Invitation, ResponseCompleted, Retour
 │   ├── CustomerVoice.WebResources/
 │   │   ├── src/pages/                   accueil, editeur, regles, campagnes, questionnaire, retours, tableau, admin
 │   │   ├── src/lib/                     api (Web API), i18n, survey, conditions, campagnes, retours, tableau, rgpd, ui…
@@ -141,7 +134,7 @@ erDiagram
 
 1. Dans la page **Enquêtes**, on crée une enquête (ou on part d'un modèle) et on l'édite dans l'**éditeur** : questions par
    page, logique, thème, traductions, indicateurs.
-2. **Publier** met `inet_demandepublication` à oui (on-prem) ou appelle `inet_PublierEnquete` (online).
+2. **Publier** met le champ déclencheur `inet_demandepublication` à oui.
 3. `PublishSurveyPlugin` construit la définition SurveyJS, crée une `inet_enqueteversion` figée et la référence comme
    version publiée.
 
@@ -210,8 +203,8 @@ utilisateur ou équipe) avec un délai. `inet_regleexecution` garantit qu'une r�
 | `tableau.html` | Tableau de bord |
 | `admin.html` | Administration |
 
-Elles appellent la **Web API OData v9.0** du CRM avec les droits de l'utilisateur connecté. Les Custom APIs `inet_*` sont
-utilisées quand elles existent (online), sinon les colonnes déclencheurs (on-prem). Langue : sélecteur fr / ar / en.
+Elles appellent la **Web API OData v9.0** du CRM avec les droits de l'utilisateur connecté, et déclenchent les traitements
+serveur par des champs déclencheurs (`inet_demandepublication`, `inet_demanderelance`). Langue : sélecteur fr / ar / en.
 
 ### 5.2 Plugins (`CustomerVoice.Plugins.dll`)
 
@@ -223,17 +216,15 @@ Enregistrement détaillé : [`docs/registration.md`](docs/registration.md).
 | `InvitationPlugin` | Create `inet_invitation` pré-op + post-op ; Update (`inet_demanderelance`) | Statut, jeton, expiration, variables, exclusions ; e-mail d'invitation et de relance |
 | `ResponseCompletedPlugin` | Create / Update `inet_reponse`, post-op **asynchrone** | Scores et règles |
 | `RetourPlugin` | Update `inet_retour` (`inet_statut`) | Cycle de vie du retour, enquête de suivi |
-| Custom APIs | `inet_PublierEnquete`, `inet_EnvoyerEnquete`, `inet_RelancerInvitation` | Online uniquement |
 
 Le jeton brut n'est **jamais** stocké : seul son hash l'est ; le lien ne passe que par les variables partagées du
 pipeline, jusqu'à l'e-mail.
 
-### 5.3 Activités de workflow (`CustomerVoice.Workflows.dll`)
+Il n'y a ni Custom API ni activité de workflow : tout passe par les champs déclencheurs et par le portail. L'installateur
+retire ceux qu'une version précédente avait installés (`inet_PublierEnquete`, `inet_EnvoyerEnquete`,
+`inet_RelancerInvitation`, `CustomerVoice.Workflows.dll`) ; un composant encore utilisé par un processus est signalé, pas supprimé.
 
-Envoyer une enquête, Relancer une invitation, Expirer les invitations, Clôturer une campagne, Traiter les campagnes,
-Escalader les retours, Anonymiser les réponses. Elles partagent le code de `Shared/Taches` avec le portail.
-
-### 5.4 Portail (`CustomerVoice.Portal`)
+### 5.3 Portail (`CustomerVoice.Portal`)
 
 | Route | Rôle |
 |---|---|
@@ -253,7 +244,7 @@ Escalader les retours, Anonymiser les réponses. Elles partagent le code de `Sha
   **Un seul portail** doit tourner (pas de ferme web), sinon des invitations peuvent être créées en double.
 - **File locale** (`FileAttente`) : réponses gardées sur disque si le CRM est injoignable, rejouées ensuite.
 
-### 5.5 Installateur (`CustomerVoice.Installer`)
+### 5.4 Installateur (`CustomerVoice.Installer`)
 
 Assistant en quatre étapes, inspiré de Synchro2CRM (barre latérale sombre, thème clair / sombre) :
 
@@ -263,7 +254,7 @@ Assistant en quatre étapes, inspiré de Synchro2CRM (barre latérale sombre, th
 3. **Plan** : ce qui sera créé ou mis à jour, avant toute action. Une organisation détectée comme **production** exige
    de taper son nom exact.
 4. **Installation** (en tâche de fond, suivie en direct) : schéma, rôles et privilèges, assemblies et étapes de plugins,
-   activités de workflow, Custom APIs (online), web resources, configuration ; puis génération de
+   web resources, configuration (et retrait des Custom APIs et workflows d'une version précédente) ; puis génération de
    `installer-portail.ps1` qui installe le portail sur IIS et chiffre sa chaîne de connexion (mot de passe demandé à
    l'exécution).
 

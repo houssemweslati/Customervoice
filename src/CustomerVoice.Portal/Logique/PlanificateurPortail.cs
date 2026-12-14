@@ -7,7 +7,7 @@ namespace CustomerVoice.Portal.Logique
     /// <summary>
     /// Tâches de fond exécutées par le portail à chaque passage de son minuteur (1 min) :
     /// campagnes (lancement, envoi par lots dans la plage horaire, relances, fin), rebonds et expirations, escalades, anonymisation.
-    /// Remplace le workflow récurrent « Enquêtes · planificateur ». Un seul portail doit tourner (pas de ferme web).
+    /// Seul planificateur de la solution (ni workflow ni Custom API). Un seul portail doit tourner (pas de ferme web).
     /// </summary>
     public sealed class PlanificateurPortail
     {

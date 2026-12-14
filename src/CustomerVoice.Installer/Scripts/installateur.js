@@ -130,7 +130,7 @@
     function calculerPlan() {
         return occuper('Lecture de l\'existant…', appel('POST', 'plan', formulaire($('#formOptions')))).then(function (j) {
             var c = function (a) { return j.resume[a] || 0; };
-            var libelles = { Creer: 'à créer', MettreAJour: 'à mettre à jour', AJour: 'déjà à jour', Conflit: 'conflit(s) laissé(s) tel(s) quel(s)' };
+            var libelles = { Creer: 'à créer', MettreAJour: 'à mettre à jour', Supprimer: 'ancien(s) composant(s) à retirer', AJour: 'déjà à jour', Conflit: 'conflit(s) laissé(s) tel(s) quel(s)' };
             var pa = $('#pastilles'); pa.innerHTML = '';
             Object.keys(libelles).forEach(function (k) {
                 if (!c(k)) return;
@@ -139,7 +139,7 @@
             var tb = $('#plan tbody'); tb.innerHTML = '';
             j.elements.forEach(function (e) {
                 var tr = document.createElement('tr');
-                var noms = { Creer: 'Créer', MettreAJour: 'Mettre à jour', AJour: 'À jour', Conflit: 'Conflit' };
+                var noms = { Creer: 'Créer', MettreAJour: 'Mettre à jour', Supprimer: 'Retirer', AJour: 'À jour', Conflit: 'Conflit' };
                 [e.categorie, e.cible, e.action, e.detail || ''].forEach(function (v, i) {
                     var td = document.createElement('td');
                     if (i === 2) { var b = document.createElement('span'); b.className = 'badge ' + v; b.textContent = noms[v] || v; td.appendChild(b); td.dataset.action = v; }
@@ -157,7 +157,7 @@
     function suivre(fin) {
         lu = 0; $('#journal').textContent = ''; $('#progression').style.width = '0';
         occupe = true; boutons();
-        var total = document.querySelectorAll('#plan td[data-action=Creer], #plan td[data-action=MettreAJour]').length || 1, faits = 0;
+        var total = document.querySelectorAll('#plan td[data-action=Creer], #plan td[data-action=MettreAJour], #plan td[data-action=Supprimer]').length || 1, faits = 0;
         suivi = setInterval(function () {
             appel('GET', 'etat?depuis=' + lu).then(function (j) {
                 j.lignes.forEach(function (l) {

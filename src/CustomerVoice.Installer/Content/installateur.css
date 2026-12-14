@@ -175,3 +175,4 @@ h1 { font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
 .progress { height: 4px; }
 .barre-actions { left: 280px; }
 @media (max-width: 860px) { .barre-actions { left: 0; } }
+.badge.Supprimer { background: var(--cv-bad-bg); color: var(--cv-bad); }

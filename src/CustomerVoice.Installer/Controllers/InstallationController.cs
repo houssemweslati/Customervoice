@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.IO;
@@ -142,7 +142,7 @@ namespace CustomerVoice.Installer.Controllers
                 UrlPortail = (r.UrlPortail ?? "").Trim(), FileExpeditrice = Guid.TryParse(r.FileExpeditrice, out file) ? (Guid?)file : null,
                 ChargerDemo = r.ChargerDemo, OngletsFormulaires = r.Onglets, CompteService = (r.CompteService ?? "").Trim(),
                 AssemblyPlugins = paquet.AssemblyPlugins, VersionPlugins = paquet.VersionPlugins,
-                AssemblyWorkflows = paquet.AssemblyWorkflows, VersionWorkflows = paquet.VersionWorkflows, WebResources = paquet.WebResources,
+                WebResources = paquet.WebResources,
             };
             try
             {

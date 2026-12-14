@@ -23,7 +23,9 @@ namespace CustomerVoice.Tests.Installer
             public Guid Create(Entity e) { Crees.Add(e); return Guid.NewGuid(); }
             public Entity Retrieve(string n, Guid id, ColumnSet c) => new Entity(n, id) { ["fullname"] = "Admin", ["domainname"] = "MEDITEL\\admin" };
             public void Update(Entity e) { }
-            public void Delete(string n, Guid id) { }
+            public readonly List<string> Supprimes = new List<string>();
+            public Func<string, Exception> EchecSuppression = n => null;
+            public void Delete(string n, Guid id) { var e = EchecSuppression(n); if (e != null) throw e; Supprimes.Add(n); }
             public OrganizationResponse Execute(OrganizationRequest r)
             {
                 Requetes.Add(r);
@@ -105,13 +107,40 @@ namespace CustomerVoice.Tests.Installer
             Assert.False(s.Fetchs.Any(f => f.Contains("entity name='inet_")));
         }
 
-        [Fact] public void Custom_apis_seulement_en_ligne_meme_si_la_table_existe_on_prem()
+        [Fact] public void Anciennes_custom_apis_cherchees_partout_ou_la_table_existe()
         {
-            var onprem = new BackendSdk(new FauxService(), Schema.Charger(), "https://crmprod365.meditel.int/MeditelProd");
-            Assert.Null(onprem.LireCustomApis(CancellationToken.None).Result);
-            var cloud = new BackendSdk(new FauxService(), Schema.Charger(), "https://org.crm4.dynamics.com");
-            Assert.NotNull(cloud.LireCustomApis(CancellationToken.None).Result);
+            Assert.NotNull(new BackendSdk(new FauxService(), Schema.Charger(), "https://crmprod365.meditel.int/MeditelProd").LireCustomApis(CancellationToken.None).Result);
+            Assert.Null(new BackendSdk(new FauxService { TableExiste = t => t != "customapi" }, Schema.Charger(), "https://crm/Org").LireCustomApis(CancellationToken.None).Result);
         }
+
+        static Func<string, IEnumerable<Entity>> Trouve(params string[] entites) =>
+            f => entites.Any(n => f.Contains("entity name='" + n + "'")) ? new[] { new Entity("x", Guid.NewGuid()) } : new Entity[0];
+
+        [Fact] public void Retrait_d_une_ancienne_custom_api_supprime_l_api_puis_son_type_de_plugin()
+        {
+            var s = new FauxService { Reponses = Trouve("customapi", "plugintype") };
+            var b = new BackendSdk(s, Schema.Charger(), "https://crm/Org");
+            var j = new List<LigneJournal>();
+            b.Executer(new ElementPlan(Categorie.Obsolete, "inet_PublierEnquete", ActionPlan.Supprimer, ""), null, new Progress<LigneJournal>(j.Add), CancellationToken.None).Wait();
+            Assert.Equal("customapi,plugintype", string.Join(",", s.Supprimes));
+        }
+
+        [Fact] public void Retrait_de_l_ancienne_dll_workflows_types_puis_assembly_et_dependance_signalee_sans_bloquer()
+        {
+            var s = new FauxService { Reponses = Trouve("pluginassembly", "plugintype") };
+            new BackendSdk(s, Schema.Charger(), "https://crm/Org").Executer(new ElementPlan(Categorie.Obsolete, Obsoletes.AssemblyWorkflows, ActionPlan.Supprimer, ""), null, new Progress<LigneJournal>(_ => { }), CancellationToken.None).Wait();
+            Assert.Equal("pluginassembly", s.Supprimes.Last());
+            Assert.Contains("plugintype", s.Supprimes);
+
+            var bloque = new FauxService { Reponses = Trouve("pluginassembly", "plugintype"), EchecSuppression = n => n == "plugintype" ? new InvalidOperationException("utilisé par un processus") : null };
+            var msgs = new List<LigneJournal>();
+            var journal = new SyncProgress(msgs.Add);
+            new BackendSdk(bloque, Schema.Charger(), "https://crm/Org").Executer(new ElementPlan(Categorie.Obsolete, Obsoletes.AssemblyWorkflows, ActionPlan.Supprimer, ""), null, journal, CancellationToken.None).Wait();
+            Assert.Contains(msgs, m => m.Niveau == "attention" && m.Texte.Contains("utilisé par un processus"));
+            Assert.False(bloque.Supprimes.Contains("pluginassembly"));
+        }
+
+        sealed class SyncProgress : IProgress<LigneJournal> { readonly Action<LigneJournal> _a; public SyncProgress(Action<LigneJournal> a) { _a = a; } public void Report(LigneJournal v) { _a(v); } }
 
         [Fact] public void Profondeur_ramenee_au_niveau_autorise_par_le_privilege()
         {

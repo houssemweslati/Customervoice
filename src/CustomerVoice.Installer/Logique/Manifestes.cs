@@ -1,4 +1,4 @@
-using CustomerVoice;
+﻿using CustomerVoice;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -61,8 +61,8 @@ namespace CustomerVoice.Installer.Logique
             new EtapeDef("Enquêtes · retour (post)", P + "RetourPlugin", "Update", "inet_retour", 40, 0, "inet_statut"),
         };
 
-        /// <summary>Types à enregistrer : plugins des étapes et des Custom APIs.</summary>
-        public static IReadOnlyList<string> Types { get { return Etapes.Select(e => e.Type).Concat(CustomApis.Toutes.Select(a => a.Type)).Distinct().ToList(); } }
+        /// <summary>Types à enregistrer : plugins des étapes.</summary>
+        public static IReadOnlyList<string> Types { get { return Etapes.Select(e => e.Type).Distinct().ToList(); } }
 
         public static IReadOnlyList<ElementPlan> Comparer(IReadOnlyList<EtapeDef> existantes)
         {
@@ -82,22 +82,9 @@ namespace CustomerVoice.Installer.Logique
         }
     }
 
-    /// <summary>Custom Workflow Activities (CustomerVoice.Workflows.dll).</summary>
-    public static class Workflows
-    {
-        public const string Assembly = "CustomerVoice.Workflows";
-        public const string Groupe = "Enquêtes CRM";
-        const string P = "CustomerVoice.Workflows.";
-        public static readonly IReadOnlyList<string> Types = new[]
-        {
-            P + "EnvoyerEnquete", P + "RelancerInvitation", P + "ExpirerInvitations", P + "CloturerCampagne",
-            P + "TraiterCampagnes", P + "EscaladerRetours", P + "AnonymiserReponses",
-        };
-    }
-
     public static class Assemblies
     {
-        /// <summary>Comparaison d'une assembly (plugins ou workflows) par version et empreinte du contenu.</summary>
+        /// <summary>Comparaison d'une assembly par version et empreinte du contenu.</summary>
         public static ElementPlan Comparer(string nom, AssemblyExistante a, string version, string empreinte)
         {
             if (empreinte == null) return new ElementPlan(Categorie.Assembly, nom, ActionPlan.Conflit, nom + ".dll absente du dossier crm\\plugins : compiler sous Windows (voir LISEZMOI)");
@@ -107,52 +94,32 @@ namespace CustomerVoice.Installer.Logique
         }
     }
 
-    // ---------- Custom APIs (online, ou on-prem si la table customapi existe) ----------
+    // ---------- Composants retirés (versions précédentes) ----------
 
-    /// <summary>Types Dataverse des paramètres : 0 Boolean, 7 Integer, 10 String, 12 Guid.</summary>
-    public sealed class ParametreApi
+    /// <summary>
+    /// Composants installés par les versions précédentes et retirés de la solution : Custom APIs et DLL des activités de
+    /// workflow (le portail fait désormais le travail planifié). Seuls ces noms exacts sont supprimés, avant la mise à jour
+    /// de la DLL des plugins (elle ne contient plus les types des Custom APIs).
+    /// </summary>
+    public static class Obsoletes
     {
-        public ParametreApi(string nom, int type, bool facultatif = false, string description = null) { Nom = nom; Type = type; Facultatif = facultatif; Description = description ?? nom; }
-        public string Nom { get; }
-        public int Type { get; }
-        public bool Facultatif { get; }
-        public string Description { get; }
-    }
-
-    public sealed class CustomApiDef
-    {
-        public CustomApiDef(string nomUnique, string libelle, string description, string type, IReadOnlyList<ParametreApi> entrees, IReadOnlyList<ParametreApi> sorties)
-        { NomUnique = nomUnique; Libelle = libelle; Description = description; Type = type; Entrees = entrees; Sorties = sorties; }
-        public string NomUnique { get; }
-        public string Libelle { get; }
-        public string Description { get; }
-        public string Type { get; }
-        public IReadOnlyList<ParametreApi> Entrees { get; }
-        public IReadOnlyList<ParametreApi> Sorties { get; }
-    }
-
-    public static class CustomApis
-    {
-        public const int Booleen = 0, Entier = 7, Texte = 10, Guid = 12;
-
-        public static readonly IReadOnlyList<CustomApiDef> Toutes = new[]
+        public static readonly IReadOnlyList<string> CustomApis = new[] { "inet_PublierEnquete", "inet_EnvoyerEnquete", "inet_RelancerInvitation" };
+        public static readonly IReadOnlyDictionary<string, string> TypesCustomApis = new Dictionary<string, string>
         {
-            new CustomApiDef("inet_PublierEnquete", "Publier une enquête", "Publie une nouvelle version figée de l'enquête (erreurs : une par ligne).", "CustomerVoice.Plugins.PublierEnqueteApi",
-                new[] { new ParametreApi("EnqueteId", Guid) }, new[] { new ParametreApi("VersionId", Guid), new ParametreApi("Numero", Entier) }),
-            new CustomApiDef("inet_EnvoyerEnquete", "Envoyer une enquête", "Crée une invitation pour un contact (exclusions appliquées) et envoie l'e-mail.", "CustomerVoice.Plugins.EnvoyerEnqueteApi",
-                new[] { new ParametreApi("EnqueteId", Guid), new ParametreApi("ContactId", Guid), new ParametreApi("Canal", Entier, true), new ParametreApi("IncidentId", Guid, true) },
-                new[] { new ParametreApi("InvitationId", Guid), new ParametreApi("Statut", Entier), new ParametreApi("Motif", Entier) }),
-            new CustomApiDef("inet_RelancerInvitation", "Relancer une invitation", "Relance avec un nouveau lien si la relance est permise.", "CustomerVoice.Plugins.RelancerInvitationApi",
-                new[] { new ParametreApi("InvitationId", Guid) }, new[] { new ParametreApi("Relancee", Booleen) }),
+            { "inet_PublierEnquete", "CustomerVoice.Plugins.PublierEnqueteApi" },
+            { "inet_EnvoyerEnquete", "CustomerVoice.Plugins.EnvoyerEnqueteApi" },
+            { "inet_RelancerInvitation", "CustomerVoice.Plugins.RelancerInvitationApi" },
         };
+        public const string AssemblyWorkflows = "CustomerVoice.Workflows";
 
-        /// <summary>existantes = null : la table customapi n'existe pas (on-prem 9.0) → rien à faire.</summary>
-        public static IReadOnlyList<ElementPlan> Comparer(IReadOnlyList<string> existantes, bool assemblyDisponible)
+        /// <param name="customApis">Custom APIs inet_* présentes (null : pas de table customapi).</param>
+        public static IReadOnlyList<ElementPlan> Comparer(IReadOnlyList<string> customApis, AssemblyExistante workflows)
         {
-            if (existantes == null) return new[] { new ElementPlan(Categorie.CustomApi, "Custom APIs", ActionPlan.AJour, "non disponibles sur cette version (déclencheurs de colonnes utilisés)") };
-            return Toutes.Select(a => !assemblyDisponible
-                ? new ElementPlan(Categorie.CustomApi, a.NomUnique, ActionPlan.Conflit, "assembly des plugins absente", a)
-                : new ElementPlan(Categorie.CustomApi, a.NomUnique, existantes.Contains(a.NomUnique) ? ActionPlan.AJour : ActionPlan.Creer, a.Libelle, a)).ToList();
+            var r = new List<ElementPlan>();
+            foreach (var a in CustomApis)
+                if (customApis != null && customApis.Contains(a)) r.Add(new ElementPlan(Categorie.Obsolete, a, ActionPlan.Supprimer, "Custom API retirée (pages : champs déclencheurs)"));
+            if (workflows != null && workflows.Existe) r.Add(new ElementPlan(Categorie.Obsolete, AssemblyWorkflows, ActionPlan.Supprimer, "activités de workflow retirées (le portail fait le travail planifié)"));
+            return r;
         }
     }
 

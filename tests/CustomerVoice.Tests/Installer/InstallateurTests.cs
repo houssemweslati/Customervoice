@@ -36,7 +36,7 @@ namespace CustomerVoice.Tests.Installer
                 ? Directory.GetFiles(Path.Combine(r, dossier), motif, SearchOption.AllDirectories).Where(f => !f.Contains("/obj/") && !f.Contains("/bin/") && !f.Contains("node_modules"))
                 : Enumerable.Empty<string>();
             var sources = new[] { Path.Combine(r, "src/CustomerVoice.Plugins/Crm/Fields.cs") }
-                .Concat(fichiers("src/CustomerVoice.Shared", "*.cs")).Concat(fichiers("src/CustomerVoice.Portal", "*.cs")).Concat(fichiers("src/CustomerVoice.Workflows", "*.cs"))
+                .Concat(fichiers("src/CustomerVoice.Shared", "*.cs")).Concat(fichiers("src/CustomerVoice.Portal", "*.cs"))
                 .Concat(fichiers("src/CustomerVoice.Portal", "*.cshtml")).Concat(fichiers("src/CustomerVoice.WebResources/src", "*.js"));
             var manquants = new SortedSet<string>();
             foreach (var f in sources)
@@ -224,10 +224,13 @@ namespace CustomerVoice.Tests.Installer
                 ? new EtatSchema(s.Tables.ToDictionary(t => t.Nom, t => new TableExistante(t.Activites, t.Colonnes.ToDictionary(c => c.Nom, c => new ColonneExistante(c.Type, c.Longueur, c.Libelle, c.Options.Select(o => o.Valeur).ToList())), t.Cles.Select(k => k.Nom).ToList(), true)))
                 : new EtatSchema(new Dictionary<string, TableExistante>()));
             public Task<bool> AuditOrganisation(CancellationToken ct) => Task.FromResult(Installe);
-            public Task<AssemblyExistante> LireAssembly(string nom, CancellationToken ct) => Task.FromResult(new AssemblyExistante(Installe, "2.0.0.0", Installe ? Empreinte.Sha256(new byte[] { 1 }) : null));
+            public bool AnciensComposants;
+            public Task<AssemblyExistante> LireAssembly(string nom, CancellationToken ct) => Task.FromResult(nom == Obsoletes.AssemblyWorkflows
+                ? new AssemblyExistante(AnciensComposants, "1.0.0.0", null)
+                : new AssemblyExistante(Installe, "2.0.0.0", Installe ? Empreinte.Sha256(new byte[] { 1 }) : null));
             public Task<IReadOnlyList<EtapeDef>> LireEtapes(CancellationToken ct) => Task.FromResult<IReadOnlyList<EtapeDef>>(Installe ? Plugins.Etapes : new EtapeDef[0]);
             public bool CloudApis;
-            public Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(CloudApis ? (Installe ? CustomApis.Toutes.Select(a => a.NomUnique).ToList() : new List<string>()) : null);
+            public Task<IReadOnlyList<string>> LireCustomApis(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(CloudApis ? (AnciensComposants ? Obsoletes.CustomApis.ToList() : new List<string>()) : null);
             public Task<IReadOnlyList<string>> LireRoles(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Installe ? Roles.Construire(_s).Select(r => r.Nom).ToList() : new List<string>());
             public Task<IDictionary<string, string>> LireWebResources(IEnumerable<string> n, CancellationToken ct) => Task.FromResult<IDictionary<string, string>>(Installe ? new Dictionary<string, string> { ["inet_/enquetes/accueil.html"] = Convert.ToBase64String(new byte[] { 2 }) } : new Dictionary<string, string>());
             public Task<bool> ApplicationExiste(CancellationToken ct) => Task.FromResult(Installe);
@@ -275,7 +278,6 @@ namespace CustomerVoice.Tests.Installer
             var b = new FauxBackend();
             var plan = await Planificateur.Construire(b, Schema.Charger(), Options(assembly: false), default);
             Assert.Equal(ActionPlan.Conflit, plan.Single(x => x.Categorie == Categorie.Assembly && x.Cible == Plugins.Assembly).Action);
-            Assert.Equal(ActionPlan.Conflit, plan.Single(x => x.Cible == CustomerVoice.Installer.Logique.Workflows.Assembly).Action);
             Assert.True(plan.Where(x => x.Categorie == Categorie.Etape).All(x => x.Action == ActionPlan.Conflit));
             var j = new Journal();
             Assert.True((await Executeur.Executer(plan, b, Options(assembly: false), j, default)).Reussi);
@@ -313,18 +315,26 @@ namespace CustomerVoice.Tests.Installer
             Assert.Contains("$webresource:inet_/enquetes/tableau.html", Application.PlanDeSite());
         }
 
-        [Fact] public async Task Custom_apis_creees_en_ligne_ignorees_on_prem()
+        [Fact] public async Task Anciennes_custom_apis_et_dll_workflows_retirees_avant_la_dll_des_plugins()
         {
-            var onprem = await Planificateur.Construire(new FauxBackend(), Schema.Charger(), Options(), default);
-            Assert.Equal(ActionPlan.AJour, onprem.Single(x => x.Categorie == Categorie.CustomApi).Action);
-            var b = new FauxBackend { CloudApis = true };
-            var cloud = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
-            Assert.Equal(3, cloud.Count(x => x.Categorie == Categorie.CustomApi && x.Action == ActionPlan.Creer));
-            await Executeur.Executer(cloud, b, Options(), new Journal(), default);
-            var i = b.Executes.FindIndex(x => x.StartsWith("CustomApi"));
-            Assert.True(i > b.Executes.FindLastIndex(x => x.StartsWith("Etape")) && i < b.Executes.FindIndex(x => x.StartsWith("Role")));
-            Assert.True(Plugins.Types.Contains("CustomerVoice.Plugins.PublierEnqueteApi"));
-            Assert.True(CustomApis.Comparer(new List<string>(), false).All(x => x.Action == ActionPlan.Conflit));
+            var b = new FauxBackend { CloudApis = true, AnciensComposants = true };
+            var plan = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
+            var obs = plan.Where(x => x.Categorie == Categorie.Obsolete).ToList();
+            Assert.Equal(new[] { "inet_PublierEnquete", "inet_EnvoyerEnquete", "inet_RelancerInvitation", "CustomerVoice.Workflows" }, obs.Select(x => x.Cible));
+            Assert.True(obs.All(x => x.Action == ActionPlan.Supprimer));
+            await Executeur.Executer(plan, b, Options(), new Journal(), default);
+            Assert.True(b.Executes.FindLastIndex(x => x.StartsWith("Obsolete")) < b.Executes.FindIndex(x => x == "Assembly:" + Plugins.Assembly));
+        }
+
+        [Fact] public async Task Sans_anciens_composants_rien_a_retirer_ni_custom_api_ni_workflow()
+        {
+            foreach (var cloud in new[] { false, true })
+            {
+                var plan = await Planificateur.Construire(new FauxBackend { CloudApis = cloud }, Schema.Charger(), Options(), default);
+                Assert.False(plan.Any(x => x.Categorie == Categorie.Obsolete));
+                Assert.False(plan.Any(x => x.Cible == Obsoletes.AssemblyWorkflows));
+            }
+            Assert.False(Plugins.Types.Any(t => t.EndsWith("Api")));
         }
     }
 }

@@ -18,33 +18,15 @@ Images : les étapes avec image avant fonctionnent aussi sans elle (le plugin re
 
 Les étapes asynchrones : cocher « Supprimer la tâche système en cas de succès » selon la politique de l'organisation.
 
-## Custom APIs (Dataverse online, ou on-prem quand la table `customapi` existe)
+## Ni Custom API ni activité de workflow
 
-Enregistrées par l'installateur, non liées, de type action, exécutées par l'assembly `CustomerVoice.Plugins` (aucune étape à enregistrer) :
+Les pages déclenchent les traitements par des champs (`inet_demandepublication`, création d'invitation,
+`inet_demanderelance`) et le portail exécute le travail planifié. L'installateur retire les composants d'une version
+précédente : Custom APIs `inet_PublierEnquete`, `inet_EnvoyerEnquete`, `inet_RelancerInvitation` (et leurs types de plugin),
+puis l'assembly `CustomerVoice.Workflows` (un processus qui l'utilise encore est signalé dans le journal, sans bloquer).
 
-| Nom unique | Type de plugin | Entrées | Sorties |
-|---|---|---|---|
-| `inet_PublierEnquete` | `CustomerVoice.Plugins.PublierEnqueteApi` | `EnqueteId` (Guid) | `VersionId` (Guid), `Numero` (Integer) |
-| `inet_EnvoyerEnquete` | `CustomerVoice.Plugins.EnvoyerEnqueteApi` | `EnqueteId`, `ContactId` (Guid) ; `Canal` (Integer, 1 e-mail / 2 téléphone), `IncidentId` (Guid) facultatifs | `InvitationId` (Guid), `Statut`, `Motif` (Integer) |
-| `inet_RelancerInvitation` | `CustomerVoice.Plugins.RelancerInvitationApi` | `InvitationId` (Guid) | `Relancee` (Boolean) |
+## Planification
 
-Elles passent par les déclencheurs déjà en place (`inet_demandepublication`, création d'invitation, `inet_demanderelance`) :
-mêmes contrôles et mêmes plugins qu'en on-prem 9.0. L'éditeur appelle `inet_PublierEnquete` quand elle existe, sinon le déclencheur de colonne.
-
-## Activités de workflow (`CustomerVoice.Workflows.dll`)
-
-Enregistrées par l'installateur dans le groupe **Enquêtes CRM** (assembly signé, bac à sable) :
-
-| Activité | Entrées | Sorties |
-|---|---|---|
-| Envoyer une enquête | Enquête, Contact, Incident (facultatif), Canal | Invitation, Statut |
-| Relancer une invitation | Invitation | Relancée |
-| Expirer les invitations | — | Nombre |
-| Clôturer une campagne | Campagne | — |
-| Traiter les campagnes | Fuseau (défaut « W. Central Africa Standard Time »), Lot (50) | Dernière erreur |
-| Escalader les retours | — | Nombre |
-| Anonymiser les réponses | Lot (200) | Nombre |
-
-Planification : c'est le **portail** qui exécute ces tâches à chaque passage de son minuteur (toutes les minutes) :
+C'est le **portail** qui exécute les tâches planifiées à chaque passage de son minuteur (toutes les minutes) :
 campagnes, rebonds et expirations, escalades, anonymisation (`PlanificateurPortail`). Fuseau des plages d'envoi : `CustomerVoice:Fuseau`
-dans le Web.config du portail. Les activités restent disponibles pour un workflow manuel. Un seul portail doit tourner.
+dans le Web.config du portail. Un seul portail doit tourner.

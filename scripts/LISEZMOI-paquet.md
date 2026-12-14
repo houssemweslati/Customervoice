@@ -7,10 +7,10 @@
 | Dossier | Contenu |
 |---|---|
 | `crm/webresources/` | Les 8 web resources (`inet_/enquetes/*.html` et `*.js`), prêtes à déposer |
-| `crm/plugins/` | `CustomerVoice.Plugins.dll` et `CustomerVoice.Workflows.dll` après compilation |
+| `crm/plugins/` | `CustomerVoice.Plugins.dll` après compilation |
 | `portail/` | Portail public ASP.NET MVC 5 (.NET Framework 4.8) publié, après compilation |
 | `installateur/` | Installateur web ASP.NET MVC 5 publié (paquet inclus dans `App_Data\paquet`), après compilation |
-| `sources/` | `CustomerVoice.sln` : Shared (.shproj), Plugins, Workflows, WebResources, Portal, Installer, tests |
+| `sources/` | `CustomerVoice.sln` : Shared (.shproj), Plugins, WebResources, Portal, Installer, tests |
 | `docs/` | Schéma, enregistrement des plugins, recette, conception |
 
 ## 1. Compiler (une fois, sous Windows)
