@@ -2,7 +2,8 @@
 // avec le journal des exécutions.
 import { api, ref, lookupId, formatted } from '../lib/api.js';
 import { L, lib, dateHeure } from '../lib/i18n.js';
-import { h, page, data, lien, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, chargement } from '../lib/ui.js';
+import { h, page, data, lien, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, chargement, bouton, boutonIcone } from '../lib/ui.js';
+import { svgIcone } from '../lib/icones.js';
 import * as M from '../lib/model.js';
 import { saisieCondition, decrireCondition } from '../lib/conditions.js';
 import { chargerEnquete, chargerQuestions } from '../lib/enquetes.js';
@@ -39,21 +40,38 @@ async function charger() {
     const regles = await api().list('inet_regle', '$select=inet_regleid,inet_name,inet_conditions,inet_typeaction,inet_titremodele,_inet_file_value,inet_priorite,_inet_destinataire_value,inet_active,'
       + 'inet_delaiheures,inet_attribution,_inet_attribueutilisateur_value,_inet_attribueequipe_value,inet_escaladeheures,_inet_escaladeutilisateur_value'
       + '&$filter=_inet_enquete_value eq ' + enqueteId + '&$orderby=inet_name');
+    const ET = L(' et ', ' و ', ' and '), OU = L(' ou ', ' أو ', ' or ');
+    const ton = { 1: 'err', 2: 'c', 3: 'c', 4: 'att' };
+    const carte = r => {
+      const p = M.parseRegle(r.inet_conditions);
+      const qui = r.inet_attribution === 2 ? formatted(r, '_inet_attribueutilisateur_value') : r.inet_attribution === 3 ? formatted(r, '_inet_attribueequipe_value')
+        : r.inet_typeaction === 1 && r._inet_file_value ? formatted(r, '_inet_file_value') : lib(ATTRIBUTIONS.find(a => a.v === r.inet_attribution) || ATTRIBUTIONS[0]);
+      const delai = r.inet_delaiheures ? L('Délai ', 'المهلة ', 'Due in ') + r.inet_delaiheures + ' h' + (r.inet_escaladeheures ? L(', escalade après ', '، تصعيد بعد ', ', escalation after ') + r.inet_escaladeheures + ' h' : '') : null;
+      return h('div', { class: 'carte rg-carte', tabindex: '0', role: 'button', 'aria-label': L('Modifier la règle ', 'تعديل القاعدة ', 'Edit rule ') + r.inet_name,
+        onclick: () => editer(r), onkeydown: e => { if (e.key === 'Enter') editer(r); } },
+        h('div', { class: 'ligne', style: { flexWrap: 'nowrap', gap: '12px' } },
+          h('span', { class: 'pastille-ic', style: { background: 'var(--att-cont)', color: '#5a2b00', width: '40px', height: '40px' }, html: svgIcone('regle', 22) }),
+          h('h3', { style: { margin: '0', flex: '1', minWidth: '0' } }, r.inet_name),
+          h('span', { class: 'badge ' + (r.inet_active ? 'ok' : '') }, r.inet_active ? L('Active', 'نشطة', 'Active') : L('Inactive', 'غير نشطة', 'Inactive')),
+          boutonIcone('horloge', L('Journal des exécutions', 'سجل التنفيذ', 'Run log'), { onclick: e => { e.stopPropagation(); journal(r); } }),
+          boutonIcone('supprimer', L('Supprimer', 'حذف', 'Delete'), { onclick: e => { e.stopPropagation(); supprimer(r); } })),
+        h('div', { class: 'rg-ligne' }, h('span', { class: 'rg-mot' }, L('SI', 'إذا', 'IF')), h('span', {}, p.conditions.map(decrireCondition).join(p.logique === 'ou' ? OU : ET) || '—')),
+        h('div', { class: 'rg-ligne' }, h('span', { class: 'rg-mot' }, L('ALORS', 'إذن', 'THEN')),
+          h('span', { class: 'badge ' + (ton[r.inet_typeaction] || 'c') }, lib(ACTIONS.find(a => a.v === r.inet_typeaction) || ACTIONS[0]))),
+        h('div', { class: 'ligne petit', style: { gap: '16px' } },
+          h('span', { class: 'ligne', style: { gap: '6px' } }, h('span', { html: svgIcone('personne', 18), style: { display: 'flex' } }), qui || '—'),
+          delai ? h('span', { class: 'ligne', style: { gap: '6px' } }, h('span', { html: svgIcone('horloge', 18), style: { display: 'flex' } }), delai) : null));
+    };
     vider(zone).append(
-      h('div', { class: 'ligne', style: { justifyContent: 'space-between' } },
-        h('div', {}, h('h1', { style: { marginBottom: 0 } }, L('Règles', 'القواعد', 'Rules')), h('a', { href: lien('editeur', enqueteId) }, '← ' + enquete.inet_name)),
-        h('button', { class: 'p', onclick: () => editer(null) }, L('Nouvelle règle', 'قاعدة جديدة', 'New rule'))),
-      h('p', { class: 'petit' }, L('Chaque règle est évaluée une fois par réponse terminée. Une règle vraie n\'est jamais exécutée deux fois pour la même réponse.',
-        'تُقيَّم كل قاعدة مرة لكل إجابة.', 'Each rule is evaluated once per completed response and never runs twice for the same response.')),
-      h('div', { class: 'carte', style: { padding: 0 } }, tableau([
-        { titre: L('Nom', 'الاسم', 'Name'), val: r => r.inet_name },
-        { titre: L('Si', 'إذا', 'If'), val: r => { const p = M.parseRegle(r.inet_conditions); return p.conditions.map(decrireCondition).join(p.logique === 'ou' ? L(' ou ', ' أو ', ' or ') : L(' et ', ' و ', ' and ')); } },
-        { titre: L('Alors', 'إذن', 'Then'), val: r => lib(ACTIONS.find(a => a.v === r.inet_typeaction) || ACTIONS[0]) },
-        { titre: L('Active', 'نشطة', 'Active'), val: r => h('span', { class: 'badge ' + (r.inet_active ? 'ok' : '') }, r.inet_active ? L('oui', 'نعم', 'yes') : L('non', 'لا', 'no')) },
-        { titre: '', val: r => h('span', { class: 'ligne' },
-          h('button', { class: 'lien', onclick: e => { e.stopPropagation(); journal(r); } }, L('Journal', 'السجل', 'Log')),
-          h('button', { class: 'lien d', onclick: e => { e.stopPropagation(); supprimer(r); } }, L('Supprimer', 'حذف', 'Delete'))) },
-      ], regles, r => editer(r))));
+      h('style', {}, '.rg-carte{cursor:pointer;display:flex;flex-direction:column;gap:12px}.rg-carte:hover,.rg-carte:focus-visible{border-color:var(--c);outline:none}'
+        + '.rg-ligne{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:15px}.rg-mot{font-weight:500;color:var(--gris);width:56px;font-size:13px}'),
+      h('div', { class: 'entete' },
+        boutonIcone('retour', L('Retour à l\'éditeur', 'العودة إلى المحرر', 'Back to editor'), { href: lien('editeur', enqueteId) }),
+        h('div', { style: { flex: '1 1 300px', minWidth: '0' } }, h('h1', { style: { margin: '0' } }, L('Règles', 'القواعد', 'Rules')),
+          h('p', { class: 'sous-titre' }, enquete.inet_name + ' — ' + L('actions déclenchées à chaque réponse terminée, une seule fois par réponse.', 'إجراءات تُنفَّذ مرة واحدة لكل إجابة.', 'actions run once per completed response.'))),
+        bouton(L('Nouvelle règle', 'قاعدة جديدة', 'New rule'), { icone: 'ajouter', p: true, onclick: () => editer(null) })),
+      regles.length ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '0' } }, regles.map(carte))
+        : h('div', { class: 'carte vide' }, L('Aucune règle. Créez-en une pour agir sur les réponses insatisfaites.', 'لا توجد قواعد.', 'No rules yet.')));
   } catch (e) { vider(zone); erreur(e); }
 }
 
