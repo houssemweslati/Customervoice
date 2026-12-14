@@ -1,6 +1,6 @@
 @echo off
 rem Compile sous Windows toute la solution CustomerVoice.sln et prépare le paquet :
-rem   crm\plugins\CustomerVoice.Plugins.dll et CustomerVoice.Workflows.dll (net462, signées),
+rem   crm\plugins\CustomerVoice.Plugins.dll (net462, signée),
 rem   portail\  : portail public MVC publié (à installer dans IIS avec installer-portail.ps1 produit par l'installateur),
 rem   installateur\ : installateur web MVC publié (à héberger dans IIS), paquet inclus dans App_Data\paquet.
 rem Prérequis : Visual Studio 2022+ ou Build Tools avec les charges « Développement web et ASP.NET » et « .NET desktop »,
@@ -13,10 +13,9 @@ if not defined MSBUILD ( echo MSBuild introuvable : installez Visual Studio ou l
 pushd "%RACINE%"
 echo === Solution CustomerVoice.sln (Release) ===
 "%MSBUILD%" CustomerVoice.sln -restore -m -v:m -p:Configuration=Release || goto :erreur
-echo === Plugins et workflows ===
+echo === Plugins ===
 if not exist "%SORTIE%\crm\plugins" mkdir "%SORTIE%\crm\plugins"
 copy /Y src\CustomerVoice.Plugins\bin\Release\net462\CustomerVoice.Plugins.dll "%SORTIE%\crm\plugins\" >nul || goto :erreur
-copy /Y src\CustomerVoice.Workflows\bin\Release\net462\CustomerVoice.Workflows.dll "%SORTIE%\crm\plugins\" >nul || goto :erreur
 echo === Portail (dossier « portail ») ===
 "%MSBUILD%" src\CustomerVoice.Portal\CustomerVoice.Portal.csproj -v:m -p:Configuration=Release -p:DeployOnBuild=true -p:WebPublishMethod=FileSystem -p:PublishUrl="%SORTIE%\portail" -p:DeleteExistingFiles=true || goto :erreur
 echo === Installateur web (dossier « installateur ») ===

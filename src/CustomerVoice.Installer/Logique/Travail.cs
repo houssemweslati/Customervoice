@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -60,8 +60,6 @@ namespace CustomerVoice.Installer.Logique
         public IReadOnlyList<WebResourceDef> WebResources { get; private set; }
         public byte[] AssemblyPlugins { get; private set; }
         public string VersionPlugins { get; private set; }
-        public byte[] AssemblyWorkflows { get; private set; }
-        public string VersionWorkflows { get; private set; }
         public string Description { get; private set; }
 
         public static Paquet Lire(string dossier)
@@ -75,25 +73,23 @@ namespace CustomerVoice.Installer.Logique
             p.WebResources = LireWebResources(Path.Combine(dossier, "webresources"));
             string v;
             p.AssemblyPlugins = Dll(Path.Combine(dossier, "plugins", Plugins.Assembly + ".dll"), out v); p.VersionPlugins = v;
-            p.AssemblyWorkflows = Dll(Path.Combine(dossier, "plugins", Workflows.Assembly + ".dll"), out v); p.VersionWorkflows = v;
             p.Decrire(null);
             return p;
         }
 
         /// <summary>
         /// Paquet du site (App_Data\paquet) ; ce qui y manque est pris dans la solution compilée quand le site tourne depuis
-        /// le dépôt (Visual Studio) : src\CustomerVoice.Plugins|Workflows\bin\(Release|Debug)\net462 et crm\webresources.
+        /// le dépôt (Visual Studio) : src\CustomerVoice.Plugins\bin\(Release|Debug)\net462 et crm\webresources.
         /// </summary>
         public static Paquet Trouver(string dossierPaquet, string racineSite)
         {
             var p = Lire(dossierPaquet);
-            if (p.AssemblyPlugins != null && p.AssemblyWorkflows != null && p.WebResources.Count > 0) return p;
+            if (p.AssemblyPlugins != null && p.WebResources.Count > 0) return p;
             var depot = Depot(racineSite);
             if (depot == null) return p;
             if (p.WebResources.Count == 0) p.WebResources = LireWebResources(Path.Combine(depot, "crm", "webresources"));
             string v;
             if (p.AssemblyPlugins == null) { p.AssemblyPlugins = Dll(Compilee(depot, Plugins.Assembly), out v); p.VersionPlugins = v; }
-            if (p.AssemblyWorkflows == null) { p.AssemblyWorkflows = Dll(Compilee(depot, Workflows.Assembly), out v); p.VersionWorkflows = v; }
             p.Decrire(depot);
             return p;
         }
@@ -131,7 +127,6 @@ namespace CustomerVoice.Installer.Logique
             var l = new List<string>
             {
                 AssemblyPlugins != null ? "✓ " + Plugins.Assembly + ".dll " + VersionPlugins : "⚠ " + Plugins.Assembly + ".dll absente : les étapes ne seront pas enregistrées (compilez la solution).",
-                AssemblyWorkflows != null ? "✓ " + Workflows.Assembly + ".dll " + VersionWorkflows : "⚠ " + Workflows.Assembly + ".dll absente : activités de workflow non enregistrées (compilez la solution).",
                 (WebResources.Count > 0 ? "✓ " : "⚠ ") + WebResources.Count + " web resource(s)",
             };
             if (depot != null) l.Add("ℹ Fichiers manquants du paquet pris dans la compilation de la solution (" + depot + ").");

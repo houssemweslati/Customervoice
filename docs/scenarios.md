@@ -32,7 +32,7 @@ flowchart TD
   C --> D["3. Plan<br/>ce qui sera créé, rien n'est écrit"]
   D --> X{"Organisation de production ?"}
   X -->|oui| Y["Recopier le nom exact"] --> E
-  X -->|non| E["4. Installation<br/>tables, rôles, plugins, workflows,<br/>web resources, application"]
+  X -->|non| E["4. Installation<br/>tables, rôles, plugins,<br/>web resources, application"]
   E --> F["Générer installer-portail.ps1"]
   F --> G["Serveur IIS : site HTTPS, pool,<br/>chaîne de connexion chiffrée"]
   G --> H["Administration › Configuration<br/>URL du portail, langue, consentement"]
@@ -56,7 +56,7 @@ sequenceDiagram
   Resp->>Ed: Règles (SI note ≤ … ALORS …)
   Ed->>CRM: Create inet_regle
   Resp->>Ed: Publier
-  Ed->>CRM: inet_demandepublication = oui (ou inet_PublierEnquete en ligne)
+  Ed->>CRM: inet_demandepublication = oui
   CRM->>Pub: Update inet_enquete (pré-opération)
   Pub->>Pub: Contrôles (libellés de chaque langue, clés, conditions)
   Pub->>CRM: Create inet_enqueteversion (définition SurveyJS figée)
@@ -195,7 +195,7 @@ Les autres actions de règle créent un incident, une tâche ou une notification
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Creee: campagne, agent ou API
+  [*] --> Creee: campagne ou agent
   Creee --> Ignoree: désinscrit, sans consentement,<br/>sollicité récemment
   Creee --> Envoyee: e-mail envoyé
   Envoyee --> Rebond: adresse en échec

@@ -1,4 +1,4 @@
-using CustomerVoice;
+﻿using CustomerVoice;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -162,9 +162,9 @@ namespace CustomerVoice.Installer.Logique
         public IDictionary<string, TableExistante> Tables { get; }
     }
 
-    public enum ActionPlan { Creer, MettreAJour, AJour, Conflit }
+    public enum ActionPlan { Creer, MettreAJour, AJour, Conflit, Supprimer }
 
-    public enum Categorie { Solution, Table, Colonne, Cle, Publication, Assembly, Etape, CustomApi, Role, WebResource, Application, Formulaire, Audit, Reference, Configuration, CompteService, Verification, Demo }
+    public enum Categorie { Solution, Table, Colonne, Cle, Publication, Assembly, Etape, Obsolete, Role, WebResource, Application, Formulaire, Audit, Reference, Configuration, CompteService, Verification, Demo }
 
     /// <summary>Élément du plan d'installation ; Definition porte l'objet à créer ou à mettre à jour.</summary>
     public sealed class ElementPlan

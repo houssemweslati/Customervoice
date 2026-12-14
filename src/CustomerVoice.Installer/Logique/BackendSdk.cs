@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -262,27 +262,35 @@ namespace CustomerVoice.Installer.Logique
         {
             return Async<IReadOnlyList<string>>(() =>
             {
-                // Custom APIs : en ligne uniquement. On-prem 9.x peut avoir la table customapi sans en accepter tous les types
-                // de paramètres (Guid refusé) ; les pages passent alors par leur repli (colonne inet_demandepublication).
-                if (_url.IndexOf(".dynamics.com", StringComparison.OrdinalIgnoreCase) < 0) return null;
+                // Anciennes Custom APIs à retirer, partout où la table existe (une installation sur site a pu en créer en partie).
                 if (EntiteOuNull("customapi", EntityFilters.Entity) == null) return null;
                 return Liste("customapi", "uniquename", C("uniquename", "like", "inet[_]%")).Select(a => Val<string>(a, "uniquename")).ToList();
             }, ct);
         }
 
-        /// <summary>Custom API non liée, action (pas une fonction), exécutée par le plugin indiqué ; paramètres et propriétés de réponse.</summary>
-        void CustomApi(CustomApiDef a)
+        /// <summary>Retire un composant des versions précédentes ; une dépendance (processus qui l'utilise) est signalée sans bloquer.</summary>
+        void SupprimerObsolete(ElementPlan e, IProgress<LigneJournal> j)
         {
-            var type = Premier("plugintype", "plugintypeid", C("typename", "eq", a.Type)) ?? throw new InvalidOperationException("Type de plugin introuvable : " + a.Type);
-            var id = CreerDansSolution(Enregistrement("customapi", "uniquename", a.NomUnique, "name", a.NomUnique, "displayname", a.Libelle, "description", a.Description,
-                "bindingtype", new OptionSetValue(0), "isfunction", false, "isprivate", false, "allowedcustomprocessingsteptype", new OptionSetValue(0),
-                "plugintypeid", new EntityReference("plugintype", type.Id)));
-            foreach (var p in a.Entrees)
-                CreerDansSolution(Enregistrement("customapirequestparameter", "uniquename", p.Nom, "name", a.NomUnique + "." + p.Nom, "displayname", p.Nom, "description", p.Description,
-                    "type", new OptionSetValue(p.Type), "isoptional", p.Facultatif, "customapiid", new EntityReference("customapi", id)));
-            foreach (var p in a.Sorties)
-                CreerDansSolution(Enregistrement("customapiresponseproperty", "uniquename", p.Nom, "name", a.NomUnique + "." + p.Nom, "displayname", p.Nom, "description", p.Description,
-                    "type", new OptionSetValue(p.Type), "customapiid", new EntityReference("customapi", id)));
+            try
+            {
+                if (e.Cible == Obsoletes.AssemblyWorkflows)
+                {
+                    var a = Premier("pluginassembly", "pluginassemblyid", C("name", "eq", Obsoletes.AssemblyWorkflows));
+                    if (a == null) return;
+                    foreach (var t in Liste("plugintype", "plugintypeid", C("pluginassemblyid", "eq", a.Id))) _s.Delete("plugintype", t.Id);
+                    _s.Delete("pluginassembly", a.Id);
+                    return;
+                }
+                if (!Obsoletes.TypesCustomApis.TryGetValue(e.Cible, out var type)) return;   // jamais d'autre nom
+                var api = Premier("customapi", "customapiid", C("uniquename", "eq", e.Cible));
+                if (api != null) _s.Delete("customapi", api.Id);   // paramètres et propriétés de réponse supprimés avec elle
+                var pt = Premier("plugintype", "plugintypeid", C("typename", "eq", type));
+                if (pt != null) _s.Delete("plugintype", pt.Id);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                j?.Report(new LigneJournal("attention", e.Cible + " non retiré : " + ex.Message + " (supprimez-le à la main une fois ses dépendances retirées)."));
+            }
         }
 
         public Task<IReadOnlyList<string>> LireRoles(CancellationToken ct)
@@ -350,12 +358,9 @@ namespace CustomerVoice.Installer.Logique
                     case Categorie.Colonne: Colonne((ColonneDef)e.Definition, e.Action); break;
                     case Categorie.Cle: Cle((CleDef)e.Definition); break;
                     case Categorie.Publication: _s.Execute(new PublishAllXmlRequest()); break;
-                    case Categorie.Assembly:
-                        if (e.Cible == Workflows.Assembly) Assembly(Workflows.Assembly, o.AssemblyWorkflows, Workflows.Types, Workflows.Groupe);
-                        else Assembly(Plugins.Assembly, o.AssemblyPlugins, Plugins.Types, null);
-                        break;
+                    case Categorie.Assembly: Assembly(Plugins.Assembly, o.AssemblyPlugins, Plugins.Types, null); break;
                     case Categorie.Etape: Etape((EtapeDef)e.Definition); break;
-                    case Categorie.CustomApi: CustomApi((CustomApiDef)e.Definition); break;
+                    case Categorie.Obsolete: SupprimerObsolete(e, j); break;
                     case Categorie.Role: Role((RoleDef)e.Definition); break;
                     case Categorie.WebResource: WebResource((WebResourceDef)e.Definition); break;
                     case Categorie.Formulaire: Onglets(); break;
