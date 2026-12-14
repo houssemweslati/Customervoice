@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -127,11 +127,27 @@ namespace CustomerVoice.Crm
 
         public ConfigurationInfo Configuration()
         {
-            var e = Fetch("<fetch top=\"1\"><entity name=\"inet_configuration\">" + Attrs("inet_configurationid", "inet_urlportail", "inet_heuredebut", "inet_heurefin", "inet_conservationmois", "inet_anonymisationauto")
+            var e = Fetch("<fetch top=\"1\"><entity name=\"inet_configuration\">" + Attrs("inet_configurationid", "inet_urlportail", "inet_heuredebut", "inet_heurefin", "inet_conservationmois", "inet_anonymisationauto", "inet_couleur")
                 + "<filter><condition attribute=\"statecode\" operator=\"eq\" value=\"0\"/></filter></entity></fetch>").FirstOrDefault();
             if (e == null) return new ConfigurationInfo(null, null, 9, 19, 24, true);
             return new ConfigurationInfo(e.Id, e.GetAttributeValue<string>("inet_urlportail"), e.GetAttributeValue<int?>("inet_heuredebut") ?? 9, e.GetAttributeValue<int?>("inet_heurefin") ?? 19,
-                e.GetAttributeValue<int?>("inet_conservationmois") ?? 24, !e.Contains("inet_anonymisationauto") || e.GetAttributeValue<bool>("inet_anonymisationauto"));
+                e.GetAttributeValue<int?>("inet_conservationmois") ?? 24, !e.Contains("inet_anonymisationauto") || e.GetAttributeValue<bool>("inet_anonymisationauto"),
+                e.GetAttributeValue<string>("inet_couleur"));
+        }
+
+        public LogoInfo Logo(Guid objetId)
+        {
+            // Seulement les notes « inet_logo » des enquêtes et de la configuration : le portail ne sert aucune autre pièce jointe.
+            var e = Fetch("<fetch top=\"1\"><entity name=\"annotation\">" + Attrs("documentbody", "modifiedon")
+                + "<filter><condition attribute=\"objectid\" operator=\"eq\" value=\"" + objetId.ToString("D") + "\"/>"
+                + "<condition attribute=\"subject\" operator=\"eq\" value=\"inet_logo\"/><condition attribute=\"isdocument\" operator=\"eq\" value=\"1\"/>"
+                + "<condition attribute=\"objecttypecode\" operator=\"in\"><value>inet_enquete</value><value>inet_configuration</value></condition></filter>"
+                + "<order attribute=\"modifiedon\" descending=\"true\"/></entity></fetch>").FirstOrDefault();
+            var b64 = e == null ? null : e.GetAttributeValue<string>("documentbody");
+            if (string.IsNullOrEmpty(b64)) return null;
+            byte[] contenu;
+            try { contenu = Convert.FromBase64String(b64); } catch (FormatException) { return null; }
+            return new LogoInfo(contenu, e.GetAttributeValue<DateTime?>("modifiedon") ?? DateTime.MinValue);
         }
 
         public void Supervision(Guid id, DateTime vu, string version, int file, string erreur)

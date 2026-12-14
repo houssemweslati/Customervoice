@@ -1,8 +1,10 @@
-// Administration : configuration, supervision du Service Enquêtes, causes racines, demandes RGPD, audit.
+// Administration : configuration, thème de l'organisation, supervision du Service Enquêtes, causes racines, demandes RGPD, audit.
 import { api, ref, lookupId, formatted } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
 import { h, page, onglets, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, entete } from '../lib/ui.js';
 import { exporter, effacer, etatService } from '../lib/rgpd.js';
+import { choixTheme } from '../lib/choixTheme.js';
+import { lireLogo, appliquerTheme, oublierThemeOrganisation } from '../lib/theme.js';
 
 const main = page('admin', L('Administration', 'الإدارة', 'Administration'));
 main.append(entete(L('Administration', 'الإدارة', 'Administration'), L('Réglages de la solution, supervision du portail, référentiels et RGPD.', 'إعدادات الحل ومراقبة البوابة والمراجع.', 'Solution settings, portal monitoring, reference data and GDPR.')));
@@ -19,6 +21,7 @@ async function config() {
 
 onglets(zone, [
   { titre: L('Configuration', 'الإعدادات', 'Configuration'), rendu: ongletConfig },
+  { titre: L('Thème', 'المظهر', 'Theme'), rendu: ongletTheme },
   { titre: L('Supervision', 'المراقبة', 'Monitoring'), rendu: ongletSupervision },
   { titre: L('Causes racines', 'الأسباب الجذرية', 'Root causes'), rendu: ongletCauses },
   { titre: L('Demandes RGPD', 'طلبات حماية البيانات', 'Data requests'), rendu: ongletRgpd },
@@ -60,6 +63,36 @@ async function ongletConfig(el) {
         message(L('Configuration enregistrée.', 'تم الحفظ.', 'Configuration saved.'), 'ok');
       } catch (e) { erreur(e); }
     } }, L('Enregistrer', 'حفظ', 'Save'))));
+}
+
+// ---------- Thème de l'organisation : couleur et logo par défaut des pages, du portail et des e-mails ----------
+
+async function ongletTheme(el) {
+  const rows = await api().list('inet_configuration', '$select=inet_configurationid,inet_couleur&$filter=statecode eq 0&$top=1');
+  let c = rows[0] || null;
+  const logo = c ? await lireLogo(api(), 'inet_configuration', c.inet_configurationid).catch(() => null) : null;
+  const theme = choixTheme({ couleur: c && c.inet_couleur, logo: logo ? logo.url : null, titre: L('Votre avis compte', 'رأيك يهمنا', 'Your opinion matters'), organisation: true });
+  el.append(h('div', { class: 'carte pile' },
+    h('h2', { style: { marginTop: 0 } }, L('Thème de l\'organisation', 'مظهر المؤسسة', 'Organisation theme')),
+    h('div', { class: 'petit' }, L('Appliqué aux pages de la solution dans le CRM, au portail et aux e-mails d\'invitation. Chaque enquête peut choisir une autre couleur et un autre logo.',
+      'يطبق على صفحات الحل والبوابة ورسائل الدعوة. يمكن لكل استبيان اختيار لون وشعار آخرين.',
+      'Applied to the solution pages in the CRM, the portal and invitation e-mails. Each survey can choose another colour and logo.')),
+    theme.el,
+    h('div', { class: 'petit' }, L('Dans un modèle d\'e-mail, écrivez {{logo}} à l\'endroit du logo.', 'اكتب {{logo}} في نموذج البريد.', 'In an e-mail template, write {{logo}} where the logo goes.')),
+    h('div', {}, h('button', { class: 'p', onclick: async () => {
+      try {
+        const couleur = theme.couleur();
+        if (!c) {
+          const nouvel = await api().create('inet_configuration', { inet_name: 'Configuration', inet_couleur: couleur });
+          c = { inet_configurationid: nouvel };
+        } else await api().update('inet_configuration', c.inet_configurationid, { inet_couleur: couleur });
+        await theme.enregistrerLogo(api(), 'inet_configuration', c.inet_configurationid);
+        oublierThemeOrganisation();
+        appliquerTheme(couleur);
+        try { sessionStorage.setItem('cv.couleur', couleur); } catch (e) { /* stockage indisponible */ }
+        message(L('Thème enregistré. Le portail l\'applique sous cinq minutes.', 'تم حفظ المظهر.', 'Theme saved. The portal applies it within five minutes.'), 'ok');
+      } catch (e) { erreur(e); }
+    } }, L('Enregistrer le thème', 'حفظ المظهر', 'Save theme')))));
 }
 
 async function ongletSupervision(el) {

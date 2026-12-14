@@ -1,4 +1,4 @@
-﻿using CustomerVoice;
+using CustomerVoice;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -162,6 +162,9 @@ namespace CustomerVoice.Installer.Logique
             var O = Profondeur.Organisation;
 
             var responsable = tables.SelectMany(t => p(t, Tous, O)).ToList();
+            // Logos (notes « inet_logo ») : niveau Utilisateur seulement. Le privilège Note vaut pour toutes les notes du CRM
+            // (contacts, incidents…) ; un niveau plus large doit venir des rôles métier habituels, pas de cette solution.
+            foreach (var n in new[] { "prvCreateNote", "prvReadNote", "prvWriteNote", "prvDeleteNote", "prvAppendNote" }) responsable.Add(new PrivilegeDef(n, Profondeur.Utilisateur));
 
             var agent = tables.SelectMany(t => p(t, R, O)).ToList();
             foreach (var t in new[] { "inet_invitation", "inet_reponse", "inet_reponsequestion" }) agent.AddRange(p(t, CRWA.Where(x => x != TypePrivilege.Read).ToArray(), Profondeur.Utilisateur));

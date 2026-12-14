@@ -7,6 +7,8 @@ import * as M from '../lib/model.js';
 import { saisieCondition, decrireCondition } from '../lib/conditions.js';
 import * as E from '../lib/enquetes.js';
 import { afficherEnquete } from '../lib/survey.js';
+import { choixTheme } from '../lib/choixTheme.js';
+import { lireLogo, lireThemeOrganisation, couleurEffective } from '../lib/theme.js';
 
 const id = data();
 const main = page('accueil', L('Éditeur d\'enquête', 'محرر الاستبيان', 'Survey editor'));
@@ -332,8 +334,16 @@ async function ongletReglages(el) {
   const desc = h('textarea', {}); desc.value = enquete.inet_description || '';
   const cases = ['fr', 'ar', 'en'].map(l => h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px' } },
     h('input', { type: 'checkbox', value: l, checked: langues.includes(l), disabled: l === 'fr' }), { fr: 'Français', ar: 'العربية', en: 'English' }[l]));
-  const logo = h('input', { type: 'url', value: enquete.inet_logo || '', placeholder: 'https://…/logo.png' });
-  const couleur = h('input', { type: 'color', value: enquete.inet_couleur || '#0b57d0' });
+  const org = await lireThemeOrganisation(api()).catch(() => ({ couleur: null, logo: null }));
+  const logoPropre = await lireLogo(api(), 'inet_enquete', id).catch(() => null);
+  const theme = choixTheme({ couleur: enquete.inet_couleur, logo: logoPropre ? logoPropre.url : null, titre: enquete.inet_name,
+    couleurOrganisation: org.couleur, logoOrganisation: org.logo });
+  nom.addEventListener('input', () => theme.titre(nom.value));
+  // Ancien réglage : logo par adresse https. Il reste utilisé par le portail tant qu'aucun fichier n'est joint.
+  let retirerAdresse = false;
+  const ancienLogo = enquete.inet_logo ? h('div', { class: 'ligne petit' },
+    L('Ancien logo par adresse : ', 'شعار قديم عبر رابط: ', 'Old logo by address: ') + enquete.inet_logo,
+    h('button', { type: 'button', onclick: (ev) => { retirerAdresse = true; ev.currentTarget.parentElement.remove(); } }, L('Ne plus l\'utiliser', 'إيقاف استعماله', 'Stop using it'))) : null;
   const fin = saisieTrilingue({ fr: enquete.inet_messagefin_fr, ar: enquete.inet_messagefin_ar, en: enquete.inet_messagefin_en }, langues, { multi: true });
   const validite = h('input', { type: 'number', min: 1, value: enquete.inet_validiteliensjours || 30 });
   const delai = h('input', { type: 'number', min: 0, value: enquete.inet_delaisollicitationjours ?? 30 });
@@ -346,11 +356,15 @@ async function ongletReglages(el) {
   const suivi = liste([{ value: '', label: L('— aucune —', '— بدون —', '— none —') }].concat(autres.map(x => ({ value: x.inet_enqueteid, label: x.inet_name }))), lookupId(enquete, 'inet_enquetesuivi') || '');
 
   el.append(h('div', { class: 'carte pile' },
+    h('h2', { style: { marginTop: 0 } }, L('Thème', 'المظهر', 'Theme')),
+    h('div', { class: 'petit' }, L('Sans choix propre, l\'enquête prend la couleur et le logo de l\'organisation (Administration › Thème).',
+      'بدون اختيار، يأخذ الاستبيان لون وشعار المؤسسة.', 'Without its own choice, the survey uses the organisation colour and logo (Administration › Theme).')),
+    theme.el, ancienLogo),
+    h('div', { class: 'carte pile' },
     h('div', { class: 'grille' }, champ(L('Nom', 'الاسم', 'Name'), nom), champ(L('Catégorie', 'الفئة', 'Category'), categorie),
       champ(L('Code (lien permanent / QR)', 'الرمز (رابط دائم / QR)', 'Code (permanent link / QR)'), code)),
     champ(L('Description', 'الوصف', 'Description'), desc),
     champ(L('Langues', 'اللغات', 'Languages'), h('div', { class: 'ligne' }, cases)),
-    h('div', { class: 'grille' }, champ(L('Logo (URL https)', 'الشعار', 'Logo (https URL)'), logo), champ(L('Couleur', 'اللون', 'Colour'), couleur)),
     h('div', {}, h('label', {}, L('Message de fin', 'رسالة النهاية', 'End message')), fin.el),
     h('div', { class: 'grille' },
       champ(L('Validité des liens (jours)', 'صلاحية الروابط (أيام)', 'Link validity (days)'), validite),
@@ -358,23 +372,25 @@ async function ongletReglages(el) {
       champ(L('Modèle d\'e-mail d\'invitation', 'نموذج البريد', 'Invitation e-mail template'), modeleEmail),
       champ(L('Enquête de suivi (clôture d\'un retour)', 'استبيان المتابعة', 'Follow-up survey (closing a follow-up)'), suivi)),
     h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px' } }, modele, L('Utiliser comme modèle', 'استعمال كنموذج', 'Use as template')),
-    h('div', { class: 'petit' }, L('Le modèle d\'e-mail doit contenir {lien} à l\'endroit du lien ; sinon le lien est ajouté à la fin.', 'يجب أن يحتوي النموذج على {{lien}}.', 'The e-mail template should contain {{lien}} where the link goes; otherwise the link is appended.')),
+    h('div', { class: 'petit' }, L('Le modèle d\'e-mail doit contenir {{lien}} à l\'endroit du lien ; sinon le lien est ajouté à la fin. {{logo}} place le logo.', 'يجب أن يحتوي النموذج على {{lien}}.', 'The e-mail template should contain {{lien}} where the link goes; otherwise the link is appended.')),
     h('button', { class: 'p', onclick: async () => {
       try {
         const lg = cases.map(c => c.querySelector('input')).filter(i => i.checked).map(i => i.value).join(',');
-        if (logo.value && !/^https:\/\//i.test(logo.value)) throw new Error(L('Le logo doit être une adresse https.', 'يجب أن يكون الشعار https.', 'The logo must be an https address.'));
+        const couleur = theme.couleur();
         if (code.value && !/^[A-Za-z0-9_-]{2,20}$/.test(code.value)) throw new Error(L('Code : 2 à 20 lettres, chiffres, - ou _.', 'الرمز: 2 إلى 20 حرفا.', 'Code: 2 to 20 letters, digits, - or _.'));
         const f = fin.valeur();
         const cols = {
-          inet_name: nom.value.trim() || enquete.inet_name, inet_description: desc.value, inet_langues: lg, inet_logo: logo.value || null,
-          inet_couleur: couleur.value, inet_messagefin_fr: f.fr, inet_messagefin_ar: f.ar, inet_messagefin_en: f.en,
+          inet_name: nom.value.trim() || enquete.inet_name, inet_description: desc.value, inet_langues: lg,
+          inet_couleur: couleur, inet_messagefin_fr: f.fr, inet_messagefin_ar: f.ar, inet_messagefin_en: f.en,
           inet_validiteliensjours: Number(validite.value) || 30, inet_delaisollicitationjours: Math.max(0, Number(delai.value) || 0),
           inet_code: code.value || null, inet_estmodele: modele.checked, inet_categorie: categorie.value || null,
           inet_modeleemail: modeleEmail.value || null,
         };
+        if (retirerAdresse) cols.inet_logo = null;
         if (suivi.value) cols.inet_enquetesuivi = { $ref: true, entity: 'inet_enquete', id: suivi.value };
         else if (lookupId(enquete, 'inet_enquetesuivi')) cols['inet_enquetesuivi@lookup'] = null;
         await api().update('inet_enquete', id, cols);
+        await theme.enregistrerLogo(api(), 'inet_enquete', id);
         message(L('Réglages enregistrés.', 'تم الحفظ.', 'Settings saved.'), 'ok');
         await charger();
       } catch (e) { erreur(e); }
@@ -452,13 +468,14 @@ async function ongletIndicateurs(el) {
 
 async function ongletVersions(el) {
   const vs = await E.versions(api(), id);
+  const couleurApercu = couleurEffective(enquete.inet_couleur, (await lireThemeOrganisation(api()).catch(() => ({}))).couleur);
   const apercu = h('div', { class: 'carte' });
   const langueApercu = liste(langues.map(l => ({ value: l, label: { fr: 'Français', ar: 'العربية', en: 'English' }[l] })), getLangue(), { style: { width: 'auto' } });
   const montrer = v => {
     vider(apercu);
     if (!v) { apercu.append(h('div', { class: 'vide' }, L('Publiez l\'enquête pour la prévisualiser.', 'انشر الاستبيان لمعاينته.', 'Publish the survey to preview it.'))); return; }
     afficherEnquete(apercu, v.inet_definition, {
-      langue: langueApercu.value,
+      langue: langueApercu.value, couleur: couleurApercu,
       variables: { 'contact.prenom': 'Amira', 'contact.nom': 'Ben Salah', 'incident.numero': 'CAS-01234', 'incident.titre': 'Intervention', agence: 'Tunis Centre', 'date.intervention': '05/12/2026', 'enquete.nom': enquete.inet_name },
       onComplete: () => message(L('Aperçu : rien n\'est enregistré.', 'معاينة: لا يُحفظ شيء.', 'Preview: nothing is saved.')),
     });

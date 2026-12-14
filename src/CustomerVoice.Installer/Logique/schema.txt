@@ -15,6 +15,7 @@ inet_servicevu|DT||Service vu le
 inet_serviceversion|T|50|Version du service
 inet_fileattente|I||File d'attente du service
 inet_derniereerreur|M|4000|Dernière erreur du service
+inet_couleur|T|7|Couleur de l'organisation
 @inet_enquete|Enquête|Enquêtes|0|Enquête de satisfaction
 inet_description|M|2000|Description
 inet_langues|T|20|Langues

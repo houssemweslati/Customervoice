@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Diagnostics;
 using System.IO;
@@ -29,6 +29,8 @@ namespace CustomerVoice.Portal
         public static LimiteDebit Lecture { get; private set; }
         public static LimiteDebit Ecriture { get; private set; }
         public const string Version = "portail 2.0.0";
+        /// <summary>Logos et configuration gardés quelques minutes, partagés par toutes les requêtes.</summary>
+        public static readonly CacheTheme Cache = new CacheTheme();
 
         /// <summary>Accès CRM partagé : un pool de connexions (voir <see cref="PoolCrm"/>) créé au premier besoin.</summary>
         public static IEnquetesStore Store()
@@ -68,7 +70,7 @@ namespace CustomerVoice.Portal
 
         public static PortailService Portail()
         {
-            return new PortailService(Store(), File, () => DateTime.UtcNow, (m, e) => Trace.TraceWarning(m + (e == null ? "" : " : " + e.Message)));
+            return new PortailService(Store(), File, () => DateTime.UtcNow, (m, e) => Trace.TraceWarning(m + (e == null ? "" : " : " + e.Message)), Cache);
         }
 
         protected void Application_Start()

@@ -7,6 +7,7 @@ import { svgIcone } from '../lib/icones.js';
 import { STATUT, definitionPubliee, parseLangues } from '../lib/enquetes.js';
 import { afficherEnquete } from '../lib/survey.js';
 import { variablesDepuis } from '../lib/variables.js';
+import { couleurEffective, lireThemeOrganisation } from '../lib/theme.js';
 
 const params = new URLSearchParams(location.search);
 const surFormulaire = params.get('typename');
@@ -19,7 +20,7 @@ let contact = null, incident = null, enquetes = [];
 
 async function init() {
   try {
-    enquetes = (await api().list('inet_enquete', '$select=inet_enqueteid,inet_name,inet_statut,inet_langues,_inet_versionpubliee_value&$filter=statecode eq 0 and inet_statut eq ' + STATUT.Publiee + '&$orderby=inet_name'));
+    enquetes = (await api().list('inet_enquete', '$select=inet_enqueteid,inet_name,inet_statut,inet_langues,inet_couleur,_inet_versionpubliee_value&$filter=statecode eq 0 and inet_statut eq ' + STATUT.Publiee + '&$orderby=inet_name'));
     const id = (params.get('id') || '').replace(/[{}]/g, '');
     const d = data();
     if (surFormulaire === 'incident' && id) await chargerIncident(id);
@@ -96,6 +97,7 @@ async function demarrer(e) {
     const version = await definitionPubliee(api(), e);
     if (!version) throw new Error(L('Cette enquête n\'a pas de version publiée.', 'لا توجد نسخة منشورة.', 'This survey has no published version.'));
     const langues = parseLangues(e.inet_langues);
+    const couleur = couleurEffective(e.inet_couleur, (await lireThemeOrganisation(api()).catch(() => ({}))).couleur);
     // inet_langue est un choix : 1 Français, 2 Arabe, 3 Anglais.
     const lgContact = { 1: 'fr', 2: 'ar', 3: 'en' }[contact.inet_langue];
     const lgClient = lgContact && langues.includes(lgContact) ? lgContact : (langues.includes(getLangue()) ? getLangue() : 'fr');
@@ -126,7 +128,7 @@ async function demarrer(e) {
     const rendre = () => {
       vider(surface);
       afficherEnquete(surface, version.inet_definition, {
-        langue: langue.value, variables,
+        langue: langue.value, variables, couleur,
         onComplete: async (reponses, survey) => {
           try {
             const inv = await invitation();

@@ -28,6 +28,8 @@ namespace CustomerVoice.Tests.Portal
         public List<Guid> Anonymisees = new();
         public List<Guid> Echoues = new();
         public List<(Guid id, int statut)> Statuts = new();
+        public Dictionary<Guid, LogoInfo> Logos = new();
+        public List<Guid> LecturesLogo = new();
 
         void P() { if (Panne) throw new CrmIndisponibleException("panne simulée"); }
 
@@ -42,6 +44,7 @@ namespace CustomerVoice.Tests.Portal
         public void AjouterFichier(Guid rep, FichierJoint f) => Fichiers.Add((rep, f));
         public void Desinscrire(Guid c, DateTime m) => Desinscrits.Add(c);
         public ConfigurationInfo Configuration() => Config;
+        public LogoInfo Logo(Guid objet) { P(); LecturesLogo.Add(objet); return Logos.GetValueOrDefault(objet); }
         public void Supervision(Guid id, DateTime vu, string v, int f, string e) { }
         public IList<CampagneInfo> CampagnesActives() => Campagnes.Where(c => c.Statut is 2 or 3).ToList();
         public void MajCampagne(Guid id, IDictionary<string, object> c)

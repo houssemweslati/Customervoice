@@ -6,6 +6,7 @@ import 'survey-core/i18n/english';
 import { renderSurvey } from 'survey-js-ui';
 import css from 'survey-core/survey-core.min.css';
 import { appliquerVariables } from './variables.js';
+import { variablesSurvey } from './theme.js';
 
 let cssInjecte = false;
 
@@ -18,7 +19,7 @@ export const THEME = {
 
 /**
  * Affiche la définition (inet_enqueteversion.inet_definition) dans el.
- * options : {langue, variables, data, lectureSeule, onComplete(data, survey)}
+ * options : {langue, variables, data, lectureSeule, couleur, onComplete(data, survey)}
  */
 export function afficherEnquete(el, definitionJson, options = {}) {
   if (!cssInjecte) { const s = document.createElement('style'); s.textContent = css; document.head.append(s); cssInjecte = true; }
@@ -29,7 +30,7 @@ export function afficherEnquete(el, definitionJson, options = {}) {
   // Les fichiers joints restent dans les données (base64), le service et le plugin les traitent.
   survey.storeOthersAsComment = false;
   // Thème Material 3 de la solution (mêmes couleurs que les pages et le portail).
-  if (typeof survey.applyTheme === 'function') survey.applyTheme({ cssVariables: THEME });
+  if (typeof survey.applyTheme === 'function') survey.applyTheme({ cssVariables: { ...THEME, ...variablesSurvey(options.couleur) } });
   if (options.data) survey.data = options.data;
   if (options.lectureSeule) survey.mode = 'display';
   if (options.onComplete) survey.onComplete.add(s => options.onComplete(s.data, s));
