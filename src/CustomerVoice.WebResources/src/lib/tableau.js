@@ -78,3 +78,22 @@ export function serieMensuelle(rows) {
   return rows.map(r => ({ cle: r.annee + '-' + String(r.mois).padStart(2, '0'), ...indicateurs(r) }))
     .sort((a, b) => a.cle.localeCompare(b.cle));
 }
+
+/** Nombre de notes NPS par contribution (+100 promoteur, 0 passif, −100 détracteur). */
+export function fetchRepartitionNps(f) {
+  return '<fetch aggregate="true"><entity name="inet_reponse"><attribute name="inet_reponseid" alias="n" aggregate="count"/>'
+    + '<attribute name="inet_npscontribution" alias="c" groupby="true"/>'
+    + '<filter><condition attribute="inet_npscontribution" operator="not-null"/></filter>'
+    + filtresReponse(f) + lienAgence(f, false) + '</entity></fetch>';
+}
+
+/** Répartition NPS ; pourcentages arrondis au plus fort reste (leur somme fait 100). */
+export function repartitionNps(rows) {
+  const nb = c => (rows || []).filter(r => Number(r.c) === c).reduce((s, r) => s + (Number(r.n) || 0), 0);
+  const promoteurs = nb(100), passifs = nb(0), detracteurs = nb(-100), total = promoteurs + passifs + detracteurs;
+  const parts = [promoteurs, passifs, detracteurs].map(v => total ? 100 * v / total : 0);
+  const ent = parts.map(Math.floor);
+  let reste = total ? 100 - ent.reduce((a, b) => a + b, 0) : 0;
+  parts.map((v, i) => [v - ent[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (reste > 0) { ent[i]++; reste--; } });
+  return { promoteurs, passifs, detracteurs, total, pctPromoteurs: ent[0], pctPassifs: ent[1], pctDetracteurs: ent[2] };
+}

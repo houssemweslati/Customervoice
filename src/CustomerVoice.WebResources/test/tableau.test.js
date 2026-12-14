@@ -27,3 +27,20 @@ test('indicateurs : NPS et CSAT depuis les moyennes de contributions', () => {
 test('série mensuelle triée', () => {
   assert.deepEqual(T.serieMensuelle([{ annee: 2026, mois: 11, n: 1 }, { annee: 2026, mois: 2, n: 2 }]).map(x => x.cle), ['2026-02', '2026-11']);
 });
+
+import { repartitionNps, fetchRepartitionNps } from '../src/lib/tableau.js';
+
+test('répartition NPS : promoteurs, passifs, détracteurs en % (somme 100)', () => {
+  const r = repartitionNps([{ c: 100, n: 58 }, { c: 0, n: 26 }, { c: -100, n: 16 }]);
+  assert.deepEqual([r.promoteurs, r.passifs, r.detracteurs, r.total], [58, 26, 16, 100]);
+  assert.deepEqual([r.pctPromoteurs, r.pctPassifs, r.pctDetracteurs], [58, 26, 16]);
+  const s = repartitionNps([{ c: 100, n: 1 }, { c: 0, n: 1 }, { c: -100, n: 1 }]);
+  assert.equal(s.pctPromoteurs + s.pctPassifs + s.pctDetracteurs, 100);
+  assert.equal(repartitionNps([]).total, 0);
+});
+test('requête de répartition : groupée par contribution NPS, notes NPS seulement', () => {
+  const x = fetchRepartitionNps({ du: null, au: null });
+  assert.match(x, /alias="c" groupby="true"/);
+  assert.match(x, /inet_npscontribution/);
+  assert.match(x, /operator="not-null"/);
+});
