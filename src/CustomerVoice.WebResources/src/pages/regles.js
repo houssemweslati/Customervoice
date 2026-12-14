@@ -90,7 +90,7 @@ function editer(r) {
   const rendreConds = () => {
     vider(zoneConds);
     conds.forEach((c, i) => zoneConds.append(h('div', { class: 'ligne', style: { flexWrap: 'nowrap' } }, h('div', { style: { flex: 1 } }, c.el),
-      h('button', { class: 'lien d', onclick: () => { conds.splice(i, 1); rendreConds(); } }, '✕'))));
+      boutonIcone('fermer', L('Retirer la condition', 'إزالة الشرط', 'Remove condition'), { onclick: () => { conds.splice(i, 1); rendreConds(); } }))));
     zoneConds.append(h('button', { class: 'lien', onclick: () => { conds.push(saisieCondition(dispo, null, { vide: false })); rendreConds(); } }, '+ ' + L('Condition', 'شرط', 'Condition')));
   };
   rendreConds();

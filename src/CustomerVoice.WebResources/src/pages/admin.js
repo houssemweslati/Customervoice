@@ -1,11 +1,11 @@
 // Administration : configuration, supervision du Service Enquêtes, causes racines, demandes RGPD, audit.
 import { api, ref, lookupId, formatted } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
-import { h, page, onglets, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider } from '../lib/ui.js';
+import { h, page, onglets, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, entete } from '../lib/ui.js';
 import { exporter, effacer, etatService } from '../lib/rgpd.js';
 
 const main = page('admin', L('Administration', 'الإدارة', 'Administration'));
-main.append(h('h1', {}, L('Administration', 'الإدارة', 'Administration')));
+main.append(entete(L('Administration', 'الإدارة', 'Administration'), L('Réglages de la solution, supervision du portail, référentiels et RGPD.', 'إعدادات الحل ومراقبة البوابة والمراجع.', 'Solution settings, portal monitoring, reference data and GDPR.')));
 const zone = h('div');
 main.append(zone);
 

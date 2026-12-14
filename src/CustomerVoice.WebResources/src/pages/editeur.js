@@ -164,7 +164,7 @@ function editeurLignes(titre, items, { valeurLibre = true } = {}) {
       val.addEventListener('input', () => { o.valeurTouchee = true; });
       box.append(h('div', { class: 'ligne', style: { flexWrap: 'nowrap' } }, val, libs,
         h('button', { class: 'lien', onclick: () => { if (i > 0) { [liste[i - 1], liste[i]] = [liste[i], liste[i - 1]]; rendre(); } } }, '↑'),
-        h('button', { class: 'lien d', onclick: () => { liste.splice(i, 1); rendre(); } }, '✕')));
+        boutonIcone('fermer', L('Retirer', 'إزالة', 'Remove'), { onclick: () => { liste.splice(i, 1); rendre(); } })));
     });
     box.append(h('button', { class: 'lien', onclick: () => { liste.push({ valeur: '', fr: '', ar: '', en: '' }); rendre(); } }, '+ ' + L('Ajouter', 'إضافة', 'Add')));
   }
