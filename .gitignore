@@ -84,3 +84,6 @@ ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
+
+# Paquets produits par CustomerVoice.Livraison
+livraison/

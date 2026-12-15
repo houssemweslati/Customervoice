@@ -78,9 +78,10 @@ CustomerVoice.sln
 │   ├── CustomerVoice.Portal/
 │   │   ├── Controllers/SurveyController.cs
 │   │   └── Logique/                     PortailService, PoolCrm, FileAttente, PlanificateurPortail, Pages
-│   └── CustomerVoice.Installer/
-│       ├── Controllers/                 Accueil, Installation
-│       └── Logique/                     Connexion(AD), BackendSdk, Plan, Travail, Schema, Manifestes, PortailIis, Demo
+│   ├── CustomerVoice.Installer/
+│   │   ├── Controllers/                 Accueil, Installation
+│   │   └── Logique/                     Connexion(AD), BackendSdk, Plan, Travail, Schema, Manifestes, PortailIis, Demo
+│   └── CustomerVoice.Livraison/         paquet zip de livraison (Release › Générer), LISEZMOI du paquet
 ├── tests/CustomerVoice.Tests/           xUnit (exécutable hors ligne avec scripts/test.sh)
 ├── tools/XrmStub/                       imitation du SDK CRM pour compiler et tester sans NuGet
 ├── docs/                                schema.md, registration.md, recette.md, conceptions et plans
@@ -298,9 +299,15 @@ gérée disponibles.
 
 ### Construire (Windows)
 
-`scripts\construire.cmd` : MSBuild de Visual Studio 2022 / Build Tools (charges « Développement web et ASP.NET » et
-« Développement .NET Desktop », packs de ciblage 4.6.2 et 4.8), Node.js et accès à nuget.org. Produit
-`crm\plugins\*.dll`, `crm\webresources\`, `portail\` et `installateur\`.
+Prérequis : Visual Studio 2022 / Build Tools (charges « Développement web et ASP.NET » et « Développement .NET
+Desktop », packs de ciblage 4.6.2 et 4.8), Node.js et accès à nuget.org.
+
+**Paquet de livraison depuis Visual Studio** : configuration **Release**, clic droit sur **CustomerVoice.Livraison** ›
+**Générer**. Le projet compile tout en Release, publie le portail et l'installateur, et produit
+`livraison\CustomerVoice-2.0-<date>.zip` : `installateur\` (avec `App_Data\paquet` : plugins et web resources),
+`portail\`, `crm\plugins\`, `crm\webresources\`, `docs\`, `LISEZMOI.md`. En Debug, ce projet est ignoré.
+La génération **échoue** si le `Web.config` du portail contient un mot de passe ou une chaîne chiffrée.
+Sans ouvrir Visual Studio : `scripts\construire.cmd` (même résultat).
 
 Versions SDK : `Microsoft.CrmSdk.XrmTooling.CoreAssembly` 9.1.1.65, `Microsoft.CrmSdk.CoreAssemblies` 9.0.2.60.
 
