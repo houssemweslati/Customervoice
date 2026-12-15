@@ -1,0 +1,102 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Paquet de livraison, à générer depuis Visual Studio : clic droit sur « CustomerVoice.Livraison » › Générer, en configuration
+    Release (en Debug, Visual Studio ignore ce projet pour ne pas ralentir le développement). Produit livraison\CustomerVoice-<version>-<date>.zip avec :
+      installateur\  installateur web publié, avec son paquet (App_Data\paquet : plugins et web resources)
+      portail\       portail publié, à installer dans IIS avec installer-portail.ps1 (produit par l'installateur)
+      crm\plugins\   CustomerVoice.Plugins.dll (net462, signée)
+      crm\webresources\
+      docs\, LISEZMOI.md
+    Tous les composants sont compilés en Release, quelle que soit la configuration choisie dans Visual Studio.
+    Sécurité : la génération échoue si le Web.config publié du portail contient un mot de passe ou une chaîne chiffrée
+    (le chiffrement aspnet_regiis dépend de la machine : il se refait sur le serveur cible).
+    Aucun code : ce projet ne produit qu'un zip.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IsPackable>false</IsPackable>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoWarn>$(NoWarn);CS2008</NoWarn>
+    <VersionPaquet Condition="'$(VersionPaquet)' == ''">2.0</VersionPaquet>
+    <Racine>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..'))</Racine>
+    <DossierLivraison>$(Racine)livraison\</DossierLivraison>
+    <Publication>$(DossierLivraison)_publication\</Publication>
+    <DossierPaquet>$(DossierLivraison)CustomerVoice-$(VersionPaquet)\</DossierPaquet>
+    <!-- MSBuild de Visual Studio (les projets web .NET Framework ne se publient pas avec « dotnet build »). -->
+    <MSBuildVs Condition="'$(MSBuildVs)' == ''">$(MSBuildBinPath)\MSBuild.exe</MSBuildVs>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="LISEZMOI-paquet.md" />
+  </ItemGroup>
+
+  <Target Name="Paquet" AfterTargets="Build">
+    <PropertyGroup>
+      <Horodatage>$([System.DateTime]::Now.ToString('yyyyMMdd-HHmm'))</Horodatage>
+      <FichierZip>$(DossierLivraison)CustomerVoice-$(VersionPaquet)-$(Horodatage).zip</FichierZip>
+      <Ms>"$(MSBuildVs)" -nologo -v:m -p:Configuration=Release</Ms>
+    </PropertyGroup>
+    <Error Condition="'$(SansCompilation)' != 'true' And !Exists('$(MSBuildVs)')"
+           Text="MSBuild de Visual Studio introuvable ($(MSBuildVs)). Générez ce projet depuis Visual Studio (ou « msbuild » de Visual Studio), pas avec « dotnet build »." />
+
+    <Message Importance="high" Text="=== Paquet CustomerVoice $(VersionPaquet) ===" />
+    <RemoveDir Directories="$(DossierPaquet)" />
+    <RemoveDir Directories="$(Publication)" Condition="'$(SansCompilation)' != 'true'" />
+
+    <!-- 1. Compilation en Release -->
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
+          Command="$(Ms) -restore &quot;src\CustomerVoice.Plugins\CustomerVoice.Plugins.csproj&quot;" />
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
+          Command="$(Ms) -restore &quot;src\CustomerVoice.WebResources\CustomerVoice.WebResources.csproj&quot;" />
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
+          Command="$(Ms) -restore &quot;src\CustomerVoice.Portal\CustomerVoice.Portal.csproj&quot; -p:DeployOnBuild=true -p:WebPublishMethod=FileSystem -p:PublishUrl=&quot;$(Publication)portail&quot; -p:DeleteExistingFiles=true" />
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
+          Command="$(Ms) -restore &quot;src\CustomerVoice.Installer\CustomerVoice.Installer.csproj&quot; -p:DeployOnBuild=true -p:WebPublishMethod=FileSystem -p:PublishUrl=&quot;$(Publication)installateur&quot; -p:DeleteExistingFiles=true" />
+
+    <!-- 2. Aucun secret dans le portail livré : seules les chaînes de connexion sont lues (pas les commentaires d'exemple). -->
+    <PropertyGroup>
+      <WebConfigPortail>$(Publication)portail\Web.config</WebConfigPortail>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(WebConfigPortail)')" Text="Portail publié introuvable ($(WebConfigPortail))." />
+    <XmlPeek XmlInputPath="$(WebConfigPortail)" Query="/configuration/connectionStrings/add/@connectionString">
+      <Output TaskParameter="Result" ItemName="_Chaines" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="$(WebConfigPortail)" Query="/configuration/connectionStrings/@configProtectionProvider">
+      <Output TaskParameter="Result" PropertyName="Protection" />
+    </XmlPeek>
+    <PropertyGroup>
+      <Chaines>@(_Chaines->'%(Identity)', '|')</Chaines>
+      <Chaines>$(Chaines.Replace(' ', '').ToLowerInvariant())</Chaines>
+    </PropertyGroup>
+    <Error Condition="$(Chaines.Contains('password=')) Or $(Chaines.Contains('pwd=')) Or $(Chaines.Contains('clientsecret='))"
+           Text="Le Web.config du portail contient un mot de passe ou un secret : retirez-le de src\CustomerVoice.Portal\Web.config avant de livrer. Le script installer-portail.ps1 le demande sur le serveur cible et le chiffre." />
+    <Error Condition="'$(Protection)' != ''"
+           Text="Le Web.config du portail contient une chaîne chiffrée (aspnet_regiis) : elle ne se déchiffre que sur cette machine. Remettez une chaîne sans mot de passe avant de livrer." />
+
+    <!-- 3. Assemblage -->
+    <ItemGroup>
+      <_Plugins Include="$(Racine)src\CustomerVoice.Plugins\bin\Release\net462\CustomerVoice.Plugins.dll" />
+      <_WebResources Include="$(Racine)crm\webresources\**\*" />
+      <_Portail Include="$(Publication)portail\**\*" />
+      <_Installateur Include="$(Publication)installateur\**\*" />
+      <_Docs Include="$(Racine)docs\schema.md;$(Racine)docs\registration.md;$(Racine)docs\recette.md;$(Racine)docs\scenarios.md" />
+    </ItemGroup>
+    <Error Condition="!Exists('@(_Plugins)')" Text="CustomerVoice.Plugins.dll introuvable (compilation Release des plugins)." />
+    <Error Condition="'@(_Installateur)' == ''" Text="Installateur publié introuvable ($(Publication)installateur)." />
+
+    <Copy SourceFiles="@(_Plugins)" DestinationFolder="$(DossierPaquet)crm\plugins" />
+    <Copy SourceFiles="@(_WebResources)" DestinationFiles="@(_WebResources->'$(DossierPaquet)crm\webresources\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_Portail)" DestinationFiles="@(_Portail->'$(DossierPaquet)portail\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_Installateur)" DestinationFiles="@(_Installateur->'$(DossierPaquet)installateur\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <!-- Paquet lu par l'installateur -->
+    <Copy SourceFiles="@(_Plugins)" DestinationFolder="$(DossierPaquet)installateur\App_Data\paquet\plugins" />
+    <Copy SourceFiles="@(_WebResources)" DestinationFiles="@(_WebResources->'$(DossierPaquet)installateur\App_Data\paquet\webresources\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_Docs)" DestinationFolder="$(DossierPaquet)docs" Condition="Exists('%(FullPath)')" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\LISEZMOI-paquet.md" DestinationFiles="$(DossierPaquet)LISEZMOI.md" />
+
+    <ZipDirectory SourceDirectory="$(DossierPaquet)" DestinationFile="$(FichierZip)" Overwrite="true" />
+    <Message Importance="high" Text="Paquet prêt : $(FichierZip)" />
+  </Target>
+</Project>
