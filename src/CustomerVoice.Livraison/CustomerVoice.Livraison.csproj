@@ -45,15 +45,16 @@
     <RemoveDir Directories="$(DossierPaquet)" />
     <RemoveDir Directories="$(Publication)" Condition="'$(SansCompilation)' != 'true'" />
 
-    <!-- 1. Compilation en Release -->
-    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
+    <!-- 1. Compilation en Release. DeployDefaultTarget=WebPublish : sans profil, DeployOnBuild produirait un paquet
+         Web Deploy (obj\Release\Package\*.zip) au lieu de copier le site dans PublishUrl. -->
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)" UseUtf8Encoding="Always"
           Command="$(Ms) -restore &quot;src\CustomerVoice.Plugins\CustomerVoice.Plugins.csproj&quot;" />
-    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)" UseUtf8Encoding="Always"
           Command="$(Ms) -restore &quot;src\CustomerVoice.WebResources\CustomerVoice.WebResources.csproj&quot;" />
-    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
-          Command="$(Ms) -restore &quot;src\CustomerVoice.Portal\CustomerVoice.Portal.csproj&quot; -p:DeployOnBuild=true -p:WebPublishMethod=FileSystem -p:PublishUrl=&quot;$(Publication)portail&quot; -p:DeleteExistingFiles=true" />
-    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)"
-          Command="$(Ms) -restore &quot;src\CustomerVoice.Installer\CustomerVoice.Installer.csproj&quot; -p:DeployOnBuild=true -p:WebPublishMethod=FileSystem -p:PublishUrl=&quot;$(Publication)installateur&quot; -p:DeleteExistingFiles=true" />
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)" UseUtf8Encoding="Always"
+          Command="$(Ms) -restore &quot;src\CustomerVoice.Portal\CustomerVoice.Portal.csproj&quot; -p:DeployOnBuild=true -p:DeployDefaultTarget=WebPublish -p:WebPublishMethod=FileSystem -p:AutoParameterizationWebConfigConnectionStrings=false -p:PublishUrl=&quot;$(Publication)portail&quot; -p:DeleteExistingFiles=true" />
+    <Exec Condition="'$(SansCompilation)' != 'true'" WorkingDirectory="$(Racine)" UseUtf8Encoding="Always"
+          Command="$(Ms) -restore &quot;src\CustomerVoice.Installer\CustomerVoice.Installer.csproj&quot; -p:DeployOnBuild=true -p:DeployDefaultTarget=WebPublish -p:WebPublishMethod=FileSystem -p:AutoParameterizationWebConfigConnectionStrings=false -p:PublishUrl=&quot;$(Publication)installateur&quot; -p:DeleteExistingFiles=true" />
 
     <!-- 2. Aucun secret dans le portail livré : seules les chaînes de connexion sont lues (pas les commentaires d'exemple). -->
     <PropertyGroup>
