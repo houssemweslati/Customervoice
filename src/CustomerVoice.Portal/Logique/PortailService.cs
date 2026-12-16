@@ -36,6 +36,9 @@ namespace CustomerVoice.Portal.Logique
         public static readonly TimeSpan Duree = TimeSpan.FromMinutes(5);
         readonly Dictionary<string, KeyValuePair<DateTime, object>> _d = new Dictionary<string, KeyValuePair<DateTime, object>>();
 
+        public int Nombre { get { lock (_d) return _d.Count; } }
+        public void Vider() { lock (_d) _d.Clear(); }
+
         public T Obtenir<T>(string cle, DateTime maintenantUtc, Func<T> lire) where T : class
         {
             lock (_d)

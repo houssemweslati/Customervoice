@@ -268,6 +268,47 @@ namespace CustomerVoice.Crm
             return Agregat(r);
         }
 
+        int Compter(string entite, string cle, string filtre)
+        {
+            return Agregat(Fetch("<fetch aggregate=\"true\"><entity name=\"" + entite + "\"><attribute name=\"" + cle + "\" alias=\"n\" aggregate=\"count\"/>"
+                + "<filter>" + filtre + "</filter></entity></fetch>"));
+        }
+
+        public ActivitePeriode Activite(DateTime depuisUtc)
+        {
+            var d = D(depuisUtc);
+            return new ActivitePeriode
+            {
+                // Créées sur la période et parties (Envoyée, Ouverte, Répondue).
+                Invitations = Compter("inet_invitation", "inet_invitationid", "<condition attribute=\"createdon\" operator=\"ge\" value=\"" + d + "\"/>"
+                    + "<condition attribute=\"inet_statut\" operator=\"in\"><value>2</value><value>3</value><value>4</value></condition>"),
+                Ouvertures = Compter("inet_invitation", "inet_invitationid", "<condition attribute=\"inet_ouvertle\" operator=\"ge\" value=\"" + d + "\"/>"),
+                Reponses = Compter("inet_reponse", "inet_reponseid", "<condition attribute=\"createdon\" operator=\"ge\" value=\"" + d + "\"/><condition attribute=\"inet_statut\" operator=\"eq\" value=\"2\"/>"),
+            };
+        }
+
+        public IList<CampagneActive> CampagnesEnCours()
+        {
+            return Fetch("<fetch top=\"50\"><entity name=\"inet_campagne\">" + Attrs("inet_name", "inet_nbcibles", "inet_nbenvoyes", "inet_nbtermines")
+                + "<filter><condition attribute=\"inet_statut\" operator=\"eq\" value=\"3\"/></filter><order attribute=\"inet_envoile\" descending=\"true\"/></entity></fetch>")
+                .Select(e => new CampagneActive(e.GetAttributeValue<string>("inet_name"), e.GetAttributeValue<int?>("inet_nbcibles") ?? 0,
+                    e.GetAttributeValue<int?>("inet_nbenvoyes") ?? 0, e.GetAttributeValue<int?>("inet_nbtermines") ?? 0)).ToList();
+        }
+
+        public bool AccesSupervision(Guid utilisateurId)
+        {
+            // Rôle Administrateur système (reconnu par son modèle, quelle que soit la langue) ou « Enquêtes – Responsable ».
+            const string roles = "<filter type=\"or\"><condition attribute=\"roletemplateid\" operator=\"eq\" value=\"627090ff-40a3-4053-8790-584edc5be201\"/>"
+                + "<condition attribute=\"name\" operator=\"eq\" value=\"Enquêtes – Responsable\"/></filter>";
+            var direct = Fetch("<fetch top=\"1\"><entity name=\"role\"><attribute name=\"roleid\"/>" + roles
+                + "<link-entity name=\"systemuserroles\" from=\"roleid\" to=\"roleid\" intersect=\"true\"><filter><condition attribute=\"systemuserid\" operator=\"eq\" value=\""
+                + utilisateurId.ToString("D") + "\"/></filter></link-entity></entity></fetch>");
+            if (direct.Count > 0) return true;
+            return Fetch("<fetch top=\"1\"><entity name=\"role\"><attribute name=\"roleid\"/>" + roles
+                + "<link-entity name=\"teamroles\" from=\"roleid\" to=\"roleid\" intersect=\"true\"><link-entity name=\"teammembership\" from=\"teamid\" to=\"teamid\" intersect=\"true\">"
+                + "<filter><condition attribute=\"systemuserid\" operator=\"eq\" value=\"" + utilisateurId.ToString("D") + "\"/></filter></link-entity></link-entity></entity></fetch>").Count > 0;
+        }
+
         static int Agregat(List<Entity> r)
         {
             var e = r.FirstOrDefault();

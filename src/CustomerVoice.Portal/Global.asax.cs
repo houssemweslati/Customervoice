@@ -70,6 +70,16 @@ namespace CustomerVoice.Portal
 
         /// <summary>Journal lisible sur le serveur : App_Data\journal\portail-AAAAMMJJ.log (7 jours, secrets masqués).</summary>
         public static JournalPortail Journal { get; private set; }
+        /// <summary>Supervision (/admin) : sessions, essais de connexion, dernier passage du planificateur.</summary>
+        public static readonly SessionsAdmin SessionsAdmin = new SessionsAdmin(() => DateTime.UtcNow);
+        public static readonly LimiteConnexions LimiteAdmin = new LimiteConnexions(() => DateTime.UtcNow);
+        public static DateTime? DernierTicUtc { get; private set; }
+        public static long DureeTicMs { get; private set; }
+        public static string ErreurTic { get; private set; }
+        public static PoolCrm Pool { get { lock (Verrou) return _pool; } }
+
+        /// <summary>Exécute tout de suite les tâches de fond (bouton de la supervision) ; sans effet si elles tournent déjà.</summary>
+        public static void LancerTic() { Tic(); }
 
         public static void Noter(string niveau, string message)
         {
@@ -112,18 +122,24 @@ namespace CustomerVoice.Portal
         static void Tic()
         {
             if (Interlocked.Exchange(ref _enCours, 1) == 1) return;
+            var chrono = Stopwatch.StartNew();
+            string erreurTic = null;
             try
             {
                 var store = Store();
                 var restants = new PortailService(store, File, () => DateTime.UtcNow).Rejouer();
                 // Envoi des campagnes, relances, expirations, escalades et anonymisation : le portail est le planificateur.
                 var erreur = new PlanificateurPortail(store, () => DateTime.UtcNow, ConfigurationManager.AppSettings["CustomerVoice:Fuseau"]).Executer();
-                if (erreur != null) Noter("ERREUR", "Planificateur : " + erreur);
+                if (erreur != null) { Noter("ERREUR", "Planificateur : " + erreur); erreurTic = erreur; }
                 var cfg = store.Configuration();
                 if (cfg.Id.HasValue) store.Supervision(cfg.Id.Value, DateTime.UtcNow, Version, restants, erreur);
             }
-            catch (Exception e) { Noter("ERREUR", "Tâches de fond (connexion CRM, file, supervision) : " + JournalPortail.Decrire(e)); }
-            finally { Interlocked.Exchange(ref _enCours, 0); }
+            catch (Exception e) { erreurTic = JournalPortail.Decrire(e); Noter("ERREUR", "Tâches de fond (connexion CRM, file, supervision) : " + erreurTic); }
+            finally
+            {
+                DernierTicUtc = DateTime.UtcNow; DureeTicMs = chrono.ElapsedMilliseconds; ErreurTic = erreurTic;
+                Interlocked.Exchange(ref _enCours, 0);
+            }
         }
 
         protected void Application_End() { if (_minuteur != null) _minuteur.Dispose(); lock (Verrou) if (_pool != null) _pool.Dispose(); }

@@ -127,6 +127,9 @@ namespace CustomerVoice.Portal.Logique
 
         /// <summary>Connexions ouvertes et inactives (supervision).</summary>
         public int Libres { get { lock (_verrou) return _libres.Count; } }
+        /// <summary>Supervision : taille du pool et connexions en cours d'utilisation.</summary>
+        public int Max { get { return _max; } }
+        public int Occupees { get { return _max - _places.CurrentCount; } }
 
         /// <summary>Jette les connexions inactives (arrêt du site) ; les appels en cours se terminent normalement.</summary>
         public void Dispose()

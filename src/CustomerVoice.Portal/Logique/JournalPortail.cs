@@ -59,6 +59,35 @@ namespace CustomerVoice.Portal.Logique
             catch (Exception) { return new List<string>(); }
         }
 
+        /// <summary>Jours qui ont un journal, le plus récent d'abord.</summary>
+        public IReadOnlyList<DateTime> Jours()
+        {
+            try
+            {
+                if (!Directory.Exists(_dossier)) return new List<DateTime>();
+                return Directory.GetFiles(_dossier, "portail-*.log").Select(f =>
+                {
+                    DateTime j;
+                    return DateTime.TryParseExact(Path.GetFileNameWithoutExtension(f).Substring("portail-".Length), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out j) ? (DateTime?)j : null;
+                }).Where(j => j.HasValue).Select(j => j.Value).OrderByDescending(j => j).ToList();
+            }
+            catch (Exception) { return new List<DateTime>(); }
+        }
+
+        /// <summary>Les n dernières lignes d'un jour, filtrées par niveau (null : toutes), la plus récente en dernier.</summary>
+        public IReadOnlyList<string> Lire(DateTime jour, string niveau, int n)
+        {
+            try
+            {
+                var f = Fichier(jour);
+                string[] lignes;
+                lock (_verrou) lignes = File.Exists(f) ? File.ReadAllLines(f) : new string[0];
+                return lignes.Where(l => string.IsNullOrEmpty(niveau) || l.Length > 9 && l.Substring(9).StartsWith(niveau + " ", StringComparison.Ordinal))
+                    .Reverse().Take(n).Reverse().ToList();
+            }
+            catch (Exception) { return new List<string>(); }
+        }
+
         void Purger(DateTime maintenant)
         {
             var limite = maintenant.Date.AddDays(-JoursConserves);
