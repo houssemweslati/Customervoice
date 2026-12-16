@@ -68,14 +68,26 @@ namespace CustomerVoice.Portal
             return new ConnexionCrm(service, client);
         }
 
+        /// <summary>Journal lisible sur le serveur : App_Data\journal\portail-AAAAMMJJ.log (7 jours, secrets masqués).</summary>
+        public static JournalPortail Journal { get; private set; }
+
+        public static void Noter(string niveau, string message)
+        {
+            Trace.WriteLine("Portail " + niveau + " : " + message);
+            var j = Journal;
+            if (j != null) j.Ecrire(niveau, message);
+        }
+
         public static PortailService Portail()
         {
-            return new PortailService(Store(), File, () => DateTime.UtcNow, (m, e) => Trace.TraceWarning(m + (e == null ? "" : " : " + e.Message)), Cache);
+            return new PortailService(Store(), File, () => DateTime.UtcNow, (m, e) => Noter("ATTENTION", m + (e == null ? "" : " : " + JournalPortail.Decrire(e))), Cache);
         }
 
         protected void Application_Start()
         {
             MvcHandler.DisableMvcResponseHeader = true;
+            Journal = new JournalPortail(Path.Combine(HostingEnvironment.MapPath("~/App_Data"), "journal"), () => DateTime.Now);
+            Noter("INFO", "Démarrage " + Version);
             RouteConfig.RegisterRoutes(RouteTable.Routes);
             var dossier = ConfigurationManager.AppSettings["CustomerVoice:DossierFile"];
             var chemin = string.IsNullOrWhiteSpace(dossier) ? Path.Combine(HostingEnvironment.MapPath("~/App_Data"), "file-attente") : dossier;
@@ -105,11 +117,11 @@ namespace CustomerVoice.Portal
                 var restants = new PortailService(store, File, () => DateTime.UtcNow).Rejouer();
                 // Envoi des campagnes, relances, expirations, escalades et anonymisation : le portail est le planificateur.
                 var erreur = new PlanificateurPortail(store, () => DateTime.UtcNow, ConfigurationManager.AppSettings["CustomerVoice:Fuseau"]).Executer();
-                if (erreur != null) Trace.TraceError("Planificateur du portail : " + erreur);
+                if (erreur != null) Noter("ERREUR", "Planificateur : " + erreur);
                 var cfg = store.Configuration();
                 if (cfg.Id.HasValue) store.Supervision(cfg.Id.Value, DateTime.UtcNow, Version, restants, erreur);
             }
-            catch (Exception e) { Trace.TraceError("Supervision du portail : " + e.Message); }
+            catch (Exception e) { Noter("ERREUR", "Tâches de fond (connexion CRM, file, supervision) : " + JournalPortail.Decrire(e)); }
             finally { Interlocked.Exchange(ref _enCours, 0); }
         }
 

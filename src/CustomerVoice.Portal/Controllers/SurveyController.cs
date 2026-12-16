@@ -61,7 +61,8 @@ namespace CustomerVoice.Portal.Controllers
 
         protected override void OnException(ExceptionContext ctx)
         {
-            System.Diagnostics.Trace.TraceError("Portail : " + ctx.Exception.GetType().Name + " " + ctx.Exception.Message);
+            // Jamais l'adresse demandée : elle contient le jeton d'invitation.
+            MvcApplication.Noter("ERREUR", "Page « " + (ctx.RouteData.Values["action"] ?? "?") + " » : " + JournalPortail.Decrire(ctx.Exception));
             ctx.ExceptionHandled = true;
             ctx.HttpContext.Response.Clear();
             ctx.HttpContext.Response.StatusCode = 503;
@@ -86,7 +87,25 @@ namespace CustomerVoice.Portal.Controllers
             return l == null ? File(Pages.Pixel, "image/gif") : File(l.Contenu, l.Mime);
         }
 
-        [HttpGet] public ActionResult Sante() { return Content("ok", "text/plain"); }
+        /// <summary>« ok » pour la supervision. Depuis le serveur lui-même seulement, /sante?verifier=1 teste la connexion au CRM
+        /// et affiche les dernières lignes du journal (secrets masqués).</summary>
+        [HttpGet]
+        public ActionResult Sante()
+        {
+            if (!Request.IsLocal || Request.QueryString["verifier"] != "1") return Content("ok", "text/plain");
+            var t = new StringBuilder("ok\n" + MvcApplication.Version + "\n\nCRM : ");
+            try
+            {
+                var c = MvcApplication.Store().Configuration();
+                t.Append("connecté. Configuration " + (c.Id.HasValue ? "trouvée, URL du portail : " + (c.UrlPortail ?? "(vide)") : "absente : installez la solution avec l'installateur") + ".");
+            }
+            catch (Exception e) { t.Append("ERREUR " + JournalPortail.Decrire(e)); }
+            t.Append("\n\nJournal du jour (App_Data\\journal), 30 dernières lignes :\n");
+            var j = MvcApplication.Journal;
+            if (j != null) foreach (var l in j.Dernieres(30)) t.Append(l).Append('\n');
+            Response.Cache.SetCacheability(System.Web.HttpCacheability.NoCache);
+            return Content(t.ToString(), "text/plain", Encoding.UTF8);
+        }
 
         [HttpGet]
         public ActionResult Enquete(string jeton)

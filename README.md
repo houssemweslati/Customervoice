@@ -251,6 +251,7 @@ retire ceux qu'une version précédente avait installés (`inet_PublierEnquete`,
 | `/survey/q/{code}` | Lien permanent / QR code |
 | `/survey/desinscription/{jeton}` | Désinscription |
 | `/survey/o/{fichier}` | Pixel de suivi d'ouverture |
+| `/sante?verifier=1` | Depuis le serveur seulement : teste la connexion au CRM et affiche les 30 dernières lignes du journal `App_Data\journal\portail-AAAAMMJJ.log` (7 jours, secrets masqués) |
 | `/survey/logo/{enquête\|organisation}` | Logo lu dans le CRM (note `inet_logo`), gardé 5 minutes en mémoire ; pixel transparent s'il n'y en a pas |
 | `/sante` | Contrôle de vie (`ok`) |
 
