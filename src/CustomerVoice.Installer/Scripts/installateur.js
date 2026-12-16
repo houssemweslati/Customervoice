@@ -275,7 +275,8 @@
             installer();
         }
     });
-    document.querySelectorAll('#formConnexion input, #formConnexion select').forEach(function (el) { el.addEventListener('change', function () { infos = null; }); });
+    // Une approbation de certificat ne vaut que pour la connexion testée : tout changement (URL, compte…) l'oublie.
+    document.querySelectorAll('#formConnexion input, #formConnexion select').forEach(function (el) { el.addEventListener('change', function () { infos = null; certificatEnAttente = null; }); });
 
     afficher(0);
 })();
