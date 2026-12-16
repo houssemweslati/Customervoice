@@ -59,5 +59,7 @@ namespace CustomerVoice.Installer.Models
         public bool Onglets { get; set; } = true;
         public string CompteService { get; set; }
         public string ConfirmationProduction { get; set; }
+        /// <summary>Nom unique de l'éditeur du CRM qui reçoit la solution ; vide : « inet ».</summary>
+        public string Editeur { get; set; }
     }
 }

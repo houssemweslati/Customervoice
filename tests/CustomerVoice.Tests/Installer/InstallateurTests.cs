@@ -220,6 +220,8 @@ namespace CustomerVoice.Tests.Installer
             readonly Schema _s = Schema.Charger();
             public Task<InfosConnexion> Connecter(CancellationToken ct) => Task.FromResult(new InfosConnexion { Organisation = "Org", Version = "9.0.2.3034" });
             public Task<bool> SolutionExiste(CancellationToken ct) => Task.FromResult(Installe);
+            public string EditeurActuel = "inet";
+            public Task<string> EditeurSolution(CancellationToken ct) => Task.FromResult(Installe ? EditeurActuel : null);
             public Task<EtatSchema> LireSchema(Schema s, CancellationToken ct) => Task.FromResult(Installe
                 ? new EtatSchema(s.Tables.ToDictionary(t => t.Nom, t => new TableExistante(t.Activites, t.Colonnes.ToDictionary(c => c.Nom, c => new ColonneExistante(c.Type, c.Longueur, c.Libelle, c.Options.Select(o => o.Valeur).ToList())), t.Cles.Select(k => k.Nom).ToList(), true)))
                 : new EtatSchema(new Dictionary<string, TableExistante>()));
@@ -252,6 +254,48 @@ namespace CustomerVoice.Tests.Installer
         };
 
         sealed class Journal : IProgress<LigneJournal> { public List<LigneJournal> L = new(); public void Report(LigneJournal v) => L.Add(v); }
+
+        [Fact] public async Task Editeur_choisi_recoit_la_solution_apres_la_publication_finale()
+        {
+            var b = new FauxBackend { Installe = true };
+            var o = Options(); o.Editeur = "meditel";
+            var plan = await Planificateur.Construire(b, Schema.Charger(), o, default);
+            var e = plan.Single(x => x.Categorie == Categorie.Editeur);
+            Assert.Equal(ActionPlan.MettreAJour, e.Action);
+            Assert.Equal("meditel", e.Cible);
+            await Executeur.Executer(plan, b, o, new Journal(), default);
+            Assert.True(b.Executes.IndexOf("Editeur:meditel") > b.Executes.IndexOf("Publication:finale"));
+        }
+
+        [Fact] public async Task Sans_choix_l_editeur_inet_ne_change_rien()
+        {
+            var b = new FauxBackend();
+            var plan = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
+            Assert.Equal(ActionPlan.AJour, plan.Single(x => x.Categorie == Categorie.Editeur).Action);
+            await Executeur.Executer(plan, b, Options(), new Journal(), default);
+            Assert.False(b.Executes.Any(x => x.StartsWith("Editeur")));
+        }
+
+        [Fact] public async Task Solution_deja_a_un_autre_editeur_sans_choix_revient_a_inet()
+        {
+            var b = new FauxBackend { Installe = true, EditeurActuel = "meditel" };
+            var plan = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
+            var e = plan.Single(x => x.Categorie == Categorie.Editeur);
+            Assert.Equal(ActionPlan.MettreAJour, e.Action);
+            Assert.Equal("inet", e.Cible);
+        }
+
+        [Fact] public async Task Relance_avec_editeur_choisi_repasse_d_abord_sur_inet_puis_rend_la_solution()
+        {
+            var b = new FauxBackend { Installe = true, EditeurActuel = "meditel" };
+            var o = Options(); o.Editeur = "meditel";
+            var plan = await Planificateur.Construire(b, Schema.Charger(), o, default);
+            Assert.Equal(ActionPlan.MettreAJour, plan.First().Action);
+            Assert.Equal(ActionPlan.MettreAJour, plan.Single(x => x.Categorie == Categorie.Editeur).Action);
+            await Executeur.Executer(plan, b, o, new Journal(), default);
+            Assert.Equal("Solution:" + Schema.Solution, b.Executes.First());
+            Assert.Equal("Editeur:meditel", b.Executes.Last());
+        }
 
         [Fact] public async Task Installation_complete_dans_l_ordre()
         {

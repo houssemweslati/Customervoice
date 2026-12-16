@@ -121,6 +121,14 @@
             var s = $('#files'); s.innerHTML = '';
             var o = document.createElement('option'); o.value = ''; o.textContent = '— utilisateur qui déclenche l\'envoi —'; s.appendChild(o);
             j.files.forEach(function (f) { var x = document.createElement('option'); x.value = f.id; x.textContent = f.nom; s.appendChild(x); });
+            var e = $('#editeurs'); e.innerHTML = '';
+            var parDefaut = document.createElement('option'); parDefaut.value = 'inet'; parDefaut.textContent = 'INET (inet) — créé par l\'installateur'; e.appendChild(parDefaut);
+            (j.editeurs || []).forEach(function (p) {
+                if (p.nom === 'inet') return;
+                var x = document.createElement('option'); x.value = p.nom; x.textContent = (p.libelle || p.nom) + ' (' + p.prefixe + ')'; e.appendChild(x);
+            });
+            e.value = j.editeurActuel || 'inet';
+            if (!e.value) e.value = 'inet';
             $('#paquet').textContent = j.paquet;
         });
     }

@@ -1,4 +1,4 @@
-﻿@{ ViewBag.Title = "Installation"; }
+@{ ViewBag.Title = "Installation"; }
 <section class="etape" data-etape="0">
     <header class="page-head">
         <h1>Connexion au CRM</h1>
@@ -55,6 +55,8 @@
             <div class="card-body champs">
                 <label class="form-label large">URL publique du portail <input class="form-control" name="UrlPortail" placeholder="https://enquetes.meditel.int" /></label>
                 <label class="form-label large">File expéditrice des e-mails <select class="form-select" name="FileExpeditrice" id="files"></select></label>
+                <label class="form-label large">Éditeur de la solution <select class="form-select" name="Editeur" id="editeurs"></select>
+                    <span class="form-text">La solution « Enquêtes CRM » appartiendra à cet éditeur (export, import, propriété). Les tables et colonnes gardent le préfixe <code>inet_</code>.</span></label>
                 <label class="form-check large"><input type="checkbox" class="form-check-input" name="Onglets" checked /> Ajouter l'onglet « Enquêtes » aux formulaires Contact et Incident</label>
                 <label class="form-check large"><input type="checkbox" class="form-check-input" name="ChargerDemo" /> Charger le jeu de démonstration (40 contacts, 300 réponses sur 12 mois)</label>
                 <div id="blocProduction" class="alert alert-danger large" hidden>
