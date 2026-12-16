@@ -41,3 +41,8 @@ export function requeteComptage(fetchxml) {
     // Comme le portail : seuls les contacts actifs sont ciblés.
     .replace(/<\/entity>/, '<filter><condition attribute="statecode" operator="eq" value="0"/></filter></entity>');
 }
+
+/** Lien permanent d'une enquête (QR code) : route /survey/q/{code} du portail. */
+export function lienPermanent(urlPortail, code) {
+  return String(urlPortail).replace(/\/+$/, '') + '/survey/q/' + encodeURIComponent(code);
+}
