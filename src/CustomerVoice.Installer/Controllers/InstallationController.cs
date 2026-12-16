@@ -69,13 +69,22 @@ namespace CustomerVoice.Installer.Controllers
             CrmServiceClient client = null;
             try
             {
-                client = await Task.Run(() => new CrmServiceClient(p.Chaine()));
-                if (!client.IsReady)
+                // AD avec identifiants : un CRM en authentification Windows attend le compte seul, un CRM avec ADFS
+                // (revendications) DOMAINE\compte ; certains acceptent les deux. Forme annoncée par le serveur d'abord, puis l'autre.
+                var essais = p.Mode == ModeConnexion.AdIdentifiants ? ProfilConnexion.Essais(await FormeAnnoncee(p.UrlOrganisation)) : new[] { p.Forme };
+                var erreursEssais = new List<string>();
+                foreach (var forme in essais)
                 {
+                    p.Forme = forme;
+                    client = await Task.Run(() => new CrmServiceClient(p.Chaine()));
+                    if (client.IsReady) break;
                     var c = X509Refuse(hote, effacer: false);
                     if (c != null) return J(new { certificat = new { sujet = c.Subject, emetteur = c.Issuer, debut = c.NotBefore.ToString("d"), fin = c.NotAfter.ToString("d"), empreinte = c.Thumbprint } });
-                    return Erreur("Connexion impossible : " + Diagnostic.Message(new InvalidOperationException(client.LastCrmError ?? "", client.LastCrmException)));
+                    erreursEssais.Add((essais.Count > 1 ? (forme == FormeLogin.Windows ? "[compte seul + domaine] " : "[DOMAINE\\compte] ") : "")
+                        + Diagnostic.Message(new InvalidOperationException(client.LastCrmError ?? "", client.LastCrmException)));
+                    client.Dispose(); client = null;
                 }
+                if (client == null) return Erreur("Connexion impossible : " + string.Join("\n", erreursEssais));
                 var url = UrlOrganisation(client, p.UrlOrganisation);
                 var backend = new BackendSdk(client, LeSchema, url);
                 var infos = await backend.Connecter(CancellationToken.None);
@@ -91,6 +100,20 @@ namespace CustomerVoice.Installer.Controllers
             }
             catch (Exception ex) { return Erreur("Connexion impossible : " + Diagnostic.Message(ex)); }
             finally { if (client != null) client.Dispose(); }
+        }
+
+        /// <summary>Type d'authentification annoncé par le CRM (WSDL de Organization.svc, lisible sans compte) ; null si illisible.</summary>
+        static async Task<FormeLogin?> FormeAnnoncee(string urlOrganisation)
+        {
+            try
+            {
+                var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(urlOrganisation.TrimEnd('/') + "/XRMServices/2011/Organization.svc?wsdl=wsdl0");
+                req.Timeout = 10000; req.UseDefaultCredentials = false;
+                using (var r = (System.Net.HttpWebResponse)await req.GetResponseAsync())
+                using (var s = new System.IO.StreamReader(r.GetResponseStream()))
+                    return ProfilConnexion.FormeDepuisWsdl(await s.ReadToEndAsync());
+            }
+            catch (Exception) { return null; }
         }
 
         static System.Security.Cryptography.X509Certificates.X509Certificate2 X509Refuse(string hote, bool effacer)

@@ -28,12 +28,34 @@ namespace CustomerVoice.Installer.Logique
     }
 
     /// <summary>Profil de connexion. Les secrets ne sont jamais journalisés ; sur disque ils sont protégés (DPAPI).</summary>
-    public sealed class ProfilConnexion
+/// <summary>Forme du login AD. Windows : compte seul + domaine (CRM en authentification Windows).
+    /// Complet : DOMAINE\\compte (CRM en authentification par revendications, ADFS, qui refuse un compte sans domaine : ID3242).
+    /// Un CRM peut accepter les deux : l'installateur essaie la forme annoncée par le serveur, puis l'autre.</summary>
+    public enum FormeLogin { Complet, Windows }
+
+        public sealed class ProfilConnexion
     {
         public string Nom { get; set; } = "";
         public ModeConnexion Mode { get; set; }
         public string Url { get; set; } = "";
         public string Domaine { get; set; }
+        /// <summary>Forme du login AD qui a marché (retenue pour la chaîne du portail).</summary>
+        public FormeLogin Forme { get; set; }
+
+        /// <summary>Forme annoncée par le CRM dans le WSDL de Organization.svc ; null si inconnue.</summary>
+        public static FormeLogin? FormeDepuisWsdl(string wsdl)
+        {
+            if (string.IsNullOrEmpty(wsdl)) return null;
+            if (wsdl.IndexOf(">Federation<", StringComparison.OrdinalIgnoreCase) >= 0) return FormeLogin.Complet;
+            if (wsdl.IndexOf(">ActiveDirectory<", StringComparison.OrdinalIgnoreCase) >= 0) return FormeLogin.Windows;
+            return null;
+        }
+
+        /// <summary>Formes à essayer, dans l'ordre : celle annoncée par le serveur, puis l'autre (Windows d'abord si inconnue).</summary>
+        public static IReadOnlyList<FormeLogin> Essais(FormeLogin? detectee)
+        {
+            return detectee == FormeLogin.Complet ? new[] { FormeLogin.Complet, FormeLogin.Windows } : new[] { FormeLogin.Windows, FormeLogin.Complet };
+        }
         public string Utilisateur { get; set; }
         public string MotDePasse { get; set; }
         /// <summary>Identifiant d'application Entra ID. Vide en OAuth : application publique de Microsoft.</summary>
@@ -80,6 +102,7 @@ namespace CustomerVoice.Installer.Logique
                     var i = u.IndexOf('\\');
                     if (i > 0 && d.Length == 0) d = u.Substring(0, i);
                     else if (i < 0 && !u.Contains("@") && d.Length > 0) u = d + "\\" + u;
+                    if (Forme == FormeLogin.Windows && u.IndexOf('\\') > 0) u = u.Substring(u.IndexOf('\\') + 1);
                     b["AuthType"] = "AD"; b["Url"] = UrlOrganisation;
                     if (d.Length > 0) b["Domain"] = d;
                     b["Username"] = u; b["Password"] = MotDePasse ?? "";

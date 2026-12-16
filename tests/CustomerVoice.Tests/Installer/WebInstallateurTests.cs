@@ -86,7 +86,7 @@ namespace CustomerVoice.Tests.Installer
 
         [Fact] public void Script_portail_demande_le_mot_de_passe_et_ne_l_ecrit_jamais()
         {
-            var o = new OptionsPortail { Hote = "enquetes.meditel.int", Certificat = new string('A', 40), ChaineConnexion = "AuthType=AD;Url=https://crm/Org;Domain=MEDITEL;Username=svc;Password=…;RequireNewInstance=true" };
+            var o = new OptionsPortail { Hote = "enquetes.contoso.com", Certificat = new string('A', 40), ChaineConnexion = "AuthType=AD;Url=https://crm/Org;Domain=CONTOSO;Username=svc;Password=…;RequireNewInstance=true" };
             var s = PortailIis.ScriptPowerShell(o);
             Assert.Contains("Read-Host", s);
             Assert.Contains("-AsSecureString", s);
@@ -94,7 +94,7 @@ namespace CustomerVoice.Tests.Installer
             Assert.Contains("aspnet_regiis.exe", s);
             Assert.Contains("#Requires -RunAsAdministrator", s);
             Assert.DoesNotContain("Password=…", s);
-            Assert.Contains("'AuthType=AD;Url=https://crm/Org;Domain=MEDITEL;Username=svc;RequireNewInstance=true'", s);
+            Assert.Contains("'AuthType=AD;Url=https://crm/Org;Domain=CONTOSO;Username=svc;RequireNewInstance=true'", s);
         }
     }
 }

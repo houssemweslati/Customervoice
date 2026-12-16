@@ -107,7 +107,9 @@ namespace CustomerVoice.Installer.Logique
             if (p.Mode == ModeConnexion.OAuth || url.IndexOf(".dynamics.com", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "AuthType=OAuth;Url=" + url + ";Username=" + compte + ";Password=…;AppId=" + ProfilConnexion.ClientPublic + ";RedirectUri=" + ProfilConnexion.RedirectionPublique + ";LoginPrompt=Never;RequireNewInstance=true";
             var dom = compte.Contains("\\") ? compte.Substring(0, compte.IndexOf('\\')) : "";
-            return "AuthType=AD;Url=" + url + (dom.Length > 0 ? ";Domain=" + dom : "") + ";Username=" + compte + ";Password=…;RequireNewInstance=true";
+            // Même forme de login que celle qui a marché pour l'installateur (Windows : compte seul ; ADFS : DOMAINE\compte).
+            var login = p.Forme == FormeLogin.Windows && dom.Length > 0 ? compte.Substring(dom.Length + 1) : compte;
+            return "AuthType=AD;Url=" + url + (dom.Length > 0 ? ";Domain=" + dom : "") + ";Username=" + login + ";Password=…;RequireNewInstance=true";
         }
 
         /// <summary>Fichiers à copier : tout, sauf Web.config s'il existe déjà (sa chaîne est mise à jour à part) et App_Data.</summary>

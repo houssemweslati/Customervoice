@@ -51,9 +51,9 @@ public class PlanificateurPortailTests
 
     [Fact] public void Une_vue_sans_contact_dit_quel_compte_execute_la_requete_et_ce_qu_il_voit()
     {
-        var s = new MemoryStore { Diagnostic = "compte MEDITEL\\portail : 0 contact actif visible" };
+        var s = new MemoryStore { Diagnostic = "compte CONTOSO\\portail : 0 contact actif visible" };
         s.Campagnes.Add(Camp(T0.AddMinutes(-2)));
         var erreur = new PlanificateurPortail(s, () => T0, "W. Central Africa Standard Time").Executer();
-        Assert.Contains("compte MEDITEL\\portail : 0 contact actif visible", erreur);
+        Assert.Contains("compte CONTOSO\\portail : 0 contact actif visible", erreur);
     }
 }
