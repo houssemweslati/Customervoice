@@ -16,6 +16,19 @@ public static class Pages
 
     static string Couleur(string c) { return CouleurValide(c) ? c : "#0b57d0"; }
 
+    /// <summary>Chemin virtuel de l'application IIS : "" à la racine du site, "/portail" dans un sous-dossier.
+    /// Fixé au démarrage (HttpRuntime.AppDomainAppVirtualPath) ; toutes les adresses des pages en partent.</summary>
+    public static string Racine { get; set; } = "";
+
+    public static string NormaliserRacine(string chemin)
+    {
+        var c = (chemin ?? "").Trim().Trim('/');
+        return c.Length == 0 ? "" : "/" + c;
+    }
+
+    /// <summary>Adresse interne au portail (« /survey/… », « /Content/… ») préfixée par la racine de l'application.</summary>
+    static string Url(string chemin) { return chemin != null && chemin.StartsWith("/", StringComparison.Ordinal) && !chemin.StartsWith("//", StringComparison.Ordinal) ? Racine + chemin : chemin; }
+
     public static bool CouleurValide(string c) { return c != null && Regex.IsMatch(c, "^#[0-9a-fA-F]{6}$"); }
 
     /// <summary>Logo affichable : adresse https, ou image servie par le portail lui-même (/survey/logo/…).</summary>
@@ -54,7 +67,7 @@ public static class Pages
         + ".sd-navigation__next-btn,.sd-navigation__complete-btn,.sd-navigation__prev-btn{border-radius:24px!important;box-shadow:none!important}"
         + ".sd-navigation__next-btn .sd-action__title,.sd-navigation__complete-btn .sd-action__title{color:#fff!important}.sd-navigation__prev-btn .sd-action__title{color:var(--c)!important}"
         + ".sd-rating__item{min-width:40px}.sd-rating fieldset{flex-wrap:wrap;gap:6px}</style></head><body><header>"
-        + (LogoAffichable(logo) ? "<img src=\"" + E(logo) + "\" alt=\"\">" : "")
+        + (LogoAffichable(logo) ? "<img src=\"" + E(Url(logo)) + "\" alt=\"\">" : "")
         + "<strong>" + E(titre) + "</strong>" + (langues ?? "") + "</header><main>" + corps + "</main></body></html>";
 
     static string Langues(IList<string> langues, string actuelle) =>
@@ -66,12 +79,12 @@ public static class Pages
         var cfg = Json.Ecrire(new Dictionary<string, object> { { "langue", a.Langue }, { "couleur", Couleur(a.Couleur) }, { "definition", Json.Lire(a.Definition) } })
             .Replace("</", "<\\/"); // pas de fermeture de balise dans le JSON
         var i18n = a.Langue == "ar" ? "arabic" : a.Langue == "en" ? "english" : "french";
-        var tete = "<link rel=\"stylesheet\" href=\"/Content/survey/survey-core.min.css\">";
+        var tete = "<link rel=\"stylesheet\" href=\"" + Racine + "/Content/survey/survey-core.min.css\">";
         var corps = "<div id=\"enquete\"></div><div id=\"msg\" role=\"status\"></div>"
             + "<div class=\"piege\" aria-hidden=\"true\"><label>Site web <input id=\"site\" tabindex=\"-1\" autocomplete=\"off\"></label></div>"
             + "<script id=\"cfg\" type=\"application/json\">" + cfg + "</script>"
-            + "<script src=\"/Content/survey/survey.core.min.js\"></script><script src=\"/Content/survey/survey-i18n-" + i18n + ".min.js\"></script>"
-            + "<script src=\"/Content/survey/survey-js-ui.min.js\"></script><script src=\"/Content/survey/portail.js\"></script>";
+            + "<script src=\"" + Racine + "/Content/survey/survey.core.min.js\"></script><script src=\"" + Racine + "/Content/survey/survey-i18n-" + i18n + ".min.js\"></script>"
+            + "<script src=\"" + Racine + "/Content/survey/survey-js-ui.min.js\"></script><script src=\"" + Racine + "/Content/survey/portail.js\"></script>";
         return Cadre(a.Langue, a.Titre ?? "", corps, a.Logo, a.Couleur, tete, Langues(a.Langues, a.Langue));
     }
 
@@ -98,7 +111,7 @@ public static class Pages
     public static string Desinscription(string langue, string jeton, ThemePortail theme = null) => Cadre(langue, T(langue, "Désinscription", "إلغاء الاشتراك", "Unsubscribe"),
         "<div class=\"carte\"><h1>" + E(T(langue, "Ne plus recevoir nos enquêtes", "عدم تلقي استبياناتنا", "Stop receiving our surveys")) + "</h1><p>"
         + E(T(langue, "Confirmez-vous que vous ne souhaitez plus recevoir nos enquêtes de satisfaction par e-mail ?", "هل تؤكد أنك لا ترغب في تلقي استبياناتنا عبر البريد؟", "Do you confirm you no longer wish to receive our satisfaction surveys by e-mail?"))
-        + "</p><form method=\"post\" action=\"/survey/desinscription/" + E(jeton) + "\"><input type=\"hidden\" name=\"lang\" value=\"" + langue + "\"><button type=\"submit\">"
+        + "</p><form method=\"post\" action=\"" + Racine + "/survey/desinscription/" + E(jeton) + "\"><input type=\"hidden\" name=\"lang\" value=\"" + langue + "\"><button type=\"submit\">"
         + E(T(langue, "Confirmer la désinscription", "تأكيد إلغاء الاشتراك", "Confirm")) + "</button></form></div>", theme == null ? null : theme.Logo, theme == null ? null : theme.Couleur);
 
     public static string Desinscrit(string langue, ThemePortail theme = null) => Message(langue, "Désinscription confirmée", "تم إلغاء الاشتراك", "Unsubscribed",

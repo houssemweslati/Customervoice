@@ -89,6 +89,7 @@ namespace CustomerVoice.Portal
             Journal = new JournalPortail(Path.Combine(HostingEnvironment.MapPath("~/App_Data"), "journal"), () => DateTime.Now);
             Noter("INFO", "Démarrage " + Version);
             RouteConfig.RegisterRoutes(RouteTable.Routes);
+            Pages.Racine = Pages.NormaliserRacine(HttpRuntime.AppDomainAppVirtualPath);   // portail dans un sous-dossier IIS
             var dossier = ConfigurationManager.AppSettings["CustomerVoice:DossierFile"];
             var chemin = string.IsNullOrWhiteSpace(dossier) ? Path.Combine(HostingEnvironment.MapPath("~/App_Data"), "file-attente") : dossier;
             try { File = new FileAttente(chemin); }
