@@ -51,10 +51,11 @@ namespace CustomerVoice.Installer.Logique
             return null;
         }
 
-        /// <summary>Formes à essayer, dans l'ordre : celle annoncée par le serveur, puis l'autre (Windows d'abord si inconnue).</summary>
+        /// <summary>Formes à essayer : seulement celle annoncée par le CRM ; les deux (Windows d'abord) s'il n'annonce rien.
+        /// Chaque tentative refusée compte pour le verrouillage du compte AD : pas d'essai inutile.</summary>
         public static IReadOnlyList<FormeLogin> Essais(FormeLogin? detectee)
         {
-            return detectee == FormeLogin.Complet ? new[] { FormeLogin.Complet, FormeLogin.Windows } : new[] { FormeLogin.Windows, FormeLogin.Complet };
+            return detectee.HasValue ? new[] { detectee.Value } : new[] { FormeLogin.Windows, FormeLogin.Complet };
         }
         public string Utilisateur { get; set; }
         public string MotDePasse { get; set; }

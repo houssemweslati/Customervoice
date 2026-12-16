@@ -173,10 +173,11 @@ namespace CustomerVoice.Tests.Installer
             Assert.Null(ProfilConnexion.FormeDepuisWsdl(null));
         }
 
-        [Fact] public void Ordre_des_essais_forme_detectee_puis_l_autre()
+        [Fact] public void Essais_une_seule_forme_si_le_crm_annonce_son_type_sinon_les_deux()
         {
-            Assert.Equal("Complet,Windows", string.Join(",", ProfilConnexion.Essais(FormeLogin.Complet)));
-            Assert.Equal("Windows,Complet", string.Join(",", ProfilConnexion.Essais(FormeLogin.Windows)));
+            // Type annoncé par le CRM : une seule tentative (chaque échec compte pour le verrouillage du compte AD).
+            Assert.Equal("Complet", string.Join(",", ProfilConnexion.Essais(FormeLogin.Complet)));
+            Assert.Equal("Windows", string.Join(",", ProfilConnexion.Essais(FormeLogin.Windows)));
             Assert.Equal("Windows,Complet", string.Join(",", ProfilConnexion.Essais(null)));
         }
 
