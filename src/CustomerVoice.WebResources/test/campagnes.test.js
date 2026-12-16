@@ -38,3 +38,9 @@ test('compter les contacts : requête d\'agrégat sur la vue', () => {
   assert.doesNotMatch(r, /fullname/);
   assert.match(r, /condition attribute="statecode"/);
 });
+
+test('lien permanent : route /survey/q/{code} du portail, quel que soit le / final', async () => {
+  const { lienPermanent } = await import('../src/lib/campagnes.js');
+  assert.equal(lienPermanent('https://enquetes.contoso.com', 'DEMO'), 'https://enquetes.contoso.com/survey/q/DEMO');
+  assert.equal(lienPermanent('http://localhost:89/portail/', 'SAT 1'), 'http://localhost:89/portail/survey/q/SAT%201');
+});

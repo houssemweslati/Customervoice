@@ -5,7 +5,7 @@ import { api, ref, formatted, utilisateurId } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
 import { h, page, data, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, chargement, bouton, entete } from '../lib/ui.js';
 import { STATUT } from '../lib/enquetes.js';
-import { compteurs, pourcent, verifierCampagne, figerFetch, requeteComptage, STATUT_CAMPAGNE as S } from '../lib/campagnes.js';
+import { compteurs, pourcent, verifierCampagne, figerFetch, requeteComptage, lienPermanent, STATUT_CAMPAGNE as S } from '../lib/campagnes.js';
 
 const param = data() || {};
 const main = page('campagnes', L('Campagnes', 'الحملات', 'Campaigns'));
@@ -165,7 +165,7 @@ function qr() {
   const zoneQr = h('div', { class: 'pile', style: { textAlign: 'center' } });
   const montrer = () => {
     const e = avecCode.find(x => x.inet_enqueteid === choix.value);
-    const url = config.inet_urlportail.replace(/\/$/, '') + '/q/' + encodeURIComponent(e.inet_code);
+    const url = lienPermanent(config.inet_urlportail, e.inet_code);
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     const svg = q.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
     const blob = new Blob([svg], { type: 'image/svg+xml' });

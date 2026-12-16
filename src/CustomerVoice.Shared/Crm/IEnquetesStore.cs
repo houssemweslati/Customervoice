@@ -79,6 +79,19 @@ namespace CustomerVoice.Crm
         public byte[] Contenu { get; }
     }
 
+    /// <summary>Campagne en cours, pour la supervision du portail.</summary>
+    public sealed class CampagneActive
+    {
+        public CampagneActive(string nom, int cibles, int envoyes, int termines) { Nom = nom; Cibles = cibles; Envoyes = envoyes; Termines = termines; }
+        public string Nom { get; }
+        public int Cibles { get; }
+        public int Envoyes { get; }
+        public int Termines { get; }
+    }
+
+    /// <summary>Activité sur une période : invitations envoyées, ouvertures, réponses terminées.</summary>
+    public sealed class ActivitePeriode { public int Invitations; public int Ouvertures; public int Reponses; }
+
     /// <summary>Logo stocké dans le CRM : note « inet_logo » (pièce jointe) d'une enquête ou de la configuration.</summary>
     public sealed class LogoInfo
     {
@@ -182,6 +195,11 @@ namespace CustomerVoice.Crm
         ConfigurationInfo Configuration();
         /// <summary>Dernière note « inet_logo » avec pièce jointe d'une enquête ou de la configuration ; null si aucune.</summary>
         LogoInfo Logo(Guid objetId);
+        /// <summary>Supervision : activité depuis une date (UTC).</summary>
+        ActivitePeriode Activite(DateTime depuisUtc);
+        IList<CampagneActive> CampagnesEnCours();
+        /// <summary>L'utilisateur a-t-il le rôle Administrateur système ou Enquêtes – Responsable (directement ou par une équipe) ?</summary>
+        bool AccesSupervision(Guid utilisateurId);
         void Supervision(Guid configurationId, DateTime vuUtc, string version, int fileAttente, string derniereErreur);
 
         // Campagnes

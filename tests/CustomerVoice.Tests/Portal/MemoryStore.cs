@@ -44,6 +44,12 @@ namespace CustomerVoice.Tests.Portal
         public void AjouterFichier(Guid rep, FichierJoint f) => Fichiers.Add((rep, f));
         public void Desinscrire(Guid c, DateTime m) => Desinscrits.Add(c);
         public ConfigurationInfo Configuration() => Config;
+        public ActivitePeriode ActiviteDemo = new ActivitePeriode();
+        public List<CampagneActive> CampagnesSupervision = new();
+        public HashSet<Guid> Admins = new();
+        public ActivitePeriode Activite(DateTime depuis) { P(); return ActiviteDemo; }
+        public IList<CampagneActive> CampagnesEnCours() { P(); return CampagnesSupervision; }
+        public bool AccesSupervision(Guid u) { P(); return Admins.Contains(u); }
         public LogoInfo Logo(Guid objet) { P(); LecturesLogo.Add(objet); return Logos.GetValueOrDefault(objet); }
         public void Supervision(Guid id, DateTime vu, string v, int f, string e) { }
         public IList<CampagneInfo> CampagnesActives() => Campagnes.Where(c => c.Statut is 2 or 3).ToList();

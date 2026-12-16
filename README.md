@@ -251,6 +251,8 @@ retire ceux qu'une version précédente avait installés (`inet_PublierEnquete`,
 | `/survey/q/{code}` | Lien permanent / QR code |
 | `/survey/desinscription/{jeton}` | Désinscription |
 | `/survey/o/{fichier}` | Pixel de suivi d'ouverture |
+| `/admin` | **Supervision du portail** : compte CRM avec le rôle Administrateur système ou Enquêtes – Responsable (vérifié par une connexion CRM, puis WhoAmI et les rôles directs ou d'équipe). État technique (CRM, planificateur, file, connexions, cache), activité du jour et des 7 jours, campagnes en cours, journal par jour et niveau, actions (planificateur, file, cache). HTTPS obligatoire hors du serveur ; session de 30 min ; 5 échecs en 15 min bloquent l'adresse et le compte |
+| `/sante?verifier=1` | Depuis le serveur seulement : teste la connexion au CRM et affiche les 30 dernières lignes du journal `App_Data\journal\portail-AAAAMMJJ.log` (7 jours, secrets masqués) |
 | `/survey/logo/{enquête\|organisation}` | Logo lu dans le CRM (note `inet_logo`), gardé 5 minutes en mémoire ; pixel transparent s'il n'y en a pas |
 | `/sante` | Contrôle de vie (`ok`) |
 
