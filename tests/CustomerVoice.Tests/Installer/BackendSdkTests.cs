@@ -22,7 +22,8 @@ namespace CustomerVoice.Tests.Installer
             public Func<string, IEnumerable<Entity>> Reponses = f => new Entity[0];
             public Guid Create(Entity e) { Crees.Add(e); return Guid.NewGuid(); }
             public Entity Retrieve(string n, Guid id, ColumnSet c) => new Entity(n, id) { ["fullname"] = "Admin", ["domainname"] = "MEDITEL\\admin" };
-            public void Update(Entity e) { }
+            public readonly List<Entity> Mises = new List<Entity>();
+            public void Update(Entity e) { Mises.Add(e); }
             public readonly List<string> Supprimes = new List<string>();
             public Func<string, Exception> EchecSuppression = n => null;
             public void Delete(string n, Guid id) { var e = EchecSuppression(n); if (e != null) throw e; Supprimes.Add(n); }
@@ -51,6 +52,61 @@ namespace CustomerVoice.Tests.Installer
             }
             public void Associate(string n, Guid id, Relationship r, EntityReferenceCollection c) { }
             public void Disassociate(string n, Guid id, Relationship r, EntityReferenceCollection c) { }
+        }
+
+        static readonly Guid EdInet = Guid.NewGuid(), EdMeditel = Guid.NewGuid(), Sol = Guid.NewGuid();
+
+        static FauxService AvecEditeurs(Guid editeurSolution) => new FauxService
+        {
+            Reponses = f =>
+                f.Contains("entity name='publisher'") && f.Contains("value='meditel'") ? new[] { new Entity("publisher", EdMeditel) { ["uniquename"] = "meditel", ["customizationprefix"] = "med" } }
+                : f.Contains("entity name='publisher'") && f.Contains("value='inet'") ? new[] { new Entity("publisher", EdInet) { ["uniquename"] = "inet", ["customizationprefix"] = "inet" } }
+                : f.Contains("entity name='publisher'") ? new[] {
+                    new Entity("publisher", EdInet) { ["uniquename"] = "inet", ["friendlyname"] = "INET", ["customizationprefix"] = "inet" },
+                    new Entity("publisher", EdMeditel) { ["uniquename"] = "meditel", ["friendlyname"] = "Meditel", ["customizationprefix"] = "med" } }
+                : f.Contains("entity name='solution'") ? new[] { new Entity("solution", Sol) { ["publisherid"] = new EntityReference("publisher", editeurSolution) } }
+                : new Entity[0],
+        };
+
+        static BackendSdk Sdk(FauxService s) => new BackendSdk(s, Schema.Charger(), "https://crm.exemple.tn");
+
+        static OptionsInstallation OptionsEditeur(string ed) => new OptionsInstallation { Editeur = ed };
+
+        [Fact] public async Task Reattribution_de_la_solution_a_l_editeur_choisi()
+        {
+            var s = AvecEditeurs(EdInet);
+            await Sdk(s).Executer(new ElementPlan(Categorie.Editeur, "meditel", ActionPlan.MettreAJour, ""), OptionsEditeur("meditel"), null, default);
+            var m = s.Mises.Single(x => x.LogicalName == "solution");
+            Assert.Equal(Sol, m.Id);
+            Assert.Equal(EdMeditel, ((EntityReference)m["publisherid"]).Id);
+        }
+
+        [Fact] public async Task Editeur_introuvable_erreur_claire_sans_modification()
+        {
+            var s = new FauxService();
+            InvalidOperationException ex = null;
+            try { await Sdk(s).Executer(new ElementPlan(Categorie.Editeur, "absent", ActionPlan.MettreAJour, ""), OptionsEditeur("absent"), null, default); }
+            catch (InvalidOperationException e) { ex = e; }
+            Assert.NotNull(ex);
+            Assert.Contains("absent", ex.Message);
+            Assert.Empty(s.Mises);
+        }
+
+        [Fact] public async Task Solution_d_un_autre_editeur_repasse_sur_inet_avant_les_creations()
+        {
+            var s = AvecEditeurs(EdMeditel);
+            await Sdk(s).Executer(new ElementPlan(Categorie.Solution, Schema.Solution, ActionPlan.AJour, ""), OptionsEditeur("meditel"), null, default);
+            var m = s.Mises.Single(x => x.LogicalName == "solution");
+            Assert.Equal(EdInet, ((EntityReference)m["publisherid"]).Id);
+        }
+
+        [Fact] public async Task Liste_des_editeurs_modifiables_du_crm()
+        {
+            var s = AvecEditeurs(EdInet);
+            var l = await Sdk(s).Editeurs(default);
+            Assert.Equal("inet|meditel", string.Join("|", l.Select(x => x.NomUnique)));
+            Assert.Equal("med", l[1].Prefixe);
+            Assert.Contains(s.Fetchs, f => f.Contains("entity name='publisher'") && f.Contains("isreadonly"));
         }
 
         [Fact] public void Condition_fetchxml_echappe_les_valeurs()

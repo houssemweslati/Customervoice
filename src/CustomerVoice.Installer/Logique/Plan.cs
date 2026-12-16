@@ -1,4 +1,4 @@
-﻿using CustomerVoice;
+using CustomerVoice;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +32,17 @@ namespace CustomerVoice.Installer.Logique
         public IReadOnlyList<WebResourceDef> WebResources { get; set; } = new WebResourceDef[0];
         /// <summary>On-prem : DOMAINE\compte du service. Online : identifiant d'application (GUID) de l'utilisateur d'application.</summary>
         public string CompteService { get; set; }
+        /// <summary>Nom unique de l'éditeur du CRM qui reçoit la solution ; vide : « inet ». Les noms techniques gardent le préfixe inet_.</summary>
+        public string Editeur { get; set; }
+    }
+
+    /// <summary>Éditeur (publisher) du CRM proposé à l'étape Options.</summary>
+    public sealed class InfosEditeur
+    {
+        public InfosEditeur(string nomUnique, string libelle, string prefixe) { NomUnique = nomUnique; Libelle = libelle; Prefixe = prefixe; }
+        public string NomUnique { get; }
+        public string Libelle { get; }
+        public string Prefixe { get; }
     }
 
     public sealed class LigneJournal
@@ -49,6 +60,8 @@ namespace CustomerVoice.Installer.Logique
     {
         Task<InfosConnexion> Connecter(CancellationToken ct);
         Task<bool> SolutionExiste(CancellationToken ct);
+        /// <summary>Nom unique de l'éditeur de la solution ; null si la solution n'existe pas.</summary>
+        Task<string> EditeurSolution(CancellationToken ct);
         Task<EtatSchema> LireSchema(Schema s, CancellationToken ct);
         Task<bool> AuditOrganisation(CancellationToken ct);
         Task<AssemblyExistante> LireAssembly(string nom, CancellationToken ct);
@@ -72,7 +85,10 @@ namespace CustomerVoice.Installer.Logique
         {
             var plan = new List<ElementPlan>();
             var solution = await b.SolutionExiste(ct).ConfigureAwait(false);
-            plan.Add(new ElementPlan(Categorie.Solution, Schema.Solution, solution ? ActionPlan.AJour : ActionPlan.Creer, solution ? "" : "éditeur « inet » et solution non gérée"));
+            var actuel = solution ? await b.EditeurSolution(ct).ConfigureAwait(false) : Schema.Editeur;
+            var surInet = string.Equals(actuel, Schema.Editeur, StringComparison.OrdinalIgnoreCase);
+            plan.Add(new ElementPlan(Categorie.Solution, Schema.Solution, !solution ? ActionPlan.Creer : surInet ? ActionPlan.AJour : ActionPlan.MettreAJour,
+                !solution ? "éditeur « inet » et solution non gérée" : surInet ? "" : "repasse sous l'éditeur « inet » le temps de l'installation"));
 
             var etat = await b.LireSchema(s, ct).ConfigureAwait(false);
             var schema = ComparaisonSchema.Calculer(s, etat);
@@ -111,6 +127,13 @@ namespace CustomerVoice.Installer.Logique
                 plan.Add(new ElementPlan(Categorie.CompteService, o.CompteService.Trim(), ActionPlan.MettreAJour, "rôle « " + Roles.Portail + " »"));
             plan.Add(new ElementPlan(Categorie.Publication, "finale", ActionPlan.MettreAJour, "web resources, formulaires et application"));
             plan.Add(new ElementPlan(Categorie.Verification, "contrôle final", ActionPlan.MettreAJour, ""));
+            // Les composants sont créés sous l'éditeur « inet » (son préfixe doit correspondre à celui de la solution),
+            // puis la solution est attribuée à l'éditeur choisi. Une relance la repasse d'abord sur « inet ».
+            var editeur = string.IsNullOrWhiteSpace(o.Editeur) ? Schema.Editeur : o.Editeur.Trim();
+            // Si la solution repasse sur « inet » au début, elle doit être rendue à la fin, même à l'éditeur qu'elle avait.
+            var memeEditeur = surInet && string.Equals(actuel, editeur, StringComparison.OrdinalIgnoreCase);
+            plan.Add(new ElementPlan(Categorie.Editeur, editeur, memeEditeur ? ActionPlan.AJour : ActionPlan.MettreAJour,
+                memeEditeur ? "" : "solution attribuée à cet éditeur (préfixe des composants inchangé : " + Schema.Prefixe + ")"));
             if (o.ChargerDemo) plan.Add(new ElementPlan(Categorie.Demo, "jeu de démonstration", ActionPlan.Creer, Demo.NombreContacts + " contacts, " + Demo.NombreReponses + " réponses"));
             return plan;
         }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -354,6 +354,7 @@ namespace CustomerVoice.Installer.Logique
                 switch (e.Categorie)
                 {
                     case Categorie.Solution: CreerSolution(); break;
+                    case Categorie.Editeur: AttribuerEditeur(e.Cible); break;
                     case Categorie.Table: Table((TableDef)e.Definition, e.Action); break;
                     case Categorie.Colonne: Colonne((ColonneDef)e.Definition, e.Action); break;
                     case Categorie.Cle: Cle((CleDef)e.Definition); break;
@@ -391,8 +392,41 @@ namespace CustomerVoice.Installer.Logique
                 if (Val<string>(ed, "customizationprefix") != "inet") throw new InvalidOperationException("L'éditeur « inet » existe avec un autre préfixe (" + Val<string>(ed, "customizationprefix") + ").");
                 edId = ed.Id;
             }
-            if (Premier("solution", "solutionid", C("uniquename", "eq", Schema.Solution)) == null)
+            var sol = Premier("solution", "solutionid,publisherid", C("uniquename", "eq", Schema.Solution));
+            if (sol == null)
                 _s.Create(Enregistrement("solution", "uniquename", Schema.Solution, "friendlyname", Schema.SolutionLibelle, "version", Schema.Version, "publisherid", new EntityReference("publisher", edId)));
+            else if (Val<EntityReference>(sol, "publisherid") == null || Val<EntityReference>(sol, "publisherid").Id != edId)
+                // Solution attribuée à un autre éditeur lors d'une installation précédente : les créations exigent le préfixe de l'éditeur de la solution.
+                _s.Update(new Entity("solution", sol.Id) { ["publisherid"] = new EntityReference("publisher", edId) });
+        }
+
+        /// <summary>Dernière étape : la solution (non gérée) passe à l'éditeur choisi. Seul l'éditeur change ; aucun composant n'est renommé.</summary>
+        void AttribuerEditeur(string nomUnique)
+        {
+            var ed = Premier("publisher", "publisherid", C("uniquename", "eq", nomUnique));
+            if (ed == null) throw new InvalidOperationException("Éditeur « " + nomUnique + " » introuvable dans le CRM.");
+            var sol = Premier("solution", "solutionid", C("uniquename", "eq", Schema.Solution));
+            if (sol == null) throw new InvalidOperationException("Solution « " + Schema.Solution + " » introuvable.");
+            _s.Update(new Entity("solution", sol.Id) { ["publisherid"] = new EntityReference("publisher", ed.Id) });
+        }
+
+        public Task<string> EditeurSolution(CancellationToken ct)
+        {
+            return Async(() =>
+            {
+                var sol = Premier("solution", "publisherid", C("uniquename", "eq", Schema.Solution));
+                var r = sol == null ? null : Val<EntityReference>(sol, "publisherid");
+                if (r == null) return null;
+                var ed = Premier("publisher", "uniquename", C("publisherid", "eq", r.Id.ToString("D")));
+                return ed == null ? null : Val<string>(ed, "uniquename");
+            }, ct);
+        }
+
+        /// <summary>Éditeurs modifiables du CRM (sans les éditeurs système en lecture seule), pour l'étape Options.</summary>
+        public Task<IReadOnlyList<InfosEditeur>> Editeurs(CancellationToken ct)
+        {
+            return Async<IReadOnlyList<InfosEditeur>>(() => Liste("publisher", "publisherid,uniquename,friendlyname,customizationprefix", C("isreadonly", "eq", 0), "<order attribute='friendlyname' />")
+                .Select(p => new InfosEditeur(Val<string>(p, "uniquename"), Val<string>(p, "friendlyname"), Val<string>(p, "customizationprefix"))).ToList(), ct);
         }
 
         static AttributeRequiredLevelManagedProperty Facultatif() { return new AttributeRequiredLevelManagedProperty(AttributeRequiredLevel.None); }

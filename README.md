@@ -269,7 +269,11 @@ Assistant en quatre étapes, inspiré de Synchro2CRM (barre latérale sombre, th
 
 1. **Connexion** : authentification **AD** uniquement (`DOMAINE\compte` complet), URL de l'organisation ; certificat
    serveur validé, ou épinglé par empreinte si l'utilisateur l'approuve (jamais « accepter tous les certificats »).
-2. **Options** : langues, données de démonstration (marquées `[ENQUETES-DEMO]`, code `DEMO`, supprimables).
+2. **Options** : URL du portail, file expéditrice, **éditeur de la solution** (liste des éditeurs modifiables du CRM),
+   données de démonstration (marquées `[ENQUETES-DEMO]`, code `DEMO`, supprimables). L'éditeur choisi devient propriétaire
+   de la solution ; les noms techniques gardent le préfixe `inet_`. Comme le CRM exige que le préfixe d'un composant
+   créé corresponde à l'éditeur de sa solution, l'installation travaille sous l'éditeur `inet`, puis attribue la solution
+   à l'éditeur choisi en dernière étape (une relance la repasse d'abord sous `inet`).
 3. **Plan** : ce qui sera créé ou mis à jour, avant toute action. Une organisation détectée comme **production** exige
    de taper son nom exact.
 4. **Installation** (en tâche de fond, suivie en direct) : schéma, rôles et privilèges, assemblies et étapes de plugins,

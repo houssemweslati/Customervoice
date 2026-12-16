@@ -26,7 +26,8 @@ Prérequis du serveur : Windows Server avec IIS, .NET Framework 4.8, accès HTTP
    1. **Connexion** par le SDK CRM (`CrmServiceClient`) : on-prem AD (domaine, `DOMAINE\compte`, mot de passe) ou compte
       du pool IIS ; online : utilisateur et mot de passe, secret client ou certificat. Le mot de passe n'est ni enregistré
       ni journalisé. Un certificat HTTPS interne non reconnu est affiché et peut être approuvé par son empreinte.
-   2. **Options** : URL publique du portail, file expéditrice, onglets, démo. Une organisation de production exige de
+   2. **Options** : URL publique du portail, file expéditrice, éditeur de la solution (choisi parmi les éditeurs du CRM ;
+      les noms techniques gardent le préfixe `inet_`), onglets, démo. Une organisation de production exige de
       recopier son nom.
    3. **Plan** : tout ce qui sera créé ou mis à jour. Les données et composants du client ne sont jamais supprimés ;
       seuls d'anciens composants de cette solution devenus inutiles sont retirés (indiqué « Retirer » dans le plan).

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.IO;
@@ -120,8 +120,16 @@ namespace CustomerVoice.Installer.Controllers
             var files = new List<object>();
             try { files.AddRange((await e.Backend.Files(CancellationToken.None)).Select(f => (object)new { id = f.Key, nom = f.Value })); }
             catch (Exception) { /* droits de lecture des files : la liste reste vide */ }
+            var editeurs = new List<object>();
+            var actuel = Schema.Editeur;
+            try
+            {
+                editeurs.AddRange((await e.Backend.Editeurs(CancellationToken.None)).Select(x => (object)new { nom = x.NomUnique, libelle = x.Libelle, prefixe = x.Prefixe }));
+                actuel = await e.Backend.EditeurSolution(CancellationToken.None) ?? Schema.Editeur;
+            }
+            catch (Exception) { /* droits de lecture des éditeurs : « inet » seulement */ }
             var paquet = Paquet.Trouver(DossierPaquet(), HostingEnvironment.MapPath("~/"));
-            return J(new { files, paquet = paquet.Description, enLigne = e.Infos.EnLigne });
+            return J(new { files, editeurs, editeurActuel = actuel, paquet = paquet.Description, enLigne = e.Infos.EnLigne });
         }
 
         // ---------- 3. Plan ----------
@@ -136,11 +144,21 @@ namespace CustomerVoice.Installer.Controllers
                 return Erreur("Organisation de production : recopiez exactement son nom (" + e.Infos.Organisation + ") pour autoriser l'installation.");
             e.ProductionConfirmee = true;
             Guid file;
+            var editeur = (r.Editeur ?? "").Trim();
+            if (editeur.Length > 0 && !string.Equals(editeur, Schema.Editeur, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    if (!(await e.Backend.Editeurs(CancellationToken.None)).Any(x => string.Equals(x.NomUnique, editeur, StringComparison.OrdinalIgnoreCase)))
+                        return Erreur("Éditeur « " + editeur + " » introuvable ou en lecture seule dans le CRM.");
+                }
+                catch (Exception ex) { return Erreur("Lecture des éditeurs impossible : " + Diagnostic.Message(ex)); }
+            }
             var paquet = Paquet.Trouver(DossierPaquet(), HostingEnvironment.MapPath("~/"));
             e.Options = new OptionsInstallation
             {
                 UrlPortail = (r.UrlPortail ?? "").Trim(), FileExpeditrice = Guid.TryParse(r.FileExpeditrice, out file) ? (Guid?)file : null,
-                ChargerDemo = r.ChargerDemo, OngletsFormulaires = r.Onglets, CompteService = (r.CompteService ?? "").Trim(),
+                ChargerDemo = r.ChargerDemo, OngletsFormulaires = r.Onglets, CompteService = (r.CompteService ?? "").Trim(), Editeur = editeur,
                 AssemblyPlugins = paquet.AssemblyPlugins, VersionPlugins = paquet.VersionPlugins,
                 WebResources = paquet.WebResources,
             };
