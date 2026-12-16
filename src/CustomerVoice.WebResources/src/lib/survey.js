@@ -14,7 +14,7 @@ export const THEME = {
   '--sjs-font-family': 'Roboto, "Segoe UI", system-ui, Tahoma, Arial, sans-serif',
   '--sjs-primary-backcolor': '#0b57d0', '--sjs-primary-backcolor-dark': '#0842a0', '--sjs-primary-backcolor-light': 'rgba(11, 87, 208, 0.1)', '--sjs-primary-forecolor': '#ffffff',
   '--sjs-general-backcolor-dim': '#f8fafd', '--sjs-general-backcolor': '#ffffff', '--sjs-general-forecolor': '#1f1f1f', '--sjs-general-forecolor-light': '#444746',
-  '--sjs-border-default': '#e1e3e1', '--sjs-border-light': '#e9eef6', '--sjs-corner-radius': '12px', '--sjs-base-unit': '8px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1',
+  '--sjs-border-default': '#e1e3e1', '--sjs-border-light': '#e9eef6', '--sjs-corner-radius': '12px', '--sjs-base-unit': '6px', '--sjs-font-size': '14px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1',
 };
 
 /**
@@ -35,6 +35,10 @@ export function afficherEnquete(el, definitionJson, options = {}) {
   if (options.lectureSeule) survey.mode = 'display';
   if (options.onComplete) survey.onComplete.add(s => options.onComplete(s.data, s));
   el.dir = options.langue === 'ar' ? 'rtl' : 'ltr';
-  renderSurvey(survey, el);
+  // Toujours un cadre neuf : SurveyJS (Preact) garde la trace de ce qu'il a dessiné dans un élément ; redessiner dans un
+  // élément vidé à la main (changement de langue de l'aperçu) n'affichait plus rien.
+  const hote = document.createElement('div');
+  el.replaceChildren(hote);
+  renderSurvey(survey, hote);
   return survey;
 }

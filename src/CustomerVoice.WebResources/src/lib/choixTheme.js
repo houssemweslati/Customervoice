@@ -12,9 +12,9 @@ const CSS = `
 .theme-choix{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 @media (max-width:900px){.theme-choix{grid-template-columns:1fr}}
 .nuancier{display:flex;flex-wrap:wrap;gap:8px}
-.nuancier button{min-height:40px;border-radius:20px;padding:0 14px 0 8px;color:var(--txt);display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.nuancier button{min-height:32px;border-radius:16px;padding:0 12px 0 6px;color:var(--txt);display:inline-flex;align-items:center;gap:8px;font-size:14px}
 .nuancier button[aria-pressed=true]{background:var(--sec-cont);border-color:var(--sec-cont);color:var(--sur-sec-cont)}
-.nuancier .pastille-c{width:24px;height:24px;border-radius:12px;border:1px solid rgba(0,0,0,.12);flex:0 0 auto}
+.nuancier .pastille-c{width:20px;height:20px;border-radius:10px;border:1px solid rgba(0,0,0,.12);flex:0 0 auto}
 .logo-zone{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .logo-vignette{width:160px;height:64px;border:1px dashed var(--contour);border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--surf);color:var(--gris);font-size:12px;overflow:hidden}
 .logo-vignette img{max-width:150px;max-height:56px}
