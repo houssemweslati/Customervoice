@@ -271,7 +271,8 @@ Assistant en quatre étapes, inspiré de Synchro2CRM (barre latérale sombre, th
    serveur validé, ou épinglé par empreinte si l'utilisateur l'approuve (jamais « accepter tous les certificats »).
    Connexion AD avec identifiants : un CRM en authentification Windows attend le compte seul et le domaine à part, un
    CRM avec ADFS (revendications) attend `DOMAINE\compte` ; certains acceptent les deux. L'installateur lit le type
-   annoncé par le CRM (WSDL de `Organization.svc`), essaie cette forme puis l'autre, et garde celle qui a marché pour
+   annoncé par le CRM (WSDL de `Organization.svc`) et n'essaie que cette forme (les deux si le CRM n'annonce rien :
+   chaque refus compte pour le verrouillage du compte), puis garde celle qui a marché pour
    la chaîne de connexion du portail.
 2. **Options** : URL du portail, file expéditrice, **éditeur de la solution** (liste des éditeurs modifiables du CRM),
    données de démonstration (marquées `[ENQUETES-DEMO]`, code `DEMO`, supprimables). L'éditeur choisi devient propriétaire
