@@ -50,7 +50,16 @@
     <Compile Include="Controllers\SurveyController.cs" />
     <Compile Include="Controllers\AdminController.cs" />
     <Compile Include="Global.asax.cs"><DependentUpon>Global.asax</DependentUpon></Compile>
-    <Compile Include="Logique\*.cs" />
+    <Compile Include="Logique\AdminAcces.cs" />
+    <Compile Include="Logique\FileAttente.cs" />
+    <Compile Include="Logique\JournalPortail.cs" />
+    <Compile Include="Logique\Pages.cs" />
+    <Compile Include="Logique\PagesAdmin.cs" />
+    <Compile Include="Logique\PlanificateurPortail.cs" />
+    <Compile Include="Logique\PoolCrm.cs" />
+    <Compile Include="Logique\PortailService.cs" />
+    <Compile Include="Logique\Securite.cs" />
+    <Compile Include="Logique\StoreIndisponible.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -54,8 +54,16 @@
     <Compile Include="Controllers\AccueilController.cs" />
     <Compile Include="Controllers\InstallationController.cs" />
     <Compile Include="Global.asax.cs"><DependentUpon>Global.asax</DependentUpon></Compile>
-    <Compile Include="Logique\*.cs" />
-    <Compile Include="Models\*.cs" />
+    <Compile Include="Logique\BackendSdk.cs" />
+    <Compile Include="Logique\Connexion.cs" />
+    <Compile Include="Logique\ConnexionAd.cs" />
+    <Compile Include="Logique\Demo.cs" />
+    <Compile Include="Logique\Manifestes.cs" />
+    <Compile Include="Logique\Plan.cs" />
+    <Compile Include="Logique\PortailIis.cs" />
+    <Compile Include="Logique\Schema.cs" />
+    <Compile Include="Logique\Travail.cs" />
+    <Compile Include="Models\SessionInstallateur.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <!-- Seul code commun utilisé : le lecteur/écrivain JSON du projet partagé. -->
     <Compile Include="..\CustomerVoice.Shared\JsonLibre.cs"><Link>Shared\JsonLibre.cs</Link></Compile>
