@@ -66,7 +66,13 @@ public static class Pages
         + ".sd-navigation__prev-btn{background:transparent!important;color:var(--c)!important;border:1px solid #747775!important}.sd-btn:hover,.sd-action:hover{filter:brightness(.92)}"
         + ".sd-navigation__next-btn,.sd-navigation__complete-btn,.sd-navigation__prev-btn{border-radius:24px!important;box-shadow:none!important}"
         + ".sd-navigation__next-btn .sd-action__title,.sd-navigation__complete-btn .sd-action__title{color:#fff!important}.sd-navigation__prev-btn .sd-action__title{color:var(--c)!important}"
-        + ".sd-rating__item{min-width:40px}.sd-rating fieldset{flex-wrap:wrap;gap:6px}</style></head><body><header>"
+        + ".sd-rating__item{min-width:40px}.sd-rating fieldset{flex-wrap:wrap;gap:6px}"
+        // Ordinateur (souris, écran large) : tailles compactes ; téléphone : cibles tactiles de 48 px.
+        + "@media (pointer:fine) and (min-width:600px){body{font-size:15px}header{padding:10px 20px}header img{max-height:32px}header strong{font-size:16px}"
+        + "main{margin:20px auto}h1{font-size:22px;line-height:28px}button{min-height:40px;padding:0 20px;border-radius:20px}.carte{padding:20px}.sd-rating__item{min-width:36px}}"
+        // Dans un formulaire CRM (cadre) : pas de fond, marges réduites, en-tête discret.
+        + ".integre body{background:#fff}.integre header{padding:6px 12px;border-bottom:0}.integre header img{max-height:24px}.integre header strong{font-size:15px}"
+        + ".integre main{margin:8px auto;padding:0 8px}.integre .carte{border:0;padding:12px}</style></head><body><header>"
         + (LogoAffichable(logo) ? "<img src=\"" + E(Url(logo)) + "\" alt=\"\">" : "")
         + "<strong>" + E(titre) + "</strong>" + (langues ?? "") + "</header><main>" + corps + "</main></body></html>";
 

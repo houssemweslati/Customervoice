@@ -148,6 +148,14 @@ namespace CustomerVoice.Portal
         {
             Response.Headers.Remove("Server");
             Response.Headers.Remove("X-AspNet-Version");
+            // Politique de sécurité des pages (celles qui fixent la leur, comme /admin et les logos, la gardent).
+            if (Response.Headers["Content-Security-Policy"] == null)
+            {
+                var origines = Securite.OriginesCadre(ConfigurationManager.AppSettings["CustomerVoice:IntegrationCrm"]);
+                Response.Headers.Set("Content-Security-Policy", Securite.Csp(origines));
+                var xfo = Securite.XFrame(origines);
+                if (xfo != null && Response.Headers["X-Frame-Options"] == null) Response.Headers.Set("X-Frame-Options", xfo);
+            }
         }
     }
 }
