@@ -130,24 +130,62 @@ namespace CustomerVoice.Tests.Installer
         [Fact] public void Chaine_ad_comme_crmfactory_login_garde_son_domaine_et_mot_de_passe_echappe()
         {
             // Comme Synchro2CRM : Username = login complet (DOMAINE\\compte) — ADFS (revendications) refuse un compte sans domaine (ID3242).
-            var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crmprod365.meditel.int", Domaine = "Meditel", Utilisateur = "MEDITEL\\crmadminREC", MotDePasse = "a;b='c" };
+            var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm.contoso.local", Domaine = "Contoso", Utilisateur = "CONTOSO\\crmadmin", MotDePasse = "a;b='c" };
             var b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = p.Chaine() };
             Assert.Equal("AD", b["AuthType"]);
-            Assert.Equal("https://crmprod365.meditel.int", b["Url"]);
-            Assert.Equal("Meditel", b["Domain"]);
-            Assert.Equal("MEDITEL\\crmadminREC", b["Username"]);
+            Assert.Equal("https://crm.contoso.local", b["Url"]);
+            Assert.Equal("Contoso", b["Domain"]);
+            Assert.Equal("CONTOSO\\crmadmin", b["Username"]);
             Assert.Equal("a;b='c", b["Password"]);
             Assert.Equal("True", b["RequireNewInstance"]);
         }
 
         [Fact] public void Chaine_ad_login_sans_domaine_prefixe_par_le_domaine_saisi()
         {
-            var b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Domaine = "MEDITEL", Utilisateur = "crmadminREC", MotDePasse = "x" }.Chaine() };
-            Assert.Equal("MEDITEL\\crmadminREC", b["Username"]); Assert.Equal("MEDITEL", b["Domain"]);
-            var sansDomaine = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Utilisateur = "MEDITEL\\crmadminREC", MotDePasse = "x" }.Chaine() };
-            Assert.Equal("MEDITEL", sansDomaine["Domain"]); Assert.Equal("MEDITEL\\crmadminREC", sansDomaine["Username"]);
-            var upn = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Domaine = "MEDITEL", Utilisateur = "crmadmin@meditel.int", MotDePasse = "x" }.Chaine() };
-            Assert.Equal("crmadmin@meditel.int", upn["Username"]);
+            var b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Domaine = "CONTOSO", Utilisateur = "crmadmin", MotDePasse = "x" }.Chaine() };
+            Assert.Equal("CONTOSO\\crmadmin", b["Username"]); Assert.Equal("CONTOSO", b["Domain"]);
+            var sansDomaine = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Utilisateur = "CONTOSO\\crmadmin", MotDePasse = "x" }.Chaine() };
+            Assert.Equal("CONTOSO", sansDomaine["Domain"]); Assert.Equal("CONTOSO\\crmadmin", sansDomaine["Username"]);
+            var upn = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "https://crm/Org", Domaine = "CONTOSO", Utilisateur = "crmadmin@contoso.local", MotDePasse = "x" }.Chaine() };
+            Assert.Equal("crmadmin@contoso.local", upn["Username"]);
+        }
+
+        [Fact] public void Chaine_ad_forme_windows_compte_seul_et_domaine_a_part()
+        {
+            // CRM on-premise sans ADFS (authentification Windows) : NetworkCredential(compte, mot de passe, domaine).
+            var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "http://srv-crm:5555/CRMORG", Domaine = "CONTOSO", Utilisateur = "CONTOSO\\administrateur", MotDePasse = "x", Forme = FormeLogin.Windows };
+            var b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = p.Chaine() };
+            Assert.Equal("CONTOSO", b["Domain"]);
+            Assert.Equal("administrateur", b["Username"]);
+            p.Utilisateur = "administrateur";
+            b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = p.Chaine() };
+            Assert.Equal("administrateur", b["Username"]); Assert.Equal("CONTOSO", b["Domain"]);
+            p.Utilisateur = "admin@contoso.local"; p.Domaine = "";
+            b = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = p.Chaine() };
+            Assert.Equal("admin@contoso.local", b["Username"]); Assert.False(b.ContainsKey("Domain"));
+        }
+
+        [Fact] public void Forme_du_login_detectee_dans_le_wsdl_du_crm()
+        {
+            Assert.Equal(FormeLogin.Windows, ProfilConnexion.FormeDepuisWsdl("<wsdl><ms-xrm:Authentication>ActiveDirectory</ms-xrm:Authentication></wsdl>"));
+            Assert.Equal(FormeLogin.Complet, ProfilConnexion.FormeDepuisWsdl("<ms-xrm:Authentication>Federation</ms-xrm:Authentication>"));
+            Assert.Null(ProfilConnexion.FormeDepuisWsdl(""));
+            Assert.Null(ProfilConnexion.FormeDepuisWsdl(null));
+        }
+
+        [Fact] public void Ordre_des_essais_forme_detectee_puis_l_autre()
+        {
+            Assert.Equal("Complet,Windows", string.Join(",", ProfilConnexion.Essais(FormeLogin.Complet)));
+            Assert.Equal("Windows,Complet", string.Join(",", ProfilConnexion.Essais(FormeLogin.Windows)));
+            Assert.Equal("Windows,Complet", string.Join(",", ProfilConnexion.Essais(null)));
+        }
+
+        [Fact] public void Chaine_du_portail_suit_la_forme_qui_a_marche()
+        {
+            var p = new ProfilConnexion { Mode = ModeConnexion.AdIdentifiants, Url = "http://srv-crm:5555/CRMORG", Domaine = "CONTOSO", Utilisateur = "administrateur", Forme = FormeLogin.Windows };
+            Assert.Equal("AuthType=AD;Url=http://srv-crm:5555/CRMORG;Domain=CONTOSO;Username=svc-enquetes;Password=…;RequireNewInstance=true", PortailIis.ModeleChaine(p, "CONTOSO\\svc-enquetes"));
+            p.Forme = FormeLogin.Complet;
+            Assert.Equal("AuthType=AD;Url=http://srv-crm:5555/CRMORG;Domain=CONTOSO;Username=CONTOSO\\svc-enquetes;Password=…;RequireNewInstance=true", PortailIis.ModeleChaine(p, "CONTOSO\\svc-enquetes"));
         }
 
         [Fact] public void Chaine_par_mode()
@@ -258,13 +296,13 @@ namespace CustomerVoice.Tests.Installer
         [Fact] public async Task Editeur_choisi_recoit_la_solution_apres_la_publication_finale()
         {
             var b = new FauxBackend { Installe = true };
-            var o = Options(); o.Editeur = "meditel";
+            var o = Options(); o.Editeur = "contoso";
             var plan = await Planificateur.Construire(b, Schema.Charger(), o, default);
             var e = plan.Single(x => x.Categorie == Categorie.Editeur);
             Assert.Equal(ActionPlan.MettreAJour, e.Action);
-            Assert.Equal("meditel", e.Cible);
+            Assert.Equal("contoso", e.Cible);
             await Executeur.Executer(plan, b, o, new Journal(), default);
-            Assert.True(b.Executes.IndexOf("Editeur:meditel") > b.Executes.IndexOf("Publication:finale"));
+            Assert.True(b.Executes.IndexOf("Editeur:contoso") > b.Executes.IndexOf("Publication:finale"));
         }
 
         [Fact] public async Task Sans_choix_l_editeur_inet_ne_change_rien()
@@ -278,7 +316,7 @@ namespace CustomerVoice.Tests.Installer
 
         [Fact] public async Task Solution_deja_a_un_autre_editeur_sans_choix_revient_a_inet()
         {
-            var b = new FauxBackend { Installe = true, EditeurActuel = "meditel" };
+            var b = new FauxBackend { Installe = true, EditeurActuel = "contoso" };
             var plan = await Planificateur.Construire(b, Schema.Charger(), Options(), default);
             var e = plan.Single(x => x.Categorie == Categorie.Editeur);
             Assert.Equal(ActionPlan.MettreAJour, e.Action);
@@ -287,14 +325,14 @@ namespace CustomerVoice.Tests.Installer
 
         [Fact] public async Task Relance_avec_editeur_choisi_repasse_d_abord_sur_inet_puis_rend_la_solution()
         {
-            var b = new FauxBackend { Installe = true, EditeurActuel = "meditel" };
-            var o = Options(); o.Editeur = "meditel";
+            var b = new FauxBackend { Installe = true, EditeurActuel = "contoso" };
+            var o = Options(); o.Editeur = "contoso";
             var plan = await Planificateur.Construire(b, Schema.Charger(), o, default);
             Assert.Equal(ActionPlan.MettreAJour, plan.First().Action);
             Assert.Equal(ActionPlan.MettreAJour, plan.Single(x => x.Categorie == Categorie.Editeur).Action);
             await Executeur.Executer(plan, b, o, new Journal(), default);
             Assert.Equal("Solution:" + Schema.Solution, b.Executes.First());
-            Assert.Equal("Editeur:meditel", b.Executes.Last());
+            Assert.Equal("Editeur:contoso", b.Executes.Last());
         }
 
         [Fact] public async Task Installation_complete_dans_l_ordre()

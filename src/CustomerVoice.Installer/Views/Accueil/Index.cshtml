@@ -9,7 +9,7 @@
             <div class="card-header">Environnement</div>
             <form id="formConnexion" class="card-body" autocomplete="off">
                 <div class="champs">
-                    <label class="form-label large">URL <input class="form-control" name="Url" placeholder="https://crmprod365.meditel.int" required /></label>
+                    <label class="form-label large">URL <input class="form-control" name="Url" placeholder="https://crm.contoso.local" required /></label>
                     <label class="form-label">Type d'authentification
                         <select class="form-select" name="Mode" id="mode">
                             <option value="1">AD</option>
@@ -19,7 +19,7 @@
                             <option value="4">Certificat (online)</option>
                         </select>
                     </label>
-                    <label class="form-label" data-modes="1">Domaine <span class="faible">(si AD)</span> <input class="form-control" name="Domaine" placeholder="MEDITEL" /></label>
+                    <label class="form-label" data-modes="1">Domaine <span class="faible">(si AD)</span> <input class="form-control" name="Domaine" placeholder="CONTOSO" /></label>
                     <label class="form-label" data-modes="1 2">Login <span class="faible">(DOMAINE\compte)</span> <input class="form-control" name="Utilisateur" /></label>
                     <label class="form-label" data-modes="1 2">Mot de passe <input class="form-control" name="MotDePasse" type="password" /></label>
                     <label class="form-label" data-modes="3 4">ClientId <input class="form-control" name="ClientId" /></label>
@@ -53,7 +53,7 @@
         <form id="formOptions" class="card">
             <div class="card-header">Paramètres</div>
             <div class="card-body champs">
-                <label class="form-label large">URL publique du portail <input class="form-control" name="UrlPortail" placeholder="https://enquetes.meditel.int" /></label>
+                <label class="form-label large">URL publique du portail <input class="form-control" name="UrlPortail" placeholder="https://enquetes.contoso.com" /></label>
                 <label class="form-label large">File expéditrice des e-mails <select class="form-select" name="FileExpeditrice" id="files"></select></label>
                 <label class="form-label large">Éditeur de la solution <select class="form-select" name="Editeur" id="editeurs"></select>
                     <span class="form-text">La solution « Enquêtes CRM » appartiendra à cet éditeur (export, import, propriété). Les tables et colonnes gardent le préfixe <code>inet_</code>.</span></label>
@@ -103,7 +103,7 @@
             <div class="card-body champs">
                 <p class="faible large">Téléchargez le script et lancez-le <strong>en administrateur</strong> sur le serveur web, à côté du dossier « portail » du paquet.
                     Le mot de passe de l'utilisateur CRM du portail est demandé à l'exécution, puis chiffré dans le Web.config.</p>
-                <label class="form-label">Nom d'hôte public <input class="form-control" id="hotePortail" placeholder="enquetes.meditel.int" /></label>
+                <label class="form-label">Nom d'hôte public <input class="form-control" id="hotePortail" placeholder="enquetes.contoso.com" /></label>
                 <label class="form-label">Empreinte du certificat TLS <input class="form-control" id="certificatPortail" /></label>
                 <label class="form-label large">Dossier du site <input class="form-control" id="dossierPortail" value="C:\inetpub\CustomerVoice.Portal" /></label>
                 <label class="form-label large">Chaîne de connexion du portail <span class="faible">(utilisateur CRM de l'installateur par défaut ; « … » = mot de passe demandé par le script)</span> <input class="form-control mono" id="chainePortail" /></label>

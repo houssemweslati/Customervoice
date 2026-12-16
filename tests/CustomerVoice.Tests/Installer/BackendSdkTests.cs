@@ -21,7 +21,7 @@ namespace CustomerVoice.Tests.Installer
             public readonly List<OrganizationRequest> Requetes = new List<OrganizationRequest>();
             public Func<string, IEnumerable<Entity>> Reponses = f => new Entity[0];
             public Guid Create(Entity e) { Crees.Add(e); return Guid.NewGuid(); }
-            public Entity Retrieve(string n, Guid id, ColumnSet c) => new Entity(n, id) { ["fullname"] = "Admin", ["domainname"] = "MEDITEL\\admin" };
+            public Entity Retrieve(string n, Guid id, ColumnSet c) => new Entity(n, id) { ["fullname"] = "Admin", ["domainname"] = "CONTOSO\\admin" };
             public readonly List<Entity> Mises = new List<Entity>();
             public void Update(Entity e) { Mises.Add(e); }
             public readonly List<string> Supprimes = new List<string>();
@@ -54,16 +54,16 @@ namespace CustomerVoice.Tests.Installer
             public void Disassociate(string n, Guid id, Relationship r, EntityReferenceCollection c) { }
         }
 
-        static readonly Guid EdInet = Guid.NewGuid(), EdMeditel = Guid.NewGuid(), Sol = Guid.NewGuid();
+        static readonly Guid EdInet = Guid.NewGuid(), EdContoso = Guid.NewGuid(), Sol = Guid.NewGuid();
 
         static FauxService AvecEditeurs(Guid editeurSolution) => new FauxService
         {
             Reponses = f =>
-                f.Contains("entity name='publisher'") && f.Contains("value='meditel'") ? new[] { new Entity("publisher", EdMeditel) { ["uniquename"] = "meditel", ["customizationprefix"] = "med" } }
+                f.Contains("entity name='publisher'") && f.Contains("value='contoso'") ? new[] { new Entity("publisher", EdContoso) { ["uniquename"] = "contoso", ["customizationprefix"] = "cto" } }
                 : f.Contains("entity name='publisher'") && f.Contains("value='inet'") ? new[] { new Entity("publisher", EdInet) { ["uniquename"] = "inet", ["customizationprefix"] = "inet" } }
                 : f.Contains("entity name='publisher'") ? new[] {
                     new Entity("publisher", EdInet) { ["uniquename"] = "inet", ["friendlyname"] = "INET", ["customizationprefix"] = "inet" },
-                    new Entity("publisher", EdMeditel) { ["uniquename"] = "meditel", ["friendlyname"] = "Meditel", ["customizationprefix"] = "med" } }
+                    new Entity("publisher", EdContoso) { ["uniquename"] = "contoso", ["friendlyname"] = "Contoso", ["customizationprefix"] = "cto" } }
                 : f.Contains("entity name='solution'") ? new[] { new Entity("solution", Sol) { ["publisherid"] = new EntityReference("publisher", editeurSolution) } }
                 : new Entity[0],
         };
@@ -75,10 +75,10 @@ namespace CustomerVoice.Tests.Installer
         [Fact] public async Task Reattribution_de_la_solution_a_l_editeur_choisi()
         {
             var s = AvecEditeurs(EdInet);
-            await Sdk(s).Executer(new ElementPlan(Categorie.Editeur, "meditel", ActionPlan.MettreAJour, ""), OptionsEditeur("meditel"), null, default);
+            await Sdk(s).Executer(new ElementPlan(Categorie.Editeur, "contoso", ActionPlan.MettreAJour, ""), OptionsEditeur("contoso"), null, default);
             var m = s.Mises.Single(x => x.LogicalName == "solution");
             Assert.Equal(Sol, m.Id);
-            Assert.Equal(EdMeditel, ((EntityReference)m["publisherid"]).Id);
+            Assert.Equal(EdContoso, ((EntityReference)m["publisherid"]).Id);
         }
 
         [Fact] public async Task Editeur_introuvable_erreur_claire_sans_modification()
@@ -94,8 +94,8 @@ namespace CustomerVoice.Tests.Installer
 
         [Fact] public async Task Solution_d_un_autre_editeur_repasse_sur_inet_avant_les_creations()
         {
-            var s = AvecEditeurs(EdMeditel);
-            await Sdk(s).Executer(new ElementPlan(Categorie.Solution, Schema.Solution, ActionPlan.AJour, ""), OptionsEditeur("meditel"), null, default);
+            var s = AvecEditeurs(EdContoso);
+            await Sdk(s).Executer(new ElementPlan(Categorie.Solution, Schema.Solution, ActionPlan.AJour, ""), OptionsEditeur("contoso"), null, default);
             var m = s.Mises.Single(x => x.LogicalName == "solution");
             Assert.Equal(EdInet, ((EntityReference)m["publisherid"]).Id);
         }
@@ -104,8 +104,8 @@ namespace CustomerVoice.Tests.Installer
         {
             var s = AvecEditeurs(EdInet);
             var l = await Sdk(s).Editeurs(default);
-            Assert.Equal("inet|meditel", string.Join("|", l.Select(x => x.NomUnique)));
-            Assert.Equal("med", l[1].Prefixe);
+            Assert.Equal("inet|contoso", string.Join("|", l.Select(x => x.NomUnique)));
+            Assert.Equal("cto", l[1].Prefixe);
             Assert.Contains(s.Fetchs, f => f.Contains("entity name='publisher'") && f.Contains("isreadonly"));
         }
 
@@ -120,13 +120,13 @@ namespace CustomerVoice.Tests.Installer
         {
             var s = new FauxService
             {
-                Reponses = f => f.Contains("entity name='organization'") ? new[] { new Entity("organization") { ["name"] = "MeditelProd", ["languagecode"] = 1036 } }
+                Reponses = f => f.Contains("entity name='organization'") ? new[] { new Entity("organization") { ["name"] = "ContosoProd", ["languagecode"] = 1036 } }
                     : f.Contains("entity name='role'") ? new[] { new Entity("role") { ["name"] = "Administrateur système" } }
                     : f.Contains("entity name='solution'") ? new[] { new Entity("solution") { ["version"] = "2.0.0.0" } }
                     : new Entity[0],
             };
-            var i = new BackendSdk(s, Schema.Charger(), "https://crmprod365.meditel.int/MeditelProd").Connecter(CancellationToken.None).Result;
-            Assert.Equal("MeditelProd", i.Organisation);
+            var i = new BackendSdk(s, Schema.Charger(), "https://crm.contoso.local/ContosoProd").Connecter(CancellationToken.None).Result;
+            Assert.Equal("ContosoProd", i.Organisation);
             Assert.Equal("9.1.0.643", i.Version);
             Assert.True(i.AdministrateurSysteme);
             Assert.False(i.EnLigne);
@@ -165,7 +165,7 @@ namespace CustomerVoice.Tests.Installer
 
         [Fact] public void Anciennes_custom_apis_cherchees_partout_ou_la_table_existe()
         {
-            Assert.NotNull(new BackendSdk(new FauxService(), Schema.Charger(), "https://crmprod365.meditel.int/MeditelProd").LireCustomApis(CancellationToken.None).Result);
+            Assert.NotNull(new BackendSdk(new FauxService(), Schema.Charger(), "https://crm.contoso.local/ContosoProd").LireCustomApis(CancellationToken.None).Result);
             Assert.Null(new BackendSdk(new FauxService { TableExiste = t => t != "customapi" }, Schema.Charger(), "https://crm/Org").LireCustomApis(CancellationToken.None).Result);
         }
 

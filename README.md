@@ -269,6 +269,10 @@ Assistant en quatre étapes, inspiré de Synchro2CRM (barre latérale sombre, th
 
 1. **Connexion** : authentification **AD** uniquement (`DOMAINE\compte` complet), URL de l'organisation ; certificat
    serveur validé, ou épinglé par empreinte si l'utilisateur l'approuve (jamais « accepter tous les certificats »).
+   Connexion AD avec identifiants : un CRM en authentification Windows attend le compte seul et le domaine à part, un
+   CRM avec ADFS (revendications) attend `DOMAINE\compte` ; certains acceptent les deux. L'installateur lit le type
+   annoncé par le CRM (WSDL de `Organization.svc`), essaie cette forme puis l'autre, et garde celle qui a marché pour
+   la chaîne de connexion du portail.
 2. **Options** : URL du portail, file expéditrice, **éditeur de la solution** (liste des éditeurs modifiables du CRM),
    données de démonstration (marquées `[ENQUETES-DEMO]`, code `DEMO`, supprimables). L'éditeur choisi devient propriétaire
    de la solution ; les noms techniques gardent le préfixe `inet_`. Comme le CRM exige que le préfixe d'un composant
