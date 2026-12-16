@@ -23,7 +23,7 @@
     '--sjs-primary-backcolor-light': 'rgba(11, 87, 208, 0.1)', '--sjs-primary-forecolor': '#ffffff',
     '--sjs-general-backcolor-dim': '#f8fafd', '--sjs-general-backcolor': '#ffffff', '--sjs-general-forecolor': '#1f1f1f', '--sjs-general-forecolor-light': '#444746',
     '--sjs-border-default': '#e1e3e1', '--sjs-corner-radius': '12px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1',
-    '--sjs-base-unit': compact ? '6px' : '8px', '--sjs-font-size': compact ? '15px' : '16px' } });
+    '--sjs-base-unit': compact ? '5px' : '7px', '--sjs-font-size': compact ? '14px' : '16px' } });
   if (!survey.showProgressBar || survey.showProgressBar === 'off') { survey.showProgressBar = 'top'; survey.progressBarType = 'percentage'; }
   // Fichiers : 5 Mo, pdf / jpg / png ; envoyés avec la réponse.
   survey.getAllQuestions().forEach(function (q) {
