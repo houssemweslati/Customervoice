@@ -90,7 +90,7 @@ namespace CustomerVoice.Taches
             var invitations = _store.InvitationsDeCampagne(c.Id);
             // Une vue vide n'est pas une campagne finie : souvent une vue « Mes contacts » exécutée avec le compte du portail.
             if (cibles.Count == 0 && invitations.Count == 0)
-                throw new InvalidOperationException("la vue ne renvoie aucun contact actif (vue vide, filtre « Mes contacts », ou droits de lecture du compte du portail) — "
+                throw new InvalidOperationException("la vue ne renvoie aucun contact actif (vue vide, comptes sans contact principal, filtre « Mes contacts », ou droits de lecture du compte du portail) — "
                     + _store.DiagnosticCible() + ".");
             if (c.Statut == Statuts.CampPlanifiee) _store.MajCampagne(c.Id, new Dictionary<string, object> { { "inet_statut", Statuts.CampEnCours } });
             var dejaInvites = new HashSet<Guid>(invitations.Where(i => i.ContactId.HasValue).Select(i => i.ContactId.Value));
@@ -100,7 +100,7 @@ namespace CustomerVoice.Taches
             var dansPlage = RegleCampagne.DansPlage(local, c.HeureDebut, c.HeureFin);
             if (dansPlage)
             {
-                foreach (var x in aCreer.Take(_lot)) _store.CreerInvitation(c.EnqueteId, x.Id, RegleCampagne.Canal(x, c.Canaux).Value, c.Id);
+                foreach (var x in aCreer.Take(_lot)) _store.CreerInvitation(c.EnqueteId, x.Id, RegleCampagne.Canal(x, c.Canaux).Value, c.Id, x.CompteId);
                 foreach (var i in invitations.Where(i => RegleCampagne.RelanceDue(i, c, now)).Take(_lot)) _store.DemanderRelance(i.Id);
                 if (aCreer.Count > 0) invitations = _store.InvitationsDeCampagne(c.Id);
             }

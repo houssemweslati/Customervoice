@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { verifierCampagne, compteurs, pourcent, figerFetch, requeteComptage } from '../src/lib/campagnes.js';
+import { verifierCampagne, compteurs, pourcent, figerFetch, requeteComptage, tableDeLaVue } from '../src/lib/campagnes.js';
 
 const T0 = new Date('2026-12-07T10:00:00Z');
 const ok = { nom: 'Déc.', canaux: ['email'], envoi: new Date('2026-12-08T08:00:00Z'), heureDebut: 9, heureFin: 19, relance1: 3, relance2: 7, vue: { id: 'v' } };
@@ -43,4 +43,13 @@ test('lien permanent : route /survey/q/{code} du portail, quel que soit le / fin
   const { lienPermanent } = await import('../src/lib/campagnes.js');
   assert.equal(lienPermanent('https://enquetes.contoso.com', 'DEMO'), 'https://enquetes.contoso.com/survey/q/DEMO');
   assert.equal(lienPermanent('http://localhost:89/portail/', 'SAT 1'), 'http://localhost:89/portail/survey/q/SAT%201');
+});
+
+test('comptage d\'une vue de comptes : contacts principaux actifs distincts de comptes actifs', () => {
+  const r = requeteComptage('<fetch><entity name="account"><attribute name="name"/><filter><condition attribute="address1_city" operator="eq" value="Tunis"/></filter></entity></fetch>');
+  assert.match(r, /<attribute name="primarycontactid" alias="n" aggregate="countcolumn" distinct="true"\/>/);
+  assert.match(r, /<link-entity name="contact" from="contactid" to="primarycontactid" link-type="inner"><filter><condition attribute="statecode" operator="eq" value="0"\/><\/filter><\/link-entity>/);
+  assert.match(r, /address1_city/);
+  assert.equal(tableDeLaVue(r), 'account');
+  assert.equal(tableDeLaVue('<fetch><entity name="contact"/></fetch>'), 'contact');
 });

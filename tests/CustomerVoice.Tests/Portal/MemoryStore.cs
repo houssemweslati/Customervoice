@@ -67,8 +67,12 @@ namespace CustomerVoice.Tests.Portal
         public string Diagnostic = "";
         public string DiagnosticCible() => Diagnostic;
         public IList<InvitationInfo> InvitationsDeCampagne(Guid c) => Invitations.Where(i => i.CampagneId == c).ToList();
-        public void CreerInvitation(Guid e, Guid contact, int canal, Guid camp) =>
+        public List<(Guid Contact, Guid? Compte)> ComptesInvites = new();
+        public void CreerInvitation(Guid e, Guid contact, int canal, Guid camp, Guid? compte = null)
+        {
+            ComptesInvites.Add((contact, compte));
             Invitations.Add(new InvitationInfo(Guid.NewGuid(), e, Guid.NewGuid(), contact, canal == 1 ? 2 : 1, canal, null, null, null, null, camp, DateTime.UtcNow, 0, null, null));
+        }
         public void DemanderRelance(Guid id) => Relances.Add(id);
         public int ReponsesPartielles(Guid c) => 0;
         public int DesinscritsDepuis(Guid c, DateTime d) => 0;
