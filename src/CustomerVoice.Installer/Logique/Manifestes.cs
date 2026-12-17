@@ -227,7 +227,10 @@ namespace CustomerVoice.Installer.Logique
                 "prvReadSavedQueryVisualization" })
                 yield return new PrivilegeDef(n, Profondeur.Organisation);
             foreach (var n in new[] { "prvReadUserQuery", "prvReadUserQueryVisualization", "prvReadUserSettings", "prvReadUserEntityUISettings",
-                "prvCreateUserEntityUISettings", "prvWriteUserEntityUISettings" })
+                "prvCreateUserEntityUISettings", "prvWriteUserEntityUISettings",
+                // Tâches système : un enregistrement qui déclenche un traitement asynchrone crée une asyncoperation que
+                // l'utilisateur doit pouvoir lire (sinon « missing prvReadAsyncOperation » à l'enregistrement).
+                "prvReadAsyncOperation" })
                 yield return new PrivilegeDef(n, Profondeur.Utilisateur);
         }
     }
