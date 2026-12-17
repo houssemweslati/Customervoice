@@ -30,5 +30,12 @@ namespace CustomerVoice.Plugins.Crm
 
         public static Canal Canal(int valeur) { return valeur == Invitation.CanalTelephone ? Domain.Model.Canal.Telephone : Domain.Model.Canal.Email; }
         public static int Canal(Canal canal) { return canal == Domain.Model.Canal.Telephone ? Invitation.CanalTelephone : Invitation.CanalEmail; }
+    
+        /// <summary>Compte parent du contact (parentcustomerid de type account), ou null.</summary>
+        public static EntityReference CompteDuContact(IOrganizationService service, Guid contactId)
+        {
+            var p = service.Retrieve("contact", contactId, new Microsoft.Xrm.Sdk.Query.ColumnSet("parentcustomerid")).GetAttributeValue<EntityReference>("parentcustomerid");
+            return p != null && p.LogicalName == "account" ? p : null;
+        }
     }
 }

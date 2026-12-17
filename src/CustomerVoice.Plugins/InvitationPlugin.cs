@@ -122,6 +122,13 @@ namespace CustomerVoice.Plugins
             var incidentId = objetLie != null && objetLie.LogicalName == "incident" ? objetLie.Id : (Guid?)null;
             target[Invitation.Variables] = InvitationVariables.ToJson(store.LoadVariables(enquete.Id, contact.Id, incidentId));
 
+            // Compte du contact (société parente) si l'appelant ne l'a pas indiqué : scores et suivi par compte.
+            if (target.GetAttributeValue<EntityReference>(Invitation.Compte) == null)
+            {
+                var compte = CrmMapping.CompteDuContact(system, contact.Id);
+                if (compte != null) target[Invitation.Compte] = compte;
+            }
+
             target[Invitation.Canal] = new OptionSetValue(CrmMapping.Canal(canal));
             target[Invitation.Statut] = new OptionSetValue((int)p.Statut);
             target[Invitation.Version] = new EntityReference(EnqueteVersion.Entity, p.VersionId);

@@ -85,6 +85,7 @@ inet_nbdesinscrits|I||Désinscrits
 inet_enquete|L|inet_enquete|Enquête
 inet_version|L|inet_enqueteversion|Version
 inet_contact|L|contact|Contact
+inet_compte|L|account|Compte
 inet_objetlie|L|incident|Incident lié
 inet_canal|C||Canal|1:E-mail,2:Téléphone
 inet_jetonhash|T|64|Empreinte du jeton
@@ -103,6 +104,7 @@ inet_retour|L|inet_retour|Retour suivi
 inet_invitation|L|inet_invitation|Invitation
 inet_version|L|inet_enqueteversion|Version
 inet_contact|L|contact|Contact
+inet_compte|L|account|Compte
 inet_canal|C||Canal|1:E-mail,2:Téléphone
 inet_agent|L|systemuser|Agent
 inet_donnees|M|1048576|Données
@@ -144,6 +146,7 @@ inet_active|B||Active
 @inet_retour|Retour à traiter|Retours à traiter|1|Boucle fermée : retour client à traiter
 inet_reponse|L|inet_reponse|Réponse
 inet_contact|L|contact|Contact
+inet_compte|L|account|Compte
 inet_enquete|L|inet_enquete|Enquête
 inet_statut|C||Statut|1:Nouveau,2:En cours,3:Client rappelé,4:Clôturé
 inet_echeance|DT||Échéance

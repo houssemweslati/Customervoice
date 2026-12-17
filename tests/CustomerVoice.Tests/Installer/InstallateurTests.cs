@@ -16,6 +16,22 @@ namespace CustomerVoice.Tests.Installer
             return d.FullName;
         }
 
+        [Fact] public void Compte_sur_invitation_reponse_et_retour()
+        {
+            var s = Schema.Charger();
+            foreach (var t in new[] { "inet_invitation", "inet_reponse", "inet_retour" })
+                Assert.Equal("account", s.Table(t).Colonnes.Single(c => c.Nom == "inet_compte").Cible);
+        }
+
+        [Fact] public void Roles_lisent_contacts_et_comptes()
+        {
+            foreach (var r in Roles.Construire(Schema.Charger()))
+            {
+                Assert.Contains("prvReadAccount", r.Privileges.Select(p => p.NomStandard));
+                Assert.Contains("prvReadContact", r.Privileges.Select(p => p.NomStandard));
+            }
+        }
+
         [Fact] public void Schema_charge_14_tables_et_contact()
         {
             var s = Schema.Charger();
@@ -402,7 +418,7 @@ namespace CustomerVoice.Tests.Installer
         [Fact] public void Chaque_role_peut_joindre_les_tables_liees_a_ce_quil_cree_ou_modifie()
         {
             // Le CRM exige prvAppendTo sur la table visée par chaque recherche renseignée (ex. inet_reponse → inet_enquete).
-            var standard = new Dictionary<string, string> { { "contact", "prvAppendToContact" }, { "incident", "prvAppendToIncident" },
+            var standard = new Dictionary<string, string> { { "contact", "prvAppendToContact" }, { "account", "prvAppendToAccount" }, { "incident", "prvAppendToIncident" },
                 { "systemuser", "prvAppendToUser" }, { "queue", "prvAppendToQueue" }, { "team", "prvAppendToTeam" } };
             var schema = Schema.Charger();
             var manques = new List<string>();
