@@ -125,3 +125,19 @@ test('réponses lisibles : ordre des questions, libellés d\'options, listes, ma
   assert.deepEqual(X.reponsesLisibles('{"note":true}', [], 'fr'), [{ cle: 'note', question: 'note', reponse: 'Oui' }]);
   assert.deepEqual(X.reponsesLisibles('pas du json', [], 'fr'), []);
 });
+
+test('filtre par compte : réponses et invitations ; colonne compte demandée', () => {
+  const r = X.fetchReponses({ compte: G });
+  assert.match(r, new RegExp('attribute="inet_compte" operator="eq" value="' + G));
+  assert.match(r, /<attribute name="inet_compte"\/>/);
+  const i = X.fetchInvitations({ compte: '{' + G + '}' });
+  assert.match(i, new RegExp('attribute="inet_compte" operator="eq" value="' + G));
+  assert.match(i, /<attribute name="inet_compte"\/>/);
+  assert.match(X.fetchEntonnoir({ compte: G }), /inet_compte" operator="eq"/);
+  assert.throws(() => X.fetchReponses({ compte: 'x' }), /invalide/);
+});
+
+test('filtre de recherche de comptes : nom, téléphone, e-mail, numéro', () => {
+  assert.equal(X.filtreRechercheCompte("L'Atelier"), "(contains(name,'L''Atelier') or contains(telephone1,'L''Atelier') or contains(emailaddress1,'L''Atelier') or contains(accountnumber,'L''Atelier'))");
+  assert.equal(X.filtreRechercheCompte(''), null);
+});

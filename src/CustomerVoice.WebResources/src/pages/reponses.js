@@ -32,12 +32,13 @@ let enquete, campagne, agence, agent;
 const etat = { page: 1, taille: 50, tri: 'createdon', croissant: false, lignes: 0, total: null, plus: false };
 let selection = null;
 const contactFixe = params.contact || null;
+const compteFixe = params.compte || null;
 
 function lireFiltres() {
   return {
     du: du.value ? new Date(du.value) : null, au: au.value ? new Date(au.value) : null,
     statut: statut.value, canal: canal.value, enquete: enquete.value, campagne: campagne.value, agence: agence.value, agent: agent.value,
-    nps: nps.value, csat: csat.value, ces: ces.value, avecRetour: avecRetour.checked, clientTexte: client.value, contact: contactFixe,
+    nps: nps.value, csat: csat.value, ces: ces.value, avecRetour: avecRetour.checked, clientTexte: client.value, contact: contactFixe, compte: compteFixe,
   };
 }
 
@@ -58,6 +59,7 @@ async function init() {
       champ(L('Campagne', 'الحملة', 'Campaign'), campagne), champ(L('Canal', 'القناة', 'Channel'), canal), champ(L('Agence', 'الفرع', 'Branch'), agence),
       champ(L('Agent', 'الوكيل', 'Agent'), agent), contactFixe ? champ(L('Client', 'العميل', 'Customer'), h('div', { class: 'ligne' }, h('strong', {}, params.contactNom || ''),
         h('a', { href: lien('reponses'), class: 'petit' }, L('retirer', 'إزالة', 'remove')))) : champ(L('Client', 'العميل', 'Customer'), client),
+      compteFixe ? champ(L('Compte', 'الحساب', 'Account'), h('div', { class: 'ligne' }, h('strong', {}, params.compteNom || ''), h('a', { href: lien('reponses'), class: 'petit' }, L('retirer', 'إزالة', 'remove')))) : null,
       champ(L('Statut', 'الحالة', 'Status'), statut), champ('NPS', nps), champ('CSAT', csat), champ('CES', ces),
       h('label', { class: 'ex-case' }, avecRetour, L('Avec retour à traiter', 'مع ملاحظة', 'With follow-up')));
     for (const x of [du, au, statut, canal, enquete, campagne, agence, agent, nps, csat, ces, avecRetour]) x.addEventListener('change', () => { etat.page = 1; charger(); });
@@ -76,6 +78,7 @@ const enteteTri = (titre, col) => h('button', { class: 'lien', style: { padding:
 const COLONNES = () => [
   { titre: enteteTri(L('Date', 'التاريخ', 'Date'), 'createdon'), csv: L('Date', 'التاريخ', 'Date'), val: r => dateHeure(r.createdon), brut: r => r.createdon },
   { titre: L('Client', 'العميل', 'Customer'), val: r => formatted(r, '_inet_contact_value') || '—' },
+  { titre: L('Compte', 'الحساب', 'Account'), val: r => formatted(r, '_inet_compte_value') || '' },
   { titre: L('Enquête', 'الاستبيان', 'Survey'), val: r => formatted(r, 'v.inet_enquete') || '—' },
   { titre: L('Campagne', 'الحملة', 'Campaign'), val: r => formatted(r, 'i.inet_campagne') || '' },
   { titre: enteteTri('NPS', 'inet_npsbrut'), csv: 'NPS', val: r => V.pastilleNps(r.inet_npsbrut), brut: r => r.inet_npsbrut },
@@ -124,7 +127,7 @@ async function ouvrir(ligne) {
     const id = ligne.inet_reponseid;
     const [r, retours, regles] = await Promise.all([
       api().get('inet_reponse', id, ['inet_reponseid', 'createdon', 'inet_statut', 'inet_canal', 'inet_donnees', 'inet_npsbrut', 'inet_csatnote', 'inet_ces',
-        '_inet_contact_value', '_inet_agent_value', '_inet_invitation_value', '_inet_version_value']),
+        '_inet_contact_value', '_inet_compte_value', '_inet_agent_value', '_inet_invitation_value', '_inet_version_value']),
       api().list('inet_retour', '$select=inet_retourid,inet_name,inet_statut,inet_echeance,_ownerid_value&$filter=_inet_reponse_value eq ' + id).catch(() => []),
       api().list('inet_regleexecution', '$select=inet_resultat,inet_erreur,inet_enregistrementcree,_inet_regle_value,createdon&$filter=_inet_reponse_value eq ' + id).catch(() => []),
     ]);
@@ -136,12 +139,13 @@ async function ouvrir(ligne) {
     const qr = reponsesLisibles(r.inet_donnees, await questions(enqueteId), getLangue());
     const contactId = r._inet_contact_value, agentId = r._inet_agent_value;
     detail.ouvrir(
-      h('h3', {}, formatted(r, '_inet_contact_value') || L('Client inconnu', 'عميل غير معروف', 'Unknown customer')),
+      h('h3', {}, formatted(r, '_inet_contact_value') || formatted(r, '_inet_compte_value') || L('Client inconnu', 'عميل غير معروف', 'Unknown customer')),
       h('div', { class: 'ligne', style: { gap: '8px' } }, V.pastilleNps(r.inet_npsbrut),
         r.inet_csatnote != null ? h('span', { class: 'badge' }, 'CSAT ' + V.nombre(r.inet_csatnote)) : null,
         r.inet_ces != null ? h('span', { class: 'badge' }, 'CES ' + V.nombre(r.inet_ces)) : null),
       V.definitions([
         [L('Date', 'التاريخ', 'Date'), V.quand(r.createdon)],
+        [L('Compte', 'الحساب', 'Account'), r._inet_compte_value ? h('a', { href: lien('clients', { compte: r._inet_compte_value }) }, formatted(r, '_inet_compte_value') || L('Compte', 'الحساب', 'Account')) : null],
         [L('Enquête', 'الاستبيان', 'Survey'), formatted(ligne, 'v.inet_enquete') || formatted(r, '_inet_version_value')],
         [L('Campagne', 'الحملة', 'Campaign'), formatted(ligne, 'i.inet_campagne')],
         [L('Canal', 'القناة', 'Channel'), formatted(r, 'inet_canal')],

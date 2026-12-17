@@ -3,13 +3,14 @@
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const guid = s => { const g = String(s || '').replace(/[{}]/g, ''); if (!/^[0-9a-f-]{36}$/i.test(g)) throw new Error('Identifiant invalide'); return g; };
 
-/** f : {du: Date, au: Date, enquete, canal (1|2), agence, agent} */
+/** f : {du: Date, au: Date, enquete, canal (1|2), agence, agent, compte} */
 function filtresReponse(f) {
   let x = '<filter><condition attribute="inet_statut" operator="eq" value="2"/>';
   if (f.du) x += '<condition attribute="createdon" operator="on-or-after" value="' + esc(f.du.toISOString().substring(0, 10)) + '"/>';
   if (f.au) x += '<condition attribute="createdon" operator="on-or-before" value="' + esc(f.au.toISOString().substring(0, 10)) + '"/>';
   if (f.canal) x += '<condition attribute="inet_canal" operator="eq" value="' + Number(f.canal) + '"/>';
   if (f.agent) x += '<condition attribute="inet_agent" operator="eq" value="' + guid(f.agent) + '"/>';
+  if (f.compte) x += '<condition attribute="inet_compte" operator="eq" value="' + guid(f.compte) + '"/>';
   x += '</filter>';
   if (f.enquete) x += '<link-entity name="inet_enqueteversion" from="inet_enqueteversionid" to="inet_version" link-type="inner" alias="fv"><filter><condition attribute="inet_enquete" operator="eq" value="' + guid(f.enquete) + '"/></filter></link-entity>';
   return x;
@@ -42,6 +43,12 @@ export function fetchParMois(f) {
 
 export function fetchParAgence(f) {
   return '<fetch aggregate="true"><entity name="inet_reponse">' + MESURES + filtresReponse(f) + lienAgence(f, true) + '</entity></fetch>';
+}
+
+/** Indicateurs par compte (réponses liées à un compte), pour le classement des comptes. */
+export function fetchParCompte(f) {
+  const filtre = filtresReponse(f).replace('</filter>', '<condition attribute="inet_compte" operator="not-null"/></filter>');
+  return '<fetch aggregate="true"><entity name="inet_reponse">' + MESURES + '<attribute name="inet_compte" alias="compte" groupby="true"/>' + filtre + lienAgence(f, false) + '</entity></fetch>';
 }
 
 /** Invitations envoyées (hors ignorées), pour le taux de réponse. */

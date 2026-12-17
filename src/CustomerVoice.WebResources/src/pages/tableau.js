@@ -12,6 +12,7 @@ const kpis = h('div', { class: 'tuiles' });
 const graph = h('div');
 const repart = h('div');
 const agences = h('div', { class: 'carte', style: { padding: 0 } });
+const comptes = h('div');
 main.append(entete(L('Tableau de bord', 'لوحة القيادة', 'Dashboard'), L('Vous voyez les agences de votre périmètre CRM.', 'ترى فروع نطاقك في CRM.', 'You see the branches within your CRM scope.')),
   barre, kpis,
   h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'stretch' } },
@@ -19,6 +20,8 @@ main.append(entete(L('Tableau de bord', 'لوحة القيادة', 'Dashboard'),
     h('div', { class: 'carte', style: { flex: '1 1 280px', marginBottom: '0' } }, carteTete(L('Répartition NPS', 'توزيع NPS', 'NPS breakdown')), repart)),
   h('div', { class: 'carte', style: { marginTop: '16px', padding: '0', overflow: 'hidden' } }, h('div', { style: { padding: '16px 20px 4px' } }, carteTete(L('Par agence', 'حسب الفرع', 'By branch'))), agences));
 agences.className = ''; agences.style.padding = '0';
+main.append(h('div', { class: 'carte', style: { marginTop: '16px', padding: '0', overflow: 'hidden' } }, h('div', { style: { padding: '16px 20px 4px' } },
+  carteTete(L('Par compte', 'حسب الحساب', 'By account'), h('span', { class: 'petit' }, L('15 comptes les plus interrogés', 'أكثر 15 حسابا', 'Top 15 accounts by responses')))), comptes));
 
 const iso = d => d.toISOString().substring(0, 10);
 const du = h('input', { type: 'date', value: iso(new Date(Date.now() - 365 * 864e5)) });
@@ -50,10 +53,10 @@ const fmt = (v, suffixe = '') => v == null ? '—' : (v > 0 && suffixe === '' ? 
 
 async function charger() {
   chargement(kpis);
-  vider(graph); vider(agences); vider(repart);
+  vider(graph); vider(agences); vider(repart); vider(comptes);
   try {
     const f = filtres();
-    const [tot, env, mois, parAg, retours, rep] = await Promise.all([
+    const [tot, env, mois, parAg, retours, rep, parCompte] = await Promise.all([
       api().fetchXml('inet_reponse', T.fetchTotaux(f)),
       api().fetchXml('inet_invitation', T.fetchEnvoyees(f)),
       api().fetchXml('inet_reponse', T.fetchParMois(f)),
@@ -61,6 +64,7 @@ async function charger() {
       api().list('inet_retour', '$select=inet_statut,inet_echeance,inet_cloturele&$filter=createdon ge ' + (f.du || new Date(0)).toISOString()
         + (f.enquete ? ' and _inet_enquete_value eq ' + f.enquete : '')),
       api().fetchXml('inet_reponse', T.fetchRepartitionNps(f)).catch(() => []),
+      api().fetchXml('inet_reponse', T.fetchParCompte(f)).catch(() => []),
     ]);
     const k = T.indicateurs(tot[0]);
     const envoyees = Number(env[0] && env[0].n) || 0;
@@ -87,6 +91,14 @@ async function charger() {
       { titre: 'CSAT', val: x => x.csat == null ? '—' : x.csat + ' %' },
       { titre: 'CES', val: x => x.ces == null ? '—' : String(x.ces) },
     ], lignes));
+    const lc = parCompte.filter(x => x.compte).map(x => ({ id: x.compte, nom: formatted(x, 'compte') || '—', ...T.indicateurs(x) })).sort((a, b) => b.reponses - a.reponses).slice(0, 15);
+    comptes.append(tableau([
+      { titre: L('Compte', 'الحساب', 'Account'), val: x => h('a', { href: lien('clients', { compte: x.id }) }, x.nom) },
+      { titre: L('Réponses', 'الإجابات', 'Responses'), val: x => String(x.reponses) },
+      { titre: 'NPS', val: x => fmt(x.nps) },
+      { titre: 'CSAT', val: x => x.csat == null ? '—' : x.csat + ' %' },
+      { titre: 'CES', val: x => x.ces == null ? '—' : String(x.ces) },
+    ], lc));
   } catch (e) { vider(kpis); erreur(e); }
 }
 
