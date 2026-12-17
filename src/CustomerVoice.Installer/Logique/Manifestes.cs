@@ -189,8 +189,34 @@ namespace CustomerVoice.Installer.Logique
             // Privilèges de base pour ouvrir le CRM (métadonnées, application, formulaires, vues, paramètres) : chaque rôle se
             // suffit à lui-même, sans rôle métier en plus. Un privilège absent de la version du CRM est ignoré à l'installation.
             foreach (var role in new[] { responsable, agent, lecteur, portail }) role.AddRange(PrivilegesDeBase());
+            // « Joindre à » sur chaque table visée par une recherche des tables que le rôle crée ou modifie : sans lui, le CRM
+            // refuse l'enregistrement (ex. une réponse de l'agent liée à l'enquête : prvAppendToinet_enquete manquant).
+            responsable.AddRange(Joindre(s, responsable, Profondeur.Organisation));
+            agent.AddRange(Joindre(s, agent, Profondeur.Division));
+            portail.AddRange(Joindre(s, portail, Profondeur.Organisation));
 
             return new[] { new RoleDef(Responsable, responsable), new RoleDef(Agent, agent), new RoleDef(Lecteur, lecteur), new RoleDef(Portail, portail) };
+        }
+
+        static readonly Dictionary<string, string> JoindreStandard = new Dictionary<string, string> {
+            { "contact", "prvAppendToContact" }, { "incident", "prvAppendToIncident" }, { "systemuser", "prvAppendToUser" },
+            { "queue", "prvAppendToQueue" }, { "team", "prvAppendToTeam" } };
+
+        /// <summary>
+        /// Privilèges AppendTo nécessaires aux recherches des tables que le rôle crée ou modifie. Tables de la solution :
+        /// niveau Organisation ; contacts et incidents : la profondeur donnée (Division pour l'agent) ; utilisateurs, files et
+        /// équipes : Organisation.
+        /// </summary>
+        public static IEnumerable<PrivilegeDef> Joindre(Schema s, IEnumerable<PrivilegeDef> role, Profondeur profondeurClients)
+        {
+            var ecrit = role.Where(p => p.NomStandard == null && (p.Type == TypePrivilege.Create || p.Type == TypePrivilege.Write)).Select(p => p.Table).Distinct().ToList();
+            var cibles = ecrit.SelectMany(t => s.Table(t).Colonnes.Where(c => c.Type == TypeColonne.Recherche).Select(c => c.Cible)).Distinct();
+            foreach (var c in cibles)
+            {
+                string n;
+                if (JoindreStandard.TryGetValue(c, out n)) yield return new PrivilegeDef(n, c == "contact" || c == "incident" ? profondeurClients : Profondeur.Organisation);
+                else yield return new PrivilegeDef(c, TypePrivilege.AppendTo, Profondeur.Organisation);
+            }
         }
 
         /// <summary>Lecture minimale pour accéder au CRM. Vues, graphiques et paramètres personnels : niveau Utilisateur.</summary>

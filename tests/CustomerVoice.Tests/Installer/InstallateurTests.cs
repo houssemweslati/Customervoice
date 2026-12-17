@@ -399,6 +399,28 @@ namespace CustomerVoice.Tests.Installer
             Assert.Equal(Profondeur.Organisation, agent.Privileges.Where(p => p.NomStandard == "prvReadEntity").Max(p => p.Profondeur));
         }
 
+        [Fact] public void Chaque_role_peut_joindre_les_tables_liees_a_ce_quil_cree_ou_modifie()
+        {
+            // Le CRM exige prvAppendTo sur la table visée par chaque recherche renseignée (ex. inet_reponse → inet_enquete).
+            var standard = new Dictionary<string, string> { { "contact", "prvAppendToContact" }, { "incident", "prvAppendToIncident" },
+                { "systemuser", "prvAppendToUser" }, { "queue", "prvAppendToQueue" }, { "team", "prvAppendToTeam" } };
+            var schema = Schema.Charger();
+            var manques = new List<string>();
+            foreach (var r in Roles.Construire(schema))
+            {
+                var ecrit = r.Privileges.Where(p => p.NomStandard == null && (p.Type == TypePrivilege.Create || p.Type == TypePrivilege.Write)).Select(p => p.Table).Distinct();
+                foreach (var t in ecrit)
+                    foreach (var c in schema.Table(t).Colonnes.Where(c => c.Type == TypeColonne.Recherche))
+                    {
+                        var ok = standard.ContainsKey(c.Cible)
+                            ? r.Privileges.Any(p => p.NomStandard == standard[c.Cible])
+                            : r.Privileges.Any(p => p.Table == c.Cible && p.Type == TypePrivilege.AppendTo);
+                        if (!ok) manques.Add(r.Nom + " : " + t + "." + c.Nom + " → " + c.Cible);
+                    }
+            }
+            Assert.Equal("", string.Join(" ; ", manques.Distinct()));
+        }
+
         [Fact] public void Roles_et_etapes()
         {
             var r = Roles.Construire(Schema.Charger());

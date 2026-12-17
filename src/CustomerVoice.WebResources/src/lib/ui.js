@@ -1,6 +1,6 @@
 // Petits outils d'interface, sans framework : création d'éléments, styles communs, barre de navigation,
 // messages, boîtes de dialogue (jamais alert/confirm : bloquants dans l'interface unifiée).
-import { L, getLangue, setLangue, detecterLangue } from './i18n.js';
+import { L, getLangue, setLangue, detecterLangue, choisirLangue } from './i18n.js';
 import { svgIcone } from './icones.js';
 import { api } from './api.js';
 import { appliquerTheme, couleurValide, lireThemeOrganisation } from './theme.js';
@@ -164,9 +164,11 @@ export function page(actif, titre) {
       h('span', { class: 'pastille', html: svgIcone(ico) }), t)));
   const langue = h('div', { class: 'segment', role: 'group', 'aria-label': L('Langue', 'اللغة', 'Language') },
     ['fr', 'ar', 'en'].map(l => {
-      const u = new URL(location.href); u.searchParams.set('lang', l);
+      // Pas de ?lang= dans l'adresse : le CRM répond 500 à une web resource appelée avec un paramètre inconnu.
+      const u = new URL(location.href); u.searchParams.delete('lang');
       const on = l === getLangue();
-      return h('a', { href: u.toString(), class: on ? 'actif' : null, lang: l, 'aria-current': on ? 'true' : null },
+      return h('a', { href: u.toString(), class: on ? 'actif' : null, lang: l, 'aria-current': on ? 'true' : null,
+        onclick: e => { e.preventDefault(); choisirLangue(l); location.replace(u.toString()); } },
         on ? h('span', { html: svgIcone('verifie', 18), style: { display: 'flex' } }) : null, { fr: 'FR', ar: 'ع', en: 'EN' }[l]);
     }));
   const haut = h('header', { class: 'haut' }, h('div', { class: 'titre' }, L('Enquêtes CRM', 'استبيانات CRM', 'CRM Surveys')), langue);
@@ -194,8 +196,6 @@ function themeOrganisation(marque) {
 export function lien(pageName, data) {
   const params = new URLSearchParams();
   if (data) params.set('data', typeof data === 'string' ? data : JSON.stringify(data));
-  const lang = new URLSearchParams(location.search).get('lang');
-  if (lang) params.set('lang', lang);
   const q = params.toString();
   return pageName + '.html' + (q ? '?' + q : '');
 }
