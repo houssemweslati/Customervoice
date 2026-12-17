@@ -315,7 +315,7 @@ namespace CustomerVoice.Installer.Logique
     {
         public const string Onglet = "inet_onglet_enquetes";
         public const string Controle = "WebResource_inet_questionnaire";
-        public static readonly IReadOnlyList<string> Tables = new[] { "contact", "incident" };
+        public static readonly IReadOnlyList<string> Tables = new[] { "contact", "account", "incident" };
     }
 
     public static class References

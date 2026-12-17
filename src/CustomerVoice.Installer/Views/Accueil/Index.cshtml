@@ -57,7 +57,13 @@
                 <label class="form-label large">File expéditrice des e-mails <select class="form-select" name="FileExpeditrice" id="files"></select></label>
                 <label class="form-label large">Éditeur de la solution <select class="form-select" name="Editeur" id="editeurs"></select>
                     <span class="form-text">La solution « Enquêtes CRM » appartiendra à cet éditeur (export, import, propriété). Les tables et colonnes gardent le préfixe <code>inet_</code>.</span></label>
-                <label class="form-check large"><input type="checkbox" class="form-check-input" name="Onglets" checked /> Ajouter l'onglet « Enquêtes » aux formulaires Contact et Incident</label>
+                <fieldset class="large">
+                    <legend class="form-label">Onglet « Enquêtes » (questionnaire agent) sur les formulaires</legend>
+                    <span class="form-text">Cochez les formulaires principaux qui recevront l'onglet. L'installateur n'en retire jamais : décocher un formulaire qui l'a déjà le laisse tel quel.</span>
+                    <div id="formulaires" class="formulaires"></div>
+                    <input type="hidden" name="Formulaires" id="formulairesChoisis" />
+                    <input type="hidden" name="Onglets" value="true" />
+                </fieldset>
                 <label class="form-check large"><input type="checkbox" class="form-check-input" name="ChargerDemo" /> Charger le jeu de démonstration (40 contacts, 300 réponses sur 12 mois)</label>
                 <div id="blocProduction" class="alert alert-danger large" hidden>
                     <strong>Organisation de production.</strong> Recopiez son nom exact pour autoriser l'installation.

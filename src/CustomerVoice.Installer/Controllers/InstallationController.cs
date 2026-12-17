@@ -151,8 +151,15 @@ namespace CustomerVoice.Installer.Controllers
                 actuel = await e.Backend.EditeurSolution(CancellationToken.None) ?? Schema.Editeur;
             }
             catch (Exception) { /* droits de lecture des éditeurs : « inet » seulement */ }
+            var formulaires = new List<object>();
+            try
+            {
+                formulaires.AddRange((await e.Backend.ListeFormulaires(CancellationToken.None))
+                    .Select(f => (object)new { id = f.Id, table = f.Table, nom = f.Nom, aOnglet = f.AOnglet, parDefaut = f.ParDefaut }));
+            }
+            catch (Exception) { /* lecture des formulaires impossible : liste vide, aucun onglet ajouté */ }
             var paquet = Paquet.Trouver(DossierPaquet(), HostingEnvironment.MapPath("~/"));
-            return J(new { files, editeurs, editeurActuel = actuel, paquet = paquet.Description, enLigne = e.Infos.EnLigne });
+            return J(new { files, editeurs, editeurActuel = actuel, formulaires, paquet = paquet.Description, enLigne = e.Infos.EnLigne });
         }
 
         // ---------- 3. Plan ----------
@@ -182,6 +189,9 @@ namespace CustomerVoice.Installer.Controllers
             {
                 UrlPortail = (r.UrlPortail ?? "").Trim(), FileExpeditrice = Guid.TryParse(r.FileExpeditrice, out file) ? (Guid?)file : null,
                 ChargerDemo = r.ChargerDemo, OngletsFormulaires = r.Onglets, CompteService = (r.CompteService ?? "").Trim(), Editeur = editeur,
+                Formulaires = r.Formulaires == null ? null
+                    : r.Formulaires.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => { Guid g; return Guid.TryParse(x.Trim(), out g) ? g : Guid.Empty; })
+                        .Where(g => g != Guid.Empty).ToList(),
                 AssemblyPlugins = paquet.AssemblyPlugins, VersionPlugins = paquet.VersionPlugins,
                 WebResources = paquet.WebResources,
             };

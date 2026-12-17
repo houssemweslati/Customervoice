@@ -291,7 +291,10 @@ namespace CustomerVoice.Tests.Installer
             public Task<IReadOnlyList<string>> LireRoles(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Installe ? Roles.Construire(_s).Select(r => r.Nom).ToList() : new List<string>());
             public Task<IDictionary<string, string>> LireWebResources(IEnumerable<string> n, CancellationToken ct) => Task.FromResult<IDictionary<string, string>>(Installe ? new Dictionary<string, string> { ["inet_/enquetes/accueil.html"] = Convert.ToBase64String(new byte[] { 2 }) } : new Dictionary<string, string>());
             public Task<bool> ApplicationExiste(CancellationToken ct) => Task.FromResult(Installe);
-            public Task<IReadOnlyList<string>> FormulairesSansOnglet(CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Installe ? new string[0] : new[] { "contact « Contact »" });
+            public static readonly Guid FormContact = Guid.NewGuid(), FormCompte = Guid.NewGuid(), FormIncident = Guid.NewGuid();
+            public Task<IReadOnlyList<FormulaireInfo>> ListeFormulaires(CancellationToken ct) => Task.FromResult<IReadOnlyList<FormulaireInfo>>(new[] {
+                new FormulaireInfo(FormContact, "contact", "Contact", Installe, true), new FormulaireInfo(FormCompte, "account", "Compte", false, true),
+                new FormulaireInfo(FormIncident, "incident", "Incident", Installe, true) });
             public Task<int> NombreCausesRacines(CancellationToken ct) => Task.FromResult(Installe ? 5 : 0);
             public Task Executer(ElementPlan e, OptionsInstallation o, IProgress<LigneJournal> j, CancellationToken ct)
             {
@@ -301,6 +304,8 @@ namespace CustomerVoice.Tests.Installer
             public Task<bool> DemoPresente(CancellationToken ct) => Task.FromResult(false);
             public Task<int> SupprimerDemo(IProgress<LigneJournal> j, CancellationToken ct) => Task.FromResult(0);
         }
+
+        static OptionsInstallation OptionsAvec(Guid[] formulaires) { var o = Options(); o.Formulaires = formulaires; return o; }
 
         static OptionsInstallation Options(bool assembly = true) => new OptionsInstallation
         {
@@ -435,6 +440,19 @@ namespace CustomerVoice.Tests.Installer
                     }
             }
             Assert.Equal("", string.Join(" ; ", manques.Distinct()));
+        }
+
+        [Fact] public void Onglet_seulement_sur_les_formulaires_choisis()
+        {
+            var b = new FauxBackend();
+            var plan = Planificateur.Construire(b, Schema.Charger(), OptionsAvec(new[] { FauxBackend.FormCompte }), default).Result;
+            var f = plan.Single(x => x.Categorie == Categorie.Formulaire);
+            Assert.Equal(ActionPlan.MettreAJour, f.Action);
+            Assert.Contains("compte « Compte »", f.Detail);
+            Assert.DoesNotContain("Contact", f.Detail);
+            Assert.Equal(new[] { FauxBackend.FormCompte }, ((IEnumerable<Guid>)f.Definition).ToArray());
+            var aucun = Planificateur.Construire(b, Schema.Charger(), OptionsAvec(new Guid[0]), default).Result;
+            Assert.False(aucun.Any(x => x.Categorie == Categorie.Formulaire));
         }
 
         [Fact] public void Roles_et_etapes()

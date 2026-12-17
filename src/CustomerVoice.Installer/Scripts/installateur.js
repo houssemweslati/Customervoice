@@ -129,8 +129,33 @@
             });
             e.value = j.editeurActuel || 'inet';
             if (!e.value) e.value = 'inet';
+            dessinerFormulaires(j.formulaires || []);
             $('#paquet').textContent = j.paquet;
         });
+    }
+
+    // Formulaires principaux, groupés par table ; cochés : ceux qui ont déjà l'onglet et le formulaire par défaut.
+    function dessinerFormulaires(liste) {
+        var zone = $('#formulaires'); zone.innerHTML = '';
+        var noms = { contact: 'Contact', account: 'Compte', incident: 'Incident' };
+        var majChoix = function () {
+            $('#formulairesChoisis').value = Array.prototype.map.call(zone.querySelectorAll('input:checked'), function (c) { return c.value; }).join(',');
+        };
+        ['contact', 'account', 'incident'].forEach(function (t) {
+            var forms = liste.filter(function (f) { return f.table === t; });
+            var bloc = document.createElement('div'); bloc.className = 'groupe-formulaires';
+            var titre = document.createElement('strong'); titre.textContent = noms[t]; bloc.appendChild(titre);
+            if (!forms.length) { var v = document.createElement('span'); v.className = 'form-text'; v.textContent = ' — aucun formulaire principal actif'; bloc.appendChild(v); }
+            forms.forEach(function (f) {
+                var l = document.createElement('label'); l.className = 'form-check';
+                var c = document.createElement('input'); c.type = 'checkbox'; c.className = 'form-check-input'; c.value = f.id; c.checked = f.aOnglet || f.parDefaut;
+                c.addEventListener('change', majChoix);
+                l.appendChild(c); l.appendChild(document.createTextNode(' ' + f.nom + (f.parDefaut ? ' (par défaut)' : '') + (f.aOnglet ? ' — onglet déjà présent' : '')));
+                bloc.appendChild(l);
+            });
+            zone.appendChild(bloc);
+        });
+        majChoix();
     }
 
     // ---------- 3. Plan ----------
