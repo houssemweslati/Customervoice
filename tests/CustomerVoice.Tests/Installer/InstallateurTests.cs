@@ -398,6 +398,16 @@ namespace CustomerVoice.Tests.Installer
             Assert.Contains("$webresource:inet_/enquetes/tableau.html", Application.PlanDeSite());
         }
 
+        [Fact] public void Plan_de_site_une_seule_entree_sans_vues_CRM()
+        {
+            var plan = System.Xml.Linq.XDocument.Parse(Application.PlanDeSite());
+            var entrees = plan.Descendants("SubArea").ToList();
+            Assert.Single(entrees);
+            Assert.Equal("$webresource:inet_/enquetes/tableau.html", (string)entrees[0].Attribute("Url"));
+            Assert.Null(entrees[0].Attribute("Entity"));
+            foreach (var p in new[] { "reponses", "invitations", "clients", "activite" }) Assert.Contains(p, WebResources.Pages);
+        }
+
         [Fact] public async Task Anciennes_custom_apis_et_dll_workflows_retirees_avant_la_dll_des_plugins()
         {
             var b = new FauxBackend { CloudApis = true, AnciensComposants = true };

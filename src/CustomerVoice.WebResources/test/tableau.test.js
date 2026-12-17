@@ -44,3 +44,8 @@ test('requête de répartition : groupée par contribution NPS, notes NPS seulem
   assert.match(x, /inet_npscontribution/);
   assert.match(x, /operator="not-null"/);
 });
+
+test('filtre par agent (vue Activité)', () => {
+  assert.match(T.fetchTotaux({ agent: '{11111111-2222-3333-4444-555555555555}' }), /attribute="inet_agent" operator="eq" value="11111111-2222-3333-4444-555555555555"/);
+  assert.throws(() => T.fetchTotaux({ agent: 'x" or' }), /invalide/);
+});

@@ -205,7 +205,7 @@ namespace CustomerVoice.Installer.Logique
 
     public static class WebResources
     {
-        public static readonly IReadOnlyList<string> Pages = new[] { "accueil", "editeur", "regles", "campagnes", "retours", "questionnaire", "tableau", "admin" };
+        public static readonly IReadOnlyList<string> Pages = new[] { "accueil", "editeur", "regles", "campagnes", "retours", "questionnaire", "tableau", "admin", "reponses", "invitations", "clients", "activite" };
 
         /// <summary>Fichiers du dossier crm/webresources (chemins relatifs à inet_/…).</summary>
         public static IReadOnlyList<WebResourceDef> Depuis(IEnumerable<KeyValuePair<string, byte[]>> fichiers)
@@ -243,22 +243,18 @@ namespace CustomerVoice.Installer.Logique
         public const string NomUnique = "inet_EnquetesCRM";
         public const string Nom = "Enquêtes CRM";
 
-        /// <summary>Plan de site : une zone, deux groupes, une entrée par page (web resources) et les tables utiles.</summary>
+        /// <summary>
+        /// Plan de site : une seule entrée, qui ouvre la coque des web resources (sa propre barre de navigation donne accès à
+        /// toutes les pages). Pas de vues ni de formulaires CRM : réponses, invitations, clients et retours se consultent dans les
+        /// web resources. La barre du CRM reste (CRM 9.x ne permet pas de la masquer) mais n'a plus qu'une entrée.
+        /// </summary>
         public static string PlanDeSite()
         {
-            Func<string, string, string, string> page = (id, titre, wr) =>
-                "<SubArea Id=\"inet_sa_" + id + "\" Url=\"$webresource:inet_/enquetes/" + wr + ".html\" Client=\"All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web\" AvailableOffline=\"false\" PassParams=\"false\">"
-                + "<Titles><Title LCID=\"1036\" Title=\"" + titre + "\"/><Title LCID=\"1033\" Title=\"" + titre + "\"/></Titles></SubArea>";
-            Func<string, string, string> table = (t, titre) =>
-                "<SubArea Id=\"inet_sa_" + t + "\" Entity=\"" + t + "\"><Titles><Title LCID=\"1036\" Title=\"" + titre + "\"/><Title LCID=\"1033\" Title=\"" + titre + "\"/></Titles></SubArea>";
-            return "<SiteMap IntroducedVersion=\"7.0.0.0\"><Area Id=\"inet_zone\" ShowGroups=\"true\" IntroducedVersion=\"7.0.0.0\">"
+            return "<SiteMap IntroducedVersion=\"7.0.0.0\"><Area Id=\"inet_zone\" ShowGroups=\"false\" IntroducedVersion=\"7.0.0.0\">"
                 + "<Titles><Title LCID=\"1036\" Title=\"Enquêtes\"/><Title LCID=\"1033\" Title=\"Surveys\"/></Titles>"
-                + "<Group Id=\"inet_groupe_pilotage\" IsProfile=\"false\"><Titles><Title LCID=\"1036\" Title=\"Pilotage\"/><Title LCID=\"1033\" Title=\"Monitoring\"/></Titles>"
-                + page("tableau", "Tableau de bord", "tableau") + page("retours", "Retours à traiter", "retours") + page("questionnaire", "Questionnaire agent", "questionnaire")
-                + "</Group><Group Id=\"inet_groupe_conception\" IsProfile=\"false\"><Titles><Title LCID=\"1036\" Title=\"Conception\"/><Title LCID=\"1033\" Title=\"Design\"/></Titles>"
-                + page("accueil", "Enquêtes", "accueil") + page("campagnes", "Campagnes", "campagnes") + page("admin", "Administration", "admin")
-                + "</Group><Group Id=\"inet_groupe_donnees\" IsProfile=\"false\"><Titles><Title LCID=\"1036\" Title=\"Données\"/><Title LCID=\"1033\" Title=\"Data\"/></Titles>"
-                + table("inet_reponse", "Réponses") + table("inet_invitation", "Invitations") + table("inet_retour", "Retours") + table("contact", "Contacts")
+                + "<Group Id=\"inet_groupe_enquetes\" IsProfile=\"false\"><Titles><Title LCID=\"1036\" Title=\"Enquêtes CRM\"/><Title LCID=\"1033\" Title=\"CRM Surveys\"/></Titles>"
+                + "<SubArea Id=\"inet_sa_enquetes\" Url=\"$webresource:inet_/enquetes/tableau.html\" Client=\"All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web\" AvailableOffline=\"false\" PassParams=\"false\">"
+                + "<Titles><Title LCID=\"1036\" Title=\"Enquêtes CRM\"/><Title LCID=\"1033\" Title=\"CRM Surveys\"/></Titles></SubArea>"
                 + "</Group></Area></SiteMap>";
         }
 

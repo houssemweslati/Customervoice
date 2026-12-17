@@ -1,7 +1,7 @@
 // Retours à traiter : tableau en colonnes (Nouveau, En cours, Client rappelé, Clôturé) et fiche de traitement.
 import { api, ref, lookupId, formatted } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
-import { h, page, champ, liste, erreur, message, vider, chargement, entete, puces, bouton, boutonIcone } from '../lib/ui.js';
+import { h, page, champ, liste, erreur, message, vider, chargement, entete, puces, bouton, boutonIcone, lien, data } from '../lib/ui.js';
 import { svgIcone } from '../lib/icones.js';
 import { STATUT_RETOUR as S, parStatut, enRetard, indicateursRetours, restant } from '../lib/retours.js';
 
@@ -61,14 +61,6 @@ async function charger() {
   } catch (e) { vider(zone); erreur(e); }
 }
 
-function ouvrirFiche(entity, id) {
-  try {
-    const x = window.parent && window.parent.Xrm ? window.parent.Xrm : window.Xrm;
-    if (x && x.Navigation) return x.Navigation.openForm({ entityName: entity, entityId: id, openInNewWindow: true });
-  } catch (e) { /* hors CRM */ }
-  return null;
-}
-
 async function fiche(r) {
   try {
     const reponseId = lookupId(r, 'inet_reponse');
@@ -111,11 +103,17 @@ async function fiche(r) {
           : L('Envoyer l\'enquête de suivi à la clôture', 'إرسال استبيان المتابعة عند الإغلاق', 'Send the follow-up survey when closing')),
       r.inet_rappelele ? h('div', { class: 'petit' }, L('Client rappelé le ', 'تم الاتصال في ', 'Called back on ') + dateHeure(r.inet_rappelele)) : null,
       h('div', { class: 'ligne', style: { justifyContent: 'flex-end' } },
-        contactId ? bouton(L('Fiche contact', 'بطاقة جهة الاتصال', 'Contact'), { icone: 'personne', onclick: () => ouvrirFiche('contact', contactId) }) : null,
+        reponseId ? h('a', { href: lien('reponses', { reponse: reponseId, tout: true }) }, L('Voir la réponse', 'عرض الإجابة', 'View response')) : null,
+        contactId ? h('a', { href: lien('clients', { contact: contactId }) }, L('Fiche client', 'بطاقة العميل', 'Customer profile')) : null,
         bouton(L('Enregistrer', 'حفظ', 'Save'), { icone: 'enregistrer', p: true, onclick: enregistrer }))].filter(Boolean));
     panneau.hidden = false;
     zone.querySelectorAll('.colonne .carte').forEach(c => c.classList.remove('sel'));
   } catch (e) { erreur(e); }
 }
 
-charger();
+// Ouverture directe d'un retour (lien depuis Réponses ou la fiche client) : retours.html?data=<id>.
+charger().then(async () => {
+  const id = data();
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id.replace(/[{}]/g, ''))) return;
+  try { fiche(await api().get('inet_retour', id.replace(/[{}]/g, ''), COLS.replace('$select=', '').split(','))); } catch (e) { erreur(e); }
+});

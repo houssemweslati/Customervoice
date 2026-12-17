@@ -3,12 +3,13 @@
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const guid = s => { const g = String(s || '').replace(/[{}]/g, ''); if (!/^[0-9a-f-]{36}$/i.test(g)) throw new Error('Identifiant invalide'); return g; };
 
-/** f : {du: Date, au: Date, enquete, canal (1|2), agence} */
+/** f : {du: Date, au: Date, enquete, canal (1|2), agence, agent} */
 function filtresReponse(f) {
   let x = '<filter><condition attribute="inet_statut" operator="eq" value="2"/>';
   if (f.du) x += '<condition attribute="createdon" operator="on-or-after" value="' + esc(f.du.toISOString().substring(0, 10)) + '"/>';
   if (f.au) x += '<condition attribute="createdon" operator="on-or-before" value="' + esc(f.au.toISOString().substring(0, 10)) + '"/>';
   if (f.canal) x += '<condition attribute="inet_canal" operator="eq" value="' + Number(f.canal) + '"/>';
+  if (f.agent) x += '<condition attribute="inet_agent" operator="eq" value="' + guid(f.agent) + '"/>';
   x += '</filter>';
   if (f.enquete) x += '<link-entity name="inet_enqueteversion" from="inet_enqueteversionid" to="inet_version" link-type="inner" alias="fv"><filter><condition attribute="inet_enquete" operator="eq" value="' + guid(f.enquete) + '"/></filter></link-entity>';
   return x;
