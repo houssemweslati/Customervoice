@@ -197,6 +197,14 @@ utilisateur ou équipe) avec un délai. `inet_regleexecution` garantit qu'une r�
 - **Activité** : les résultats d'un agent (scores comparés à l'ensemble, répartition NPS, retours ouverts, dernières
   réponses) ; par défaut l'utilisateur connecté, un responsable peut choisir un autre agent.
 
+### 4.5 ter Style
+
+Style Dynamics / Fluent commun à toutes les pages et au portail : police Segoe UI, cartes blanches à bordure fine,
+boutons rectangulaires, barre de navigation à pastilles. Les indicateurs sont des **tuiles** (`tuile()` dans
+`lib/ui.js`) en trois styles : **plein** (dégradé), **teinté** (fond pastel et barre de couleur) et **standard**, avec
+une couleur qui suit la valeur (NPS négatif en rouge, par exemple). Fiche client : avatar, coordonnées avec icônes,
+note en étoiles, chronologie en frise. La couleur de l'organisation (Administration › Thème) reste la couleur principale.
+
 ### 4.5 bis Navigation
 
 L'application CRM « Enquêtes CRM » n'a qu'**une entrée**, qui ouvre la coque des web resources ; leur barre de

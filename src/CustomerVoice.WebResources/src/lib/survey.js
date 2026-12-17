@@ -11,10 +11,10 @@ import { variablesSurvey } from './theme.js';
 let cssInjecte = false;
 
 export const THEME = {
-  '--sjs-font-family': 'Roboto, "Segoe UI", system-ui, Tahoma, Arial, sans-serif',
+  '--sjs-font-family': '"Segoe UI", -apple-system, system-ui, Roboto, Tahoma, Arial, sans-serif',
   '--sjs-primary-backcolor': '#0b57d0', '--sjs-primary-backcolor-dark': '#0842a0', '--sjs-primary-backcolor-light': 'rgba(11, 87, 208, 0.1)', '--sjs-primary-forecolor': '#ffffff',
   '--sjs-general-backcolor-dim': '#f8fafd', '--sjs-general-backcolor': '#ffffff', '--sjs-general-forecolor': '#1f1f1f', '--sjs-general-forecolor-light': '#444746',
-  '--sjs-border-default': '#e1e3e1', '--sjs-border-light': '#e9eef6', '--sjs-corner-radius': '12px', '--sjs-base-unit': '6px', '--sjs-font-size': '14px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1',
+  '--sjs-border-default': '#e1e3e1', '--sjs-border-light': '#e9eef6', '--sjs-corner-radius': '8px', '--sjs-base-unit': '6px', '--sjs-font-size': '14px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1',
 };
 
 /**

@@ -1,13 +1,13 @@
 // Invitations : entonnoir (envoyées, ouvertes, répondues), liste filtrée, détail, relance et export CSV.
 import { api, formatted } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
-import { h, page, champ, texte, erreur, message, vider, chargement, entete, bouton, lien, data, confirmer } from '../lib/ui.js';
+import { h, page, champ, texte, erreur, message, vider, chargement, entete, bouton, lien, data, confirmer, tuile } from '../lib/ui.js';
 import { fetchInvitations, fetchEntonnoir, entonnoir } from '../lib/explorateur.js';
 import * as V from '../lib/vues.js';
 
 const main = page('invitations', L('Invitations', 'الدعوات', 'Invitations'));
 const filtres = h('div', { class: 'ex-filtres' });
-const kpis = h('div', { class: 'ex-kpis' });
+const kpis = h('div', { class: 'tuiles' });
 const actions = h('div', { class: 'ex-actions' });
 const zone = h('div', { class: 'ex-liste' });
 const detail = V.panneau(L('Détail de l\'invitation', 'تفاصيل الدعوة', 'Invitation detail'));
@@ -65,13 +65,12 @@ function badgeStatut(r) {
 }
 
 function dessinerKpis(k) {
-  const carte = (t, v, sous, statutFiltre) => h('div', { class: 'carte', style: statutFiltre ? { cursor: 'pointer' } : null, onclick: statutFiltre ? () => { statut.value = String(statutFiltre); etat.page = 1; charger(); } : null },
-    h('div', { class: 'petit' }, t), h('div', { class: 'v' }, v), h('div', { class: 'petit' }, sous || ''));
+  const filtrer = st => () => { statut.value = String(st); etat.page = 1; charger(); };
   vider(kpis).append(
-    carte(L('Envoyées', 'مرسلة', 'Sent'), k.envoyees.toLocaleString(), L(k.total.toLocaleString() + ' invitations au total', 'المجموع ' + k.total, k.total.toLocaleString() + ' invitations in total')),
-    carte(L('Ouvertes', 'مفتوحة', 'Opened'), k.ouvertes.toLocaleString(), k.tauxOuverture == null ? '' : k.tauxOuverture + ' %', 3),
-    carte(L('Répondues', 'تمت الإجابة', 'Answered'), k.repondues.toLocaleString(), k.tauxReponse == null ? '' : k.tauxReponse + ' %', 4),
-    carte(L('Ignorées', 'مستبعدة', 'Skipped'), k.ignorees.toLocaleString(), L('désinscription, consentement, délai', 'إلغاء، موافقة، مهلة', 'unsubscribe, consent, delay'), 6));
+    tuile({ titre: L('Envoyées', 'مرسلة', 'Sent'), valeur: k.envoyees.toLocaleString(), sous: L(k.total.toLocaleString() + ' invitations au total', 'المجموع ' + k.total, k.total.toLocaleString() + ' invitations in total'), style: 'plein', ton: 'bleu', onActualiser: charger }),
+    tuile({ titre: L('Ouvertes', 'مفتوحة', 'Opened'), valeur: k.ouvertes.toLocaleString(), sous: k.tauxOuverture == null ? '' : k.tauxOuverture + ' % ' + L('des envoyées', 'من المرسلة', 'of sent'), style: 'teinte', ton: 'violet', onclick: filtrer(3) }),
+    tuile({ titre: L('Répondues', 'تمت الإجابة', 'Answered'), valeur: k.repondues.toLocaleString(), sous: k.tauxReponse == null ? '' : k.tauxReponse + ' % ' + L('de réponse', 'نسبة الإجابة', 'response rate'), style: 'plein', ton: 'vert', onclick: filtrer(4) }),
+    tuile({ titre: L('Ignorées', 'مستبعدة', 'Skipped'), valeur: k.ignorees.toLocaleString(), sous: L('désinscription, consentement, délai', 'إلغاء، موافقة، مهلة', 'unsubscribe, consent, delay'), style: 'teinte', ton: 'gris', onclick: filtrer(6) }));
 }
 
 const enteteTri = (titre, col) => h('button', { class: 'lien', style: { padding: '0', minHeight: '0', color: 'inherit' }, onclick: () => {
