@@ -390,7 +390,7 @@ namespace CustomerVoice.Tests.Installer
         {
             var base_ = new[] { "prvReadEntity", "prvReadAttribute", "prvReadRelationship", "prvReadUserEntityUISettings", "prvReadWebResource", "prvReadRole",
                 "prvReadBusinessUnit", "prvReadQuery", "prvReadUserQuery", "prvReadSystemForm", "prvReadUser", "prvReadTeam", "prvReadOrganization",
-                "prvReadAppModule", "prvReadAppModuleComponent", "prvReadSavedQueryVisualization", "prvReadUserQueryVisualization", "prvReadUserSettings" };
+                "prvReadAppModule", "prvReadAppModuleComponent", "prvReadSavedQueryVisualization", "prvReadUserQueryVisualization", "prvReadUserSettings", "prvReadAsyncOperation" };
             foreach (var r in Roles.Construire(Schema.Charger()))
                 foreach (var n in base_)
                     Assert.Contains(n, r.Privileges.Select(p => p.NomStandard));
