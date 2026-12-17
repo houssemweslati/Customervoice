@@ -2,7 +2,7 @@
 // Les valeurs sont insérées telles quelles dans les textes, et encodées en HTML dans les propriétés HTML
 // (completedHtml, completedHtmlOnCondition, html…) : un titre d'incident ne peut pas injecter de balise.
 
-export const NOMS = ['contact.prenom', 'contact.nom', 'incident.numero', 'incident.titre', 'agence', 'date.intervention', 'enquete.nom'];
+export const NOMS = ['contact.prenom', 'contact.nom', 'compte.nom', 'incident.numero', 'incident.titre', 'agence', 'date.intervention', 'enquete.nom'];
 
 export function encoderHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -38,9 +38,10 @@ export function appliquerVariables(def, valeurs) {
 }
 
 /** Variables d'un contact et, le cas échéant, d'un incident (pour le questionnaire agent). */
-export function variablesDepuis({ contact, incident, agence, enqueteNom }) {
+export function variablesDepuis({ contact, incident, agence, enqueteNom, compte }) {
   const v = {};
   if (contact) { v['contact.prenom'] = contact.firstname || ''; v['contact.nom'] = contact.lastname || ''; }
+  if (compte && compte.name) v['compte.nom'] = compte.name;
   if (incident) {
     v['incident.numero'] = incident.ticketnumber || '';
     v['incident.titre'] = incident.title || '';

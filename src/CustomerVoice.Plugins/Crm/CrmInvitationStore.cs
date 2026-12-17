@@ -44,9 +44,12 @@ namespace CustomerVoice.Plugins.Crm
             var enquete = _service.Retrieve(Enquete.Entity, enqueteId, new ColumnSet(Enquete.Name));
             Put(v, "enquete.nom", enquete.GetAttributeValue<string>(Enquete.Name));
 
-            var contact = _service.Retrieve("contact", contactId, new ColumnSet("firstname", "lastname", "owningbusinessunit"));
+            var contact = _service.Retrieve("contact", contactId, new ColumnSet("firstname", "lastname", "owningbusinessunit", "parentcustomerid"));
             Put(v, "contact.prenom", contact.GetAttributeValue<string>("firstname"));
             Put(v, "contact.nom", contact.GetAttributeValue<string>("lastname"));
+            var parent = contact.GetAttributeValue<EntityReference>("parentcustomerid");
+            if (parent != null && parent.LogicalName == "account")
+                Put(v, "compte.nom", parent.Name ?? _service.Retrieve("account", parent.Id, new ColumnSet("name")).GetAttributeValue<string>("name"));
             var bu = contact.GetAttributeValue<EntityReference>("owningbusinessunit");
             if (bu != null)
                 Put(v, "agence", _service.Retrieve("businessunit", bu.Id, new ColumnSet("name")).GetAttributeValue<string>("name"));

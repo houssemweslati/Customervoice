@@ -224,7 +224,7 @@ function editerQuestion(q, el) {
     h('div', { class: 'grille' }, champ(L('Type', 'النوع', 'Type'), typeSel), champ(L('Clé (pour les règles et rapports)', 'المفتاح', 'Key (for rules and reports)'), cle),
       champ(L('Page', 'الصفحة', 'Page'), pageIn), champ(L('Indicateur', 'المؤشر', 'Indicator'), indicSel)),
     h('div', {}, h('label', {}, L('Libellé', 'نص السؤال', 'Label')), libs.el,
-      h('div', { class: 'petit' }, L('Variables possibles : {contact.prenom}, {contact.nom}, {incident.numero}, {incident.titre}, {agence}, {date.intervention}, {enquete.nom}', 'متغيرات ممكنة: {contact.prenom} …', 'Available variables: {contact.prenom}, {contact.nom}, {incident.numero}, {incident.titre}, {agence}, {date.intervention}, {enquete.nom}'))),
+      h('div', { class: 'petit' }, L('Variables possibles : {contact.prenom}, {contact.nom}, {compte.nom}, {incident.numero}, {incident.titre}, {agence}, {date.intervention}, {enquete.nom}', 'متغيرات ممكنة: {contact.prenom} …', 'Available variables: {contact.prenom}, {contact.nom}, {compte.nom}, {incident.numero}, {incident.titre}, {agence}, {date.intervention}, {enquete.nom}'))),
     zoneOptions, zoneCondition,
     h('div', { class: 'ligne' }, h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px' } }, oblig, L('Obligatoire', 'إجباري', 'Required')),
       h('label', { class: 'ligne', style: { color: 'inherit', fontSize: '14px' } }, biblio, L('Ajouter à la bibliothèque', 'إضافة إلى المكتبة', 'Add to library'))),
@@ -476,7 +476,7 @@ async function ongletVersions(el) {
     if (!v) { apercu.append(h('div', { class: 'vide' }, L('Publiez l\'enquête pour la prévisualiser.', 'انشر الاستبيان لمعاينته.', 'Publish the survey to preview it.'))); return; }
     afficherEnquete(apercu, v.inet_definition, {
       langue: langueApercu.value, couleur: couleurApercu,
-      variables: { 'contact.prenom': 'Amira', 'contact.nom': 'Ben Salah', 'incident.numero': 'CAS-01234', 'incident.titre': 'Intervention', agence: 'Tunis Centre', 'date.intervention': '05/12/2026', 'enquete.nom': enquete.inet_name },
+      variables: { 'contact.prenom': 'Amira', 'contact.nom': 'Ben Salah', 'compte.nom': 'Contoso SARL', 'incident.numero': 'CAS-01234', 'incident.titre': 'Intervention', agence: 'Tunis Centre', 'date.intervention': '05/12/2026', 'enquete.nom': enquete.inet_name },
       onComplete: () => message(L('Aperçu : rien n\'est enregistré.', 'معاينة: لا يُحفظ شيء.', 'Preview: nothing is saved.')),
     });
   };
