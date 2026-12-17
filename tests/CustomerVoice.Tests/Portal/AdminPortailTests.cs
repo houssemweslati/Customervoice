@@ -122,3 +122,32 @@ public class AdminPortailTests
         Assert.Contains("HTTPS", PagesAdmin.Connexion(null, httpsRequis: true));
     }
 }
+
+public class AdminChaineAdfsTests
+{
+    [Fact]
+    public void Ifd_garde_le_type_le_domaine_et_le_royaume()
+    {
+        var c = CustomerVoice.Portal.Logique.AdminAcces.ChaineUtilisateur(
+            "AuthType=IFD;Url=https://crmhw.contoso.local/;Domain=CONTOSO;Username=svc;Password=x;HomeRealmUri=https://adfs.contoso.local/adfs/services/trust",
+            "jdupont", "pw");
+        Assert.NotNull(c);
+        Assert.Contains("AuthType=IFD", c);
+        Assert.Contains("Url=https://crmhw.contoso.local/", c);
+        Assert.Contains("Domain=CONTOSO", c);
+        Assert.Contains("Username=jdupont", c);
+        Assert.Contains("HomeRealmUri=https://adfs.contoso.local/adfs/services/trust", c);
+        Assert.DoesNotContain("Password=x", c);
+    }
+
+    [Fact]
+    public void Claims_est_accepte()
+    {
+        var c = CustomerVoice.Portal.Logique.AdminAcces.ChaineUtilisateur(
+            "AuthType=Claims;Url=https://srv-devhw.contoso.local/CRMHW;Domain=CONTOSO;Username=svc;Password=x", "CONTOSO\\jdupont", "pw");
+        Assert.NotNull(c);
+        Assert.Contains("AuthType=Claims", c);
+        Assert.Contains("Domain=CONTOSO", c);
+        Assert.Contains("Username=jdupont", c);
+    }
+}

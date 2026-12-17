@@ -27,9 +27,12 @@ namespace CustomerVoice.Portal.Logique
             string type = Val(p, "AuthType"), url = Val(p, "Url");
             if (url.Length == 0) return null;
             var b = new DbConnectionStringBuilder();
-            if (string.Equals(type, "AD", StringComparison.OrdinalIgnoreCase))
+            var adfs = string.Equals(type, "IFD", StringComparison.OrdinalIgnoreCase) || string.Equals(type, "Claims", StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(type, "AD", StringComparison.OrdinalIgnoreCase) || adfs)
             {
-                b["AuthType"] = "AD"; b["Url"] = url;
+                // AD, ou ADFS (IFD / Claims) : même domaine et même forme de compte que le portail.
+                b["AuthType"] = adfs ? Val(p, "AuthType") : "AD"; b["Url"] = url;
+                if (adfs && Val(p, "HomeRealmUri").Length > 0) b["HomeRealmUri"] = Val(p, "HomeRealmUri");
                 var domainePortail = Val(p, "Domain");
                 var complet = Val(p, "Username").Contains("\\");   // le portail a marché avec DOMAINE\compte (ADFS)
                 if (login.Contains("@")) b["Username"] = login;
