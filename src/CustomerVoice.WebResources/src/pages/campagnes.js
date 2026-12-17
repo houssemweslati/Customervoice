@@ -5,7 +5,7 @@ import { api, ref, formatted, utilisateurId } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
 import { h, page, data, dialogue, champ, texte, liste, tableau, erreur, message, confirmer, vider, chargement, bouton, entete } from '../lib/ui.js';
 import { STATUT } from '../lib/enquetes.js';
-import { compteurs, pourcent, verifierCampagne, figerFetch, requeteComptage, lienPermanent, STATUT_CAMPAGNE as S } from '../lib/campagnes.js';
+import { compteurs, pourcent, verifierCampagne, figerFetch, requeteComptage, tableDeLaVue, lienPermanent, STATUT_CAMPAGNE as S } from '../lib/campagnes.js';
 
 const param = data() || {};
 const main = page('campagnes', L('Campagnes', 'الحملات', 'Campaigns'));
@@ -43,13 +43,18 @@ async function charger() {
   } catch (e) { vider(zone); erreur(e); }
 }
 
+/** Vues de contacts et de comptes (système et personnelles). Vue de comptes : envoi au contact principal de chaque compte. */
 async function vuesContacts() {
-  const [sys, perso] = await Promise.all([
-    api().list('savedquery', "$select=savedqueryid,name,fetchxml&$filter=returnedtypecode eq 'contact' and querytype eq 0 and statecode eq 0&$orderby=name"),
-    api().list('userquery', "$select=userqueryid,name,fetchxml&$filter=returnedtypecode eq 'contact' and statecode eq 0&$orderby=name").catch(() => []),
-  ]);
-  return sys.map(v => ({ id: v.savedqueryid, nom: v.name, fetchxml: v.fetchxml, perso: false }))
-    .concat(perso.map(v => ({ id: v.userqueryid, nom: '★ ' + v.name, fetchxml: v.fetchxml, perso: true })));
+  const lire = async (table, prefixe) => {
+    const [sys, perso] = await Promise.all([
+      api().list('savedquery', "$select=savedqueryid,name,fetchxml&$filter=returnedtypecode eq '" + table + "' and querytype eq 0 and statecode eq 0&$orderby=name").catch(() => []),
+      api().list('userquery', "$select=userqueryid,name,fetchxml&$filter=returnedtypecode eq '" + table + "' and statecode eq 0&$orderby=name").catch(() => []),
+    ]);
+    return sys.map(v => ({ id: v.savedqueryid, nom: prefixe + v.name, fetchxml: v.fetchxml, perso: false }))
+      .concat(perso.map(v => ({ id: v.userqueryid, nom: prefixe + '★ ' + v.name, fetchxml: v.fetchxml, perso: true })));
+  };
+  const [contacts, comptes] = await Promise.all([lire('contact', L('Contacts — ', 'جهات الاتصال — ', 'Contacts — ')), lire('account', L('Comptes — ', 'الحسابات — ', 'Accounts — '))]);
+  return contacts.concat(comptes);
 }
 
 async function assistant(enqueteParDefaut) {
@@ -71,12 +76,14 @@ async function assistant(enqueteParDefaut) {
     const erreurs = h('ul', { class: 'err-liste' });
     dialogue(L('Nouvelle campagne', 'حملة جديدة', 'New campaign'), [
       champ(L('Nom', 'الاسم', 'Name'), nom),
-      h('div', { class: 'grille' }, champ(L('Enquête publiée', 'الاستبيان المنشور', 'Published survey'), enq), champ(L('Vue de contacts (cible)', 'عرض جهات الاتصال', 'Contact view (target)'), vue)),
+      h('div', { class: 'grille' }, champ(L('Enquête publiée', 'الاستبيان المنشور', 'Published survey'), enq), champ(L('Vue de contacts ou de comptes (cible)', 'عرض جهات الاتصال أو الحسابات', 'Contact or account view (target)'), vue)),
       champ(L('Canaux', 'القنوات', 'Channels'), h('div', { class: 'ligne' }, canaux)),
       h('div', { class: 'grille' }, champ(L('Début d\'envoi', 'بداية الإرسال', 'Send from'), envoi),
         champ(L('Plage horaire : de (h)', 'من الساعة', 'Time window: from (h)'), hd), champ(L('à (h)', 'إلى الساعة', 'to (h)'), hf)),
       h('div', { class: 'grille' }, champ(L('1re relance après (jours, 0 = aucune)', 'التذكير الأول بعد (أيام)', '1st reminder after (days, 0 = none)'), r1),
         champ(L('2e relance après (jours, 0 = aucune)', 'التذكير الثاني بعد (أيام)', '2nd reminder after (days, 0 = none)'), r2)),
+      h('p', { class: 'petit' }, L('Vue de comptes : l\'enquête est envoyée au contact principal de chaque compte, et la réponse est rattachée au compte.',
+        'عرض الحسابات: يرسل الاستبيان إلى جهة الاتصال الرئيسية لكل حساب.', 'Account view: the survey goes to each account\'s primary contact, and the answer is linked to the account.')),
       h('p', { class: 'petit' }, L('Les contacts désinscrits, sans consentement (si exigé) ou sollicités récemment sont exclus et comptés à part.',
         'يتم استبعاد غير المشتركين.', 'Unsubscribed contacts, contacts without required consent or recently surveyed are excluded and counted separately.')),
       erreurs,
@@ -113,12 +120,12 @@ async function assistant(enqueteParDefaut) {
   } catch (e) { erreur(e); }
 }
 
-const VIDE = () => L('La vue ne renvoie aucun contact actif : choisissez une autre vue.', 'العرض لا يحتوي على جهات اتصال نشطة.', 'The view returns no active contact: choose another view.');
+const VIDE = () => L('La vue ne renvoie aucun contact actif (pour une vue de comptes : aucun compte avec un contact principal actif) : choisissez une autre vue.', 'العرض لا يحتوي على جهات اتصال نشطة.', 'The view returns no active contact (account view: no account with an active primary contact): choose another view.');
 
 /** Requête figée (utilisateur courant résolu) et nombre de contacts actifs qu'elle cible. */
 async function cible(v) {
   const fx = figerFetch(v.fetchxml, utilisateurId());
-  const r = await api().fetchXml('contact', requeteComptage(fx));
+  const r = await api().fetchXml(tableDeLaVue(fx) || 'contact', requeteComptage(fx));
   const n = r && r[0] ? Number(r[0].n) || 0 : 0;
   return { fx, nb: n };
 }

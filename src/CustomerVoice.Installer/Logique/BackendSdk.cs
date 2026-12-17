@@ -325,7 +325,7 @@ namespace CustomerVoice.Installer.Logique
             {
                 var m = EntiteOuNull(t, EntityFilters.Entity);
                 if (m == null || !m.ObjectTypeCode.HasValue) continue;
-                foreach (var f in Liste("systemform", "formid,name,formxml", C("objecttypecode", "eq", m.ObjectTypeCode.Value) + C("type", "eq", 2) + C("formactivationstate", "eq", 1)))
+                foreach (var f in Liste("systemform", "formid,name,formxml,isdefault", C("objecttypecode", "eq", m.ObjectTypeCode.Value) + C("type", "eq", 2) + C("formactivationstate", "eq", 1)))
                 {
                     f["inet_table"] = t;   // nom lisible pour le plan (l'attribut lu n'est pas toujours une chaîne)
                     r.Add(f);
@@ -334,10 +334,10 @@ namespace CustomerVoice.Installer.Logique
             return r;
         }
 
-        public Task<IReadOnlyList<string>> FormulairesSansOnglet(CancellationToken ct)
+        public Task<IReadOnlyList<FormulaireInfo>> ListeFormulaires(CancellationToken ct)
         {
-            return Async<IReadOnlyList<string>>(() => FormulairesPrincipaux().Where(f => !(Val<string>(f, "formxml") ?? "").Contains(Formulaires.Onglet))
-                .Select(f => Val<string>(f, "inet_table") + " « " + Val<string>(f, "name") + " »").ToList(), ct);
+            return Async<IReadOnlyList<FormulaireInfo>>(() => FormulairesPrincipaux().Select(f => new FormulaireInfo(f.Id, Val<string>(f, "inet_table"), Val<string>(f, "name") ?? "",
+                (Val<string>(f, "formxml") ?? "").Contains(Formulaires.Onglet), f.Contains("isdefault") && Val<bool>(f, "isdefault"))).ToList(), ct);
         }
 
         public Task<int> NombreCausesRacines(CancellationToken ct)
@@ -364,7 +364,7 @@ namespace CustomerVoice.Installer.Logique
                     case Categorie.Obsolete: SupprimerObsolete(e, j); break;
                     case Categorie.Role: Role((RoleDef)e.Definition); break;
                     case Categorie.WebResource: WebResource((WebResourceDef)e.Definition); break;
-                    case Categorie.Formulaire: Onglets(); break;
+                    case Categorie.Formulaire: Onglets(e.Definition as IEnumerable<Guid>); break;
                     case Categorie.Application: App(); break;
                     case Categorie.Audit: Audit(e); break;
                     case Categorie.Reference: foreach (var c in References.CausesRacines) _s.Create(Enregistrement("inet_causeracine", "inet_name", c, "inet_active", true)); break;
@@ -675,9 +675,11 @@ namespace CustomerVoice.Installer.Logique
         }
 
         /// <summary>Ajoute l'onglet « Enquêtes » (questionnaire agent) aux formulaires principaux de contact et d'incident, s'il manque.</summary>
-        void Onglets()
+        /// <summary>Ajoute l'onglet aux formulaires choisis (tous si null) qui ne l'ont pas encore ; n'en retire jamais.</summary>
+        void Onglets(IEnumerable<Guid> choisis)
         {
-            foreach (var f in FormulairesPrincipaux())
+            var ids = choisis == null ? null : new HashSet<Guid>(choisis);
+            foreach (var f in FormulairesPrincipaux().Where(x => ids == null || ids.Contains(x.Id)))
             {
                 var xml = Val<string>(f, "formxml");
                 if (string.IsNullOrEmpty(xml) || xml.Contains(Formulaires.Onglet)) continue;

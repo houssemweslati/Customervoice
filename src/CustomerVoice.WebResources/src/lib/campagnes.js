@@ -32,14 +32,26 @@ export function figerFetch(fetchxml, userId) {
   return String(fetchxml || '').replace(/operator=(["'])(eq|ne)-userid\1/g, (m, q, op) => `operator="${op}" value="${u}"`);
 }
 
-/** Requête qui compte les contacts d'une vue (aperçu de la cible avant de planifier). */
+/** Table de la vue (contact ou account). */
+export function tableDeLaVue(fetchxml) {
+  const m = /<entity\s+name=(["'])(\w+)\1/.exec(String(fetchxml || ''));
+  return m ? m[2] : null;
+}
+
+/**
+ * Requête qui compte les contacts ciblés par une vue (aperçu avant de planifier), comme le portail : contacts actifs ;
+ * pour une vue de comptes, les contacts principaux (actifs, distincts) des comptes actifs.
+ */
 export function requeteComptage(fetchxml) {
+  const comptes = tableDeLaVue(fetchxml) === 'account';
   return String(fetchxml || '')
     .replace(/<attribute\b[^>]*\/>/g, '').replace(/<all-attributes\s*\/>/g, '').replace(/<order\b[^>]*\/>/g, '')
     .replace(/<fetch\b([^>]*)>/, (m, a) => '<fetch' + a.replace(/\s(aggregate|count|top|page|distinct)=(["'])[^"']*\2/g, '') + ' aggregate="true">')
-    .replace(/(<entity\b[^>]*>)/, '$1<attribute name="contactid" alias="n" aggregate="countcolumn" distinct="true"/>')
-    // Comme le portail : seuls les contacts actifs sont ciblés.
-    .replace(/<\/entity>/, '<filter><condition attribute="statecode" operator="eq" value="0"/></filter></entity>');
+    .replace(/(<entity\b[^>]*>)/, comptes ? '$1<attribute name="primarycontactid" alias="n" aggregate="countcolumn" distinct="true"/>'
+      : '$1<attribute name="contactid" alias="n" aggregate="countcolumn" distinct="true"/>')
+    .replace(/<\/entity>(?![\s\S]*<\/entity>)/, '<filter><condition attribute="statecode" operator="eq" value="0"/></filter>'
+      + (comptes ? '<link-entity name="contact" from="contactid" to="primarycontactid" link-type="inner"><filter><condition attribute="statecode" operator="eq" value="0"/></filter></link-entity>' : '')
+      + '</entity>');
 }
 
 /** Lien permanent d'une enquête (QR code) : route /survey/q/{code} du portail. */

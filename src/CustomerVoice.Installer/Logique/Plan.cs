@@ -26,6 +26,8 @@ namespace CustomerVoice.Installer.Logique
         public Guid? FileExpeditrice { get; set; }
         public bool ChargerDemo { get; set; }
         public bool OngletsFormulaires { get; set; } = true;
+        /// <summary>Formulaires qui reçoivent l'onglet « Enquêtes » ; null : tous les formulaires principaux actifs.</summary>
+        public IReadOnlyList<Guid> Formulaires { get; set; }
         /// <summary>Contenu de CustomerVoice.Plugins.dll (null : absente).</summary>
         public byte[] AssemblyPlugins { get; set; }
         public string VersionPlugins { get; set; }
@@ -34,6 +36,19 @@ namespace CustomerVoice.Installer.Logique
         public string CompteService { get; set; }
         /// <summary>Nom unique de l'éditeur du CRM qui reçoit la solution ; vide : « inet ». Les noms techniques gardent le préfixe inet_.</summary>
         public string Editeur { get; set; }
+    }
+
+    /// <summary>Formulaire principal d'une table (contact, compte, incident) proposé à l'étape Options.</summary>
+    public sealed class FormulaireInfo
+    {
+        public FormulaireInfo(Guid id, string table, string nom, bool aOnglet, bool parDefaut) { Id = id; Table = table; Nom = nom; AOnglet = aOnglet; ParDefaut = parDefaut; }
+        public Guid Id { get; }
+        public string Table { get; }
+        public string Nom { get; }
+        public bool AOnglet { get; }
+        /// <summary>Formulaire principal par défaut de la table.</summary>
+        public bool ParDefaut { get; }
+        public string Libelle { get { return (Table == "account" ? "compte" : Table) + " « " + Nom + " »"; } }
     }
 
     /// <summary>Éditeur (publisher) du CRM proposé à l'étape Options.</summary>
@@ -71,8 +86,8 @@ namespace CustomerVoice.Installer.Logique
         Task<IReadOnlyList<string>> LireRoles(CancellationToken ct);
         Task<IDictionary<string, string>> LireWebResources(IEnumerable<string> noms, CancellationToken ct);
         Task<bool> ApplicationExiste(CancellationToken ct);
-        /// <summary>Formulaires principaux de contact et incident sans l'onglet « Enquêtes ».</summary>
-        Task<IReadOnlyList<string>> FormulairesSansOnglet(CancellationToken ct);
+        /// <summary>Formulaires principaux actifs de contact, compte et incident, avec la présence de l'onglet « Enquêtes ».</summary>
+        Task<IReadOnlyList<FormulaireInfo>> ListeFormulaires(CancellationToken ct);
         Task<int> NombreCausesRacines(CancellationToken ct);
         Task Executer(ElementPlan e, OptionsInstallation o, IProgress<LigneJournal> journal, CancellationToken ct);
         Task<bool> DemoPresente(CancellationToken ct);
@@ -113,9 +128,14 @@ namespace CustomerVoice.Installer.Logique
 
             if (o.OngletsFormulaires)
             {
-                var sans = await b.FormulairesSansOnglet(ct).ConfigureAwait(false);
-                plan.Add(new ElementPlan(Categorie.Formulaire, "Contact et Incident", sans.Count > 0 ? ActionPlan.MettreAJour : ActionPlan.AJour,
-                    sans.Count > 0 ? "onglet « Enquêtes » sur " + string.Join(", ", sans) : ""));
+                var tous = await b.ListeFormulaires(ct).ConfigureAwait(false);
+                var choisis = o.Formulaires == null ? tous : tous.Where(f => o.Formulaires.Contains(f.Id)).ToList();
+                if (choisis.Count > 0)
+                {
+                    var sans = choisis.Where(f => !f.AOnglet).ToList();
+                    plan.Add(new ElementPlan(Categorie.Formulaire, string.Join(", ", choisis.Select(f => f.Libelle)), sans.Count > 0 ? ActionPlan.MettreAJour : ActionPlan.AJour,
+                        sans.Count > 0 ? "onglet « Enquêtes » sur " + string.Join(", ", sans.Select(f => f.Libelle)) : "", sans.Select(f => f.Id).ToList()));
+                }
             }
 
             plan.Add(new ElementPlan(Categorie.Application, Application.Nom, await b.ApplicationExiste(ct).ConfigureAwait(false) ? ActionPlan.MettreAJour : ActionPlan.Creer, "application et plan de site"));

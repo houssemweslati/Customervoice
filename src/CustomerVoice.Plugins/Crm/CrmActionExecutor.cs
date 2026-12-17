@@ -20,23 +20,26 @@ namespace CustomerVoice.Plugins.Crm
 
         public ActionResult Execute(ActionRegle action, Guid contactId, Guid reponseId, string titre, string description)
         {
+            // Client de la réponse : le contact, sinon le compte (réponse « au nom du compte » saisie par un agent).
+            var compte = _service.Retrieve(Reponse.Entity, reponseId, new ColumnSet(Reponse.Compte)).GetAttributeValue<EntityReference>(Reponse.Compte);
+            var client = contactId != Guid.Empty ? new EntityReference("contact", contactId) : compte;
             switch (action.Type)
             {
-                case TypeAction.Incident: return Incident(action, contactId, titre, description);
-                case TypeAction.Tache: return Tache(action, contactId, titre, description);
-                case TypeAction.Notification: return Notification(action, contactId, titre, description);
-                case TypeAction.Retour: return RetourATraiter(action, contactId, reponseId, titre, description);
+                case TypeAction.Incident: return Incident(action, client, titre, description);
+                case TypeAction.Tache: return Tache(action, client, titre, description);
+                case TypeAction.Notification: return Notification(action, client, titre, description);
+                case TypeAction.Retour: return RetourATraiter(action, client, compte, reponseId, titre, description);
                 default: throw new InvalidOperationException("Type d'action inconnu : " + action.Type);
             }
         }
 
-        ActionResult Incident(ActionRegle a, Guid contactId, string titre, string description)
+        ActionResult Incident(ActionRegle a, EntityReference client, string titre, string description)
         {
-            if (contactId == Guid.Empty) throw new InvalidOperationException("Impossible de créer un incident : la réponse n'a pas de contact.");
+            if (client == null) throw new InvalidOperationException("Impossible de créer un incident : la réponse n'a ni contact ni compte.");
             var i = new Entity("incident");
             i["title"] = Texte.Tronquer(titre, Limites.TitreIncident);
             i["description"] = Texte.Tronquer(description, Limites.DescriptionIncident);
-            i["customerid"] = new EntityReference("contact", contactId);
+            i["customerid"] = client;
             if (a.Priorite.HasValue) i["prioritycode"] = new OptionSetValue(a.Priorite.Value);
             var id = _service.Create(i);
             if (!a.FileId.HasValue) return new ActionResult(id.ToString(), null);
@@ -52,17 +55,17 @@ namespace CustomerVoice.Plugins.Crm
             }
         }
 
-        ActionResult Tache(ActionRegle a, Guid contactId, string titre, string description)
+        ActionResult Tache(ActionRegle a, EntityReference client, string titre, string description)
         {
             var t = new Entity("task");
             t["subject"] = Texte.Tronquer(titre, Limites.SujetActivite);
             t["description"] = Texte.Tronquer(description, Limites.DescriptionIncident);
-            if (contactId != Guid.Empty) t["regardingobjectid"] = new EntityReference("contact", contactId);
+            if (client != null) t["regardingobjectid"] = client;
             if (a.DestinataireId.HasValue) t["ownerid"] = new EntityReference("systemuser", a.DestinataireId.Value);
             return new ActionResult(_service.Create(t).ToString(), null);
         }
 
-        ActionResult Notification(ActionRegle a, Guid contactId, string titre, string description)
+        ActionResult Notification(ActionRegle a, EntityReference client, string titre, string description)
         {
             if (!a.DestinataireId.HasValue) throw new InvalidOperationException("Notification sans destinataire.");
             var e = new Entity("email");
@@ -70,26 +73,27 @@ namespace CustomerVoice.Plugins.Crm
             e["description"] = "<p>" + WebUtility.HtmlEncode(description ?? "").Replace("\n", "<br/>") + "</p>";
             e["to"] = Parties(new EntityReference("systemuser", a.DestinataireId.Value));
             e["from"] = Parties(_expediteur);
-            if (contactId != Guid.Empty) e["regardingobjectid"] = new EntityReference("contact", contactId);
+            if (client != null) e["regardingobjectid"] = client;
             var id = _service.Create(e);
             try { _service.Execute(new SendEmailRequest { EmailId = id, IssueSend = true, TrackingToken = "" }); }
             catch (Exception ex) { return new ActionResult(id.ToString(), "E-mail créé mais non envoyé : " + ex.Message); }
             return new ActionResult(id.ToString(), null);
         }
 
-        ActionResult RetourATraiter(ActionRegle a, Guid contactId, Guid reponseId, string titre, string description)
+        ActionResult RetourATraiter(ActionRegle a, EntityReference client, EntityReference compte, Guid reponseId, string titre, string description)
         {
-            if (contactId == Guid.Empty) throw new InvalidOperationException("Impossible de créer un retour : la réponse n'a pas de contact.");
+            if (client == null) throw new InvalidOperationException("Impossible de créer un retour : la réponse n'a ni contact ni compte.");
             var reponse = _service.Retrieve(Reponse.Entity, reponseId, new ColumnSet(Reponse.Version));
             var version = reponse.GetAttributeValue<EntityReference>(Reponse.Version);
             var enquete = version == null ? null
                 : _service.Retrieve(EnqueteVersion.Entity, version.Id, new ColumnSet(EnqueteVersion.Enquete)).GetAttributeValue<EntityReference>(EnqueteVersion.Enquete);
 
-            var proprietaire = Proprietaire(a, contactId);
+            var proprietaire = Proprietaire(a, client);
             var r = new Entity(Retour.Entity);
             r[Retour.Name] = Texte.Tronquer(titre, Limites.TitreIncident);
             r[Retour.Reponse] = new EntityReference(Reponse.Entity, reponseId);
-            r[Retour.Contact] = new EntityReference("contact", contactId);
+            if (client.LogicalName == "contact") r[Retour.Contact] = client;
+            if (compte != null) r[Retour.Compte] = compte;
             if (enquete != null) r[Retour.Enquete] = new EntityReference(Enquete.Entity, enquete.Id);
             r[Retour.Statut] = new OptionSetValue((int)StatutRetour.Nouveau);
             r[Retour.Echeance] = RetourPolicy.Echeance(DateTime.UtcNow, a.DelaiHeures);
@@ -113,12 +117,12 @@ namespace CustomerVoice.Plugins.Crm
             catch (Exception ex) { return new ActionResult(id.ToString(), "Retour créé mais notification non envoyée : " + ex.Message); }
         }
 
-        /// <summary>Utilisateur ou équipe indiqués par la règle ; à défaut, le propriétaire du contact.</summary>
-        EntityReference Proprietaire(ActionRegle a, Guid contactId)
+        /// <summary>Utilisateur ou équipe indiqués par la règle ; à défaut, le propriétaire du client (contact ou compte).</summary>
+        EntityReference Proprietaire(ActionRegle a, EntityReference client)
         {
             if (a.AttribueId.HasValue && a.Attribution == Attribution.Utilisateur) return new EntityReference("systemuser", a.AttribueId.Value);
             if (a.AttribueId.HasValue && a.Attribution == Attribution.Equipe) return new EntityReference("team", a.AttribueId.Value);
-            return _service.Retrieve("contact", contactId, new ColumnSet("ownerid")).GetAttributeValue<EntityReference>("ownerid");
+            return _service.Retrieve(client.LogicalName, client.Id, new ColumnSet("ownerid")).GetAttributeValue<EntityReference>("ownerid");
         }
 
         static EntityCollection Parties(EntityReference party)

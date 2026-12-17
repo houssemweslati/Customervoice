@@ -185,6 +185,10 @@ namespace CustomerVoice.Installer.Logique
                 "prvCreateNote", "prvReadNote", "prvWriteNote", "prvDeleteNote", "prvAppendNote", "prvReadIncident", "prvReadBusinessUnit" })
                 portail.Add(new PrivilegeDef(n, O));
             agent.Add(new PrivilegeDef("prvReadContact", Profondeur.Division));
+            // Clients (contacts et comptes) : lecture au niveau Division pour les rôles des utilisateurs (un rôle métier peut
+            // l'élargir) ; le portail lit toute l'organisation (campagnes sur des vues de contacts ou de comptes).
+            foreach (var role in new[] { responsable, agent, lecteur }) { role.Add(new PrivilegeDef("prvReadContact", Profondeur.Division)); role.Add(new PrivilegeDef("prvReadAccount", Profondeur.Division)); }
+            portail.Add(new PrivilegeDef("prvReadAccount", Profondeur.Organisation));
 
             // Privilèges de base pour ouvrir le CRM (métadonnées, application, formulaires, vues, paramètres) : chaque rôle se
             // suffit à lui-même, sans rôle métier en plus. Un privilège absent de la version du CRM est ignoré à l'installation.
@@ -199,7 +203,7 @@ namespace CustomerVoice.Installer.Logique
         }
 
         static readonly Dictionary<string, string> JoindreStandard = new Dictionary<string, string> {
-            { "contact", "prvAppendToContact" }, { "incident", "prvAppendToIncident" }, { "systemuser", "prvAppendToUser" },
+            { "contact", "prvAppendToContact" }, { "account", "prvAppendToAccount" }, { "incident", "prvAppendToIncident" }, { "systemuser", "prvAppendToUser" },
             { "queue", "prvAppendToQueue" }, { "team", "prvAppendToTeam" } };
 
         /// <summary>
@@ -214,7 +218,7 @@ namespace CustomerVoice.Installer.Logique
             foreach (var c in cibles)
             {
                 string n;
-                if (JoindreStandard.TryGetValue(c, out n)) yield return new PrivilegeDef(n, c == "contact" || c == "incident" ? profondeurClients : Profondeur.Organisation);
+                if (JoindreStandard.TryGetValue(c, out n)) yield return new PrivilegeDef(n, c == "contact" || c == "account" || c == "incident" ? profondeurClients : Profondeur.Organisation);
                 else yield return new PrivilegeDef(c, TypePrivilege.AppendTo, Profondeur.Organisation);
             }
         }
@@ -311,7 +315,7 @@ namespace CustomerVoice.Installer.Logique
     {
         public const string Onglet = "inet_onglet_enquetes";
         public const string Controle = "WebResource_inet_questionnaire";
-        public static readonly IReadOnlyList<string> Tables = new[] { "contact", "incident" };
+        public static readonly IReadOnlyList<string> Tables = new[] { "contact", "account", "incident" };
     }
 
     public static class References

@@ -180,7 +180,17 @@ namespace CustomerVoice.Crm
             for (int page = 1; page <= 20; page++)
             {
                 var lignes = Fetch(PreparerFetch(fetchXml, page));
-                foreach (var e in lignes) r[e.Id] = new ContactCible(e.Id, e.GetAttributeValue<string>("emailaddress1"), e.GetAttributeValue<string>("mobilephone") ?? e.GetAttributeValue<string>("telephone1"));
+                foreach (var e in lignes)
+                {
+                    if (e.LogicalName == "account")
+                    {
+                        // Contact principal du compte (colonnes liées « pc. ») ; un contact principal de plusieurs comptes n'est invité qu'une fois.
+                        var id = Alias<Guid?>(e, "pc.contactid");
+                        if (!id.HasValue || r.ContainsKey(id.Value)) continue;
+                        r[id.Value] = new ContactCible(id.Value, Alias<string>(e, "pc.emailaddress1"), Alias<string>(e, "pc.mobilephone") ?? Alias<string>(e, "pc.telephone1"), e.Id);
+                    }
+                    else r[e.Id] = new ContactCible(e.Id, e.GetAttributeValue<string>("emailaddress1"), e.GetAttributeValue<string>("mobilephone") ?? e.GetAttributeValue<string>("telephone1"));
+                }
                 if (lignes.Count < 5000) break;
             }
             return r.Values.ToList();
@@ -207,23 +217,40 @@ namespace CustomerVoice.Crm
             return "le compte du portail « " + compte + " » voit " + vus + " contact(s) actif(s) dans le CRM";
         }
 
-        /// <summary>Requête figée de la vue : colonnes utiles forcées, contacts actifs, page par page (5 000).</summary>
+        static readonly string[] ColonnesContact = { "contactid", "emailaddress1", "mobilephone", "telephone1" };
+
+        /// <summary>
+        /// Requête figée de la vue, page par page (5 000), colonnes utiles forcées, enregistrements actifs.
+        /// Vue de contacts : les contacts. Vue de comptes : le contact principal (actif) de chaque compte, lié en « pc ».
+        /// </summary>
         public static string PreparerFetch(string fetchXml, int page)
         {
             var doc = XDocument.Parse(fetchXml);
             var fetch = doc.Root;
             var entite = fetch.Element("entity");
             if (entite == null) throw new InvalidOperationException("Requête de cible invalide.");
-            if ((string)entite.Attribute("name") != "contact") throw new InvalidOperationException("La vue de la campagne doit porter sur les contacts.");
+            var table = (string)entite.Attribute("name");
+            if (table != "contact" && table != "account") throw new InvalidOperationException("La vue de la campagne doit porter sur les contacts ou les comptes.");
             fetch.SetAttributeValue("count", 5000);
             fetch.SetAttributeValue("page", page);
             fetch.SetAttributeValue("aggregate", null);
             fetch.SetAttributeValue("top", null);
             fetch.SetAttributeValue("distinct", "true");
             entite.Elements("all-attributes").Remove();
-            foreach (var a in new[] { "contactid", "emailaddress1", "mobilephone", "telephone1" })
-                if (!entite.Elements("attribute").Any(e => (string)e.Attribute("name") == a)) entite.AddFirst(new XElement("attribute", new XAttribute("name", a)));
-            entite.Add(new XElement("filter", new XElement("condition", new XAttribute("attribute", "statecode"), new XAttribute("operator", "eq"), new XAttribute("value", "0"))));
+            Func<XElement, string, XElement> actif = (e, a) => new XElement("filter", new XElement("condition", new XAttribute("attribute", "statecode"), new XAttribute("operator", "eq"), new XAttribute("value", "0")));
+            if (table == "contact")
+            {
+                foreach (var a in ColonnesContact)
+                    if (!entite.Elements("attribute").Any(e => (string)e.Attribute("name") == a)) entite.AddFirst(new XElement("attribute", new XAttribute("name", a)));
+            }
+            else
+            {
+                if (!entite.Elements("attribute").Any(e => (string)e.Attribute("name") == "accountid")) entite.AddFirst(new XElement("attribute", new XAttribute("name", "accountid")));
+                entite.Add(new XElement("link-entity", new XAttribute("name", "contact"), new XAttribute("from", "contactid"), new XAttribute("to", "primarycontactid"),
+                    new XAttribute("link-type", "inner"), new XAttribute("alias", "pc"),
+                    ColonnesContact.Select(a => new XElement("attribute", new XAttribute("name", a))), actif(null, null)));
+            }
+            entite.Add(actif(null, null));
             return doc.ToString(SaveOptions.DisableFormatting);
         }
 
@@ -240,13 +267,20 @@ namespace CustomerVoice.Crm
             return r;
         }
 
-        public void CreerInvitation(Guid enqueteId, Guid contactId, int canal, Guid campagneId)
+        static T Alias<T>(Entity e, string nom)
+        {
+            var a = e.GetAttributeValue<AliasedValue>(nom);
+            return a == null || a.Value == null ? default(T) : (T)a.Value;
+        }
+
+        public void CreerInvitation(Guid enqueteId, Guid contactId, int canal, Guid campagneId, Guid? compteId = null)
         {
             var i = new Entity("inet_invitation");
             i["inet_enquete"] = new EntityReference("inet_enquete", enqueteId);
             i["inet_contact"] = new EntityReference("contact", contactId);
             i["inet_canal"] = new OptionSetValue(canal);
             i["inet_campagne"] = new EntityReference("inet_campagne", campagneId);
+            if (compteId.HasValue) i["inet_compte"] = new EntityReference("account", compteId.Value);
             _s.Create(i);
         }
 

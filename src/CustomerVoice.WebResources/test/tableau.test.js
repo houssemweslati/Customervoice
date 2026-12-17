@@ -49,3 +49,11 @@ test('filtre par agent (vue Activité)', () => {
   assert.match(T.fetchTotaux({ agent: '{11111111-2222-3333-4444-555555555555}' }), /attribute="inet_agent" operator="eq" value="11111111-2222-3333-4444-555555555555"/);
   assert.throws(() => T.fetchTotaux({ agent: 'x" or' }), /invalide/);
 });
+
+test('filtre par compte et scores par compte', () => {
+  assert.match(T.fetchTotaux({ compte: '11111111-2222-3333-4444-555555555555' }), /attribute="inet_compte" operator="eq" value="11111111-2222-3333-4444-555555555555"/);
+  const x = T.fetchParCompte({});
+  assert.match(x, /aggregate="true"/);
+  assert.match(x, /<attribute name="inet_compte" alias="compte" groupby="true"\/>/);
+  assert.match(x, /<condition attribute="inet_compte" operator="not-null"\/>/);
+});

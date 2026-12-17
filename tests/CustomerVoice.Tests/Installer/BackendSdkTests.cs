@@ -37,7 +37,7 @@ namespace CustomerVoice.Tests.Installer
                 {
                     var n = ((RetrieveEntityRequest)r).LogicalName;
                     if (!TableExiste(n)) throw new InvalidOperationException("Could not find entity with name " + n + ".");
-                    return new RetrieveEntityResponse { EntityMetadata = new Microsoft.Xrm.Sdk.Metadata.EntityMetadata { LogicalName = n, ObjectTypeCode = n == "contact" ? 2 : n == "incident" ? 112 : 10000 } };
+                    return new RetrieveEntityResponse { EntityMetadata = new Microsoft.Xrm.Sdk.Metadata.EntityMetadata { LogicalName = n, ObjectTypeCode = n == "contact" ? 2 : n == "account" ? 1 : n == "incident" ? 112 : 10000 } };
                 }
                 return new OrganizationResponse();
             }
@@ -147,11 +147,12 @@ namespace CustomerVoice.Tests.Installer
         [Fact] public void Formulaires_filtres_par_code_numerique_de_la_table()
         {
             var s = new FauxService();
-            var l = new BackendSdk(s, Schema.Charger(), "https://crm/Org").FormulairesSansOnglet(CancellationToken.None).Result;
+            var l = new BackendSdk(s, Schema.Charger(), "https://crm/Org").ListeFormulaires(CancellationToken.None).Result;
             var f = s.Fetchs.Where(x => x.Contains("entity name='systemform'")).ToList();
-            Assert.Equal(2, f.Count);
+            Assert.Equal(3, f.Count);
             Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='2' />", f[0]);
-            Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='112' />", f[1]);
+            Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='1' />", f[1]);
+            Assert.Contains("<condition attribute='objecttypecode' operator='eq' value='112' />", f[2]);
         }
 
         [Fact] public void Tables_de_la_solution_absentes_sans_exception_ni_requete()

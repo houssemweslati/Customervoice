@@ -57,6 +57,8 @@ namespace CustomerVoice.Installer.Models
         public string FileExpeditrice { get; set; }
         public bool ChargerDemo { get; set; }
         public bool Onglets { get; set; } = true;
+        /// <summary>Identifiants des formulaires qui reçoivent l'onglet « Enquêtes », séparés par des virgules ; null : tous.</summary>
+        public string Formulaires { get; set; }
         public string CompteService { get; set; }
         public string ConfirmationProduction { get; set; }
         /// <summary>Nom unique de l'éditeur du CRM qui reçoit la solution ; vide : « inet ».</summary>

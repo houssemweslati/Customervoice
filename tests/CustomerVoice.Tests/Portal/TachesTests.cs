@@ -71,6 +71,16 @@ public class TachesTests
         Assert.Equal(6, s.MajCampagnes[c.Id]["inet_nbcibles"]);
     }
 
+    [Fact] public void Campagne_sur_des_comptes_invite_le_contact_principal_avec_son_compte()
+    {
+        var s = new MemoryStore();
+        s.Campagnes.Add(Camp());
+        Guid contact = Guid.NewGuid(), compte = Guid.NewGuid();
+        s.CiblesListe.Add(new ContactCible(contact, "p@x.tn", null, compte));
+        Runner(s, T0, lot: 4).Executer();
+        Assert.Equal((contact, (Guid?)compte), s.ComptesInvites.Single());
+    }
+
     [Fact] public void Hors_plage_rien_n_est_envoye()
     {
         var s = new MemoryStore();
@@ -141,6 +151,18 @@ public class TachesTests
         Assert.Contains("<attribute name=\"emailaddress1\" />".Replace(" />", "/>"), x.Replace(" />", "/>"));
         Assert.DoesNotContain("all-attributes", x);
         Assert.Contains("address1_city", x);
-        Assert.Throws<InvalidOperationException>(() => SdkStore.PreparerFetch("<fetch><entity name=\"account\"/></fetch>", 1));
+        Assert.Throws<InvalidOperationException>(() => SdkStore.PreparerFetch("<fetch><entity name=\"lead\"/></fetch>", 1));
+    }
+
+    [Fact] public void Vue_de_comptes_vise_le_contact_principal_actif_de_chaque_compte()
+    {
+        var x = SdkStore.PreparerFetch("<fetch><entity name=\"account\"><attribute name=\"name\"/><filter><condition attribute=\"address1_city\" operator=\"eq\" value=\"Tunis\"/></filter></entity></fetch>", 2).Replace(" />", "/>");
+        Assert.Contains("page=\"2\"", x);
+        Assert.Contains("<attribute name=\"accountid\"/>", x);
+        Assert.Contains("<link-entity name=\"contact\" from=\"contactid\" to=\"primarycontactid\" link-type=\"inner\" alias=\"pc\">", x);
+        foreach (var a in new[] { "contactid", "emailaddress1", "mobilephone", "telephone1" }) Assert.Contains("<attribute name=\"" + a + "\"/>", x);
+        Assert.Contains("address1_city", x);
+        // compte actif ET contact principal actif
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(x, "attribute=\"statecode\" operator=\"eq\" value=\"0\"").Count);
     }
 }

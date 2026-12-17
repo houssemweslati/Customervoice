@@ -13,7 +13,7 @@ namespace CustomerVoice.Domain.Variables
     {
         public static readonly IReadOnlyList<string> Noms = new[]
         {
-            "contact.prenom", "contact.nom", "incident.numero", "incident.titre", "agence", "date.intervention", "enquete.nom",
+            "contact.prenom", "contact.nom", "compte.nom", "incident.numero", "incident.titre", "agence", "date.intervention", "enquete.nom",
         };
 
         static readonly HashSet<string> Connus = new HashSet<string>(Noms);

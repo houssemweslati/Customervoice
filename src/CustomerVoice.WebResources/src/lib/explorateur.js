@@ -44,6 +44,7 @@ export function fetchReponses(f = {}, opts = {}) {
   if (f.canal) c += cond('inet_canal', 'eq', entier(f.canal));
   if (f.agent) c += cond('inet_agent', 'eq', guid(f.agent));
   if (f.contact) c += cond('inet_contact', 'eq', guid(f.contact));
+  if (f.compte) c += cond('inet_compte', 'eq', guid(f.compte));
   if (f.nps === 'promoteur') c += cond('inet_npsbrut', 'ge', 9);
   if (f.nps === 'passif') c += cond('inet_npsbrut', 'ge', 7) + cond('inet_npsbrut', 'le', 8);
   if (f.nps === 'detracteur') c += cond('inet_npsbrut', 'le', 6);
@@ -52,7 +53,7 @@ export function fetchReponses(f = {}, opts = {}) {
   if (f.ces === 'faible') c += cond('inet_ces', 'le', 2);
   if (f.ces === 'eleve') c += cond('inet_ces', 'ge', 4);
   return entete(opts, !!f.avecRetour) + '<entity name="inet_reponse">'
-    + ['inet_reponseid', 'createdon', 'inet_statut', 'inet_canal', 'inet_npsbrut', 'inet_csatnote', 'inet_ces', 'inet_contact', 'inet_agent', 'inet_invitation', 'inet_version']
+    + ['inet_reponseid', 'createdon', 'inet_statut', 'inet_canal', 'inet_npsbrut', 'inet_csatnote', 'inet_ces', 'inet_contact', 'inet_compte', 'inet_agent', 'inet_invitation', 'inet_version']
       .map(a => '<attribute name="' + a + '"/>').join('')
     + ordre(opts, TRIS_REPONSES)
     + (c ? '<filter>' + c + '</filter>' : '')
@@ -71,6 +72,7 @@ function filtresInvitation(f) {
   if (f.enquete) c += cond('inet_enquete', 'eq', guid(f.enquete));
   if (f.campagne) c += cond('inet_campagne', 'eq', guid(f.campagne));
   if (f.contact) c += cond('inet_contact', 'eq', guid(f.contact));
+  if (f.compte) c += cond('inet_compte', 'eq', guid(f.compte));
   if (f.relances === '0') c += '<filter type="or">' + cond('inet_nbrelances', 'null') + cond('inet_nbrelances', 'eq', 0) + '</filter>';
   if (f.relances === '1') c += cond('inet_nbrelances', 'eq', 1);
   if (f.relances === '2+') c += cond('inet_nbrelances', 'ge', 2);
@@ -81,7 +83,7 @@ function filtresInvitation(f) {
 export function fetchInvitations(f = {}, opts = {}) {
   const c = filtresInvitation(f);
   return entete(opts, false) + '<entity name="inet_invitation">'
-    + ['inet_invitationid', 'createdon', 'inet_statut', 'inet_canal', 'inet_enquete', 'inet_campagne', 'inet_contact', 'inet_motifignore',
+    + ['inet_invitationid', 'createdon', 'inet_statut', 'inet_canal', 'inet_enquete', 'inet_campagne', 'inet_contact', 'inet_compte', 'inet_motifignore',
       'inet_nbrelances', 'inet_derniererelance', 'inet_ouvertle', 'inet_expiration', 'inet_objetlie'].map(a => '<attribute name="' + a + '"/>').join('')
     + ordre(opts, TRIS_INVITATIONS)
     + (c ? '<filter>' + c + '</filter>' : '')
@@ -135,6 +137,14 @@ export function filtreRechercheContact(texte) {
   if (!t) return null;
   const v = "'" + t.replace(/'/g, "''") + "'";
   return '(' + ['fullname', 'emailaddress1', 'telephone1', 'mobilephone'].map(a => 'contains(' + a + ',' + v + ')').join(' or ') + ')';
+}
+
+/** Filtre OData de recherche d'un compte (nom, téléphone, e-mail, numéro), ou null si le texte est vide. */
+export function filtreRechercheCompte(texte) {
+  const t = String(texte || '').trim();
+  if (!t) return null;
+  const v = "'" + t.replace(/'/g, "''") + "'";
+  return '(' + ['name', 'telephone1', 'emailaddress1', 'accountnumber'].map(a => 'contains(' + a + ',' + v + ')').join(' or ') + ')';
 }
 
 /** Chronologie d'un client, du plus récent au plus ancien. */

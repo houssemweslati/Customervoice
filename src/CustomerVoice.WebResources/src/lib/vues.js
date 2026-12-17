@@ -19,7 +19,7 @@ export const CSS_EXPLORATEUR = '.ex-filtres{display:grid;grid-template-columns:r
 /** Paramètres de la page (data=JSON) dont les identifiants sont des GUID valides ; les autres identifiants sont ignorés. */
 export function parametres(brut) {
   const p = brut && typeof brut === 'object' ? { ...brut } : {};
-  for (const k of ['reponse', 'invitation', 'contact', 'agent', 'enquete', 'campagne']) {
+  for (const k of ['reponse', 'invitation', 'contact', 'compte', 'agent', 'enquete', 'campagne']) {
     if (p[k] != null && !/^\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?$/i.test(String(p[k]))) delete p[k];
     else if (p[k] != null) p[k] = String(p[k]).replace(/[{}]/g, '');
   }

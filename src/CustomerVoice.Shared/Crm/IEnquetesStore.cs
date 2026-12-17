@@ -136,8 +136,10 @@ namespace CustomerVoice.Crm
 
     public sealed class ContactCible
     {
-        public ContactCible(Guid id, string email, string telephone) { Id = id; Email = email; Telephone = telephone; }
+        public ContactCible(Guid id, string email, string telephone, Guid? compteId = null) { Id = id; Email = email; Telephone = telephone; CompteId = compteId; }
         public Guid Id { get; }
+        /// <summary>Compte dont le contact est le contact principal (campagne sur une vue de comptes).</summary>
+        public Guid? CompteId { get; }
         public string Email { get; }
         public string Telephone { get; }
     }
@@ -209,7 +211,7 @@ namespace CustomerVoice.Crm
         /// <summary>Pour une cible vide : compte qui exécute la requête et nombre de contacts actifs qu'il voit.</summary>
         string DiagnosticCible();
         IList<InvitationInfo> InvitationsDeCampagne(Guid campagneId);
-        void CreerInvitation(Guid enqueteId, Guid contactId, int canal, Guid campagneId);
+        void CreerInvitation(Guid enqueteId, Guid contactId, int canal, Guid campagneId, Guid? compteId = null);
         void DemanderRelance(Guid invitationId);
         int ReponsesPartielles(Guid campagneId);
         int DesinscritsDepuis(Guid campagneId, DateTime depuisUtc);

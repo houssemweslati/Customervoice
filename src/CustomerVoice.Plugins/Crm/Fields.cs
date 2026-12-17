@@ -103,6 +103,7 @@ namespace CustomerVoice.Plugins.Crm
         public const string Enquete = "inet_enquete";
         public const string Version = "inet_version";
         public const string Contact = "inet_contact";
+        public const string Compte = "inet_compte";
         public const string ObjetLie = "inet_objetlie";
         public const string Canal = "inet_canal";
         public const string JetonHash = "inet_jetonhash";
@@ -138,6 +139,7 @@ namespace CustomerVoice.Plugins.Crm
         public const string Invitation = "inet_invitation";
         public const string Version = "inet_version";
         public const string Contact = "inet_contact";
+        public const string Compte = "inet_compte";
         public const string Canal = "inet_canal";
         public const string Agent = "inet_agent";
         public const string Donnees = "inet_donnees";
@@ -192,6 +194,7 @@ namespace CustomerVoice.Plugins.Crm
         public const string Name = "inet_name";
         public const string Reponse = "inet_reponse";
         public const string Contact = "inet_contact";
+        public const string Compte = "inet_compte";
         public const string Enquete = "inet_enquete";
         public const string Statut = "inet_statut";
         public const string Echeance = "inet_echeance";

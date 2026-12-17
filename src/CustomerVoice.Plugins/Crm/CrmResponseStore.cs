@@ -27,7 +27,7 @@ namespace CustomerVoice.Plugins.Crm
         public ResponseContext Load(Guid reponseId)
         {
             var r = _service.Retrieve(Reponse.Entity, reponseId, new ColumnSet(Reponse.Version, Reponse.Contact,
-                Reponse.Canal, Reponse.Donnees, Reponse.Invitation, Reponse.IgnorerRegles));
+                Reponse.Canal, Reponse.Donnees, Reponse.Invitation, Reponse.IgnorerRegles, Reponse.Compte));
             var versionRef = r.GetAttributeValue<EntityReference>(Reponse.Version);
             if (versionRef == null) throw new InvalidPluginExecutionException("La réponse n'indique pas de version d'enquête.");
 
@@ -39,9 +39,20 @@ namespace CustomerVoice.Plugins.Crm
                 ResponseJson.Parse(r.GetAttributeValue<string>(Reponse.Donnees)));
 
             var contactRef = r.GetAttributeValue<EntityReference>(Reponse.Contact);
+            var compteRef = r.GetAttributeValue<EntityReference>(Reponse.Compte);
             string nomContact = null;
             if (contactRef != null)
+            {
                 nomContact = _service.Retrieve("contact", contactRef.Id, new ColumnSet("fullname")).GetAttributeValue<string>("fullname");
+                // Compte du contact, si la réponse ne l'indique pas (réponses du portail, anciennes invitations).
+                if (compteRef == null)
+                {
+                    compteRef = CrmMapping.CompteDuContact(_service, contactRef.Id);
+                    if (compteRef != null) { var maj = new Entity(Reponse.Entity, reponseId); maj[Reponse.Compte] = compteRef; _service.Update(maj); }
+                }
+            }
+            else if (compteRef != null)
+                nomContact = _service.Retrieve("account", compteRef.Id, new ColumnSet("name")).GetAttributeValue<string>("name");
 
             CreateAnswerLines(reponseId, questions, data);
             var invitation = r.GetAttributeValue<EntityReference>(Reponse.Invitation);
