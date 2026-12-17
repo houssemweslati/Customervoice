@@ -652,8 +652,14 @@ namespace CustomerVoice.Installer.Logique
                         rp.Depth = ProfondeurAutorisee(rp.Depth, Val<bool>(n, "canbebasic"), Val<bool>(n, "canbelocal"), Val<bool>(n, "canbedeep"), Val<bool>(n, "canbeglobal"));
                 }
             }
-            // AddPrivilegesRole relève la profondeur et ne retire rien : idempotent.
-            _s.Execute(new AddPrivilegesRoleRequest { RoleId = id, Privileges = privileges.ToArray() });
+            // AddPrivilegesRole relève la profondeur et ne retire rien : idempotent. Un privilège demandé deux fois n'est envoyé qu'une fois.
+            _s.Execute(new AddPrivilegesRoleRequest { RoleId = id, Privileges = Fusionner(privileges) });
+        }
+
+        /// <summary>Un seul exemplaire de chaque privilège, au niveau le plus haut demandé.</summary>
+        public static RolePrivilege[] Fusionner(IEnumerable<RolePrivilege> privileges)
+        {
+            return privileges.GroupBy(p => p.PrivilegeId).Select(g => g.OrderByDescending(p => (int)p.Depth).First()).ToArray();
         }
 
         void WebResource(WebResourceDef w)

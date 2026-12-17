@@ -10,3 +10,10 @@ test('paramètres de page : seuls les identifiants GUID sont gardés (pas d\'inj
   assert.deepEqual(parametres('texte'), {});
   assert.deepEqual(parametres(null), {});
 });
+
+test('dans un formulaire CRM (paramètre typename transmis par le formulaire) : pas de barre de navigation', async () => {
+  const { dansUnFormulaire } = await import('../src/lib/ui.js');
+  assert.equal(dansUnFormulaire('?typename=contact&id=%7B1%7D&orgname=CRMHW'), true);
+  assert.equal(dansUnFormulaire('?data=x&lang=ar'), false);
+  assert.equal(dansUnFormulaire(''), false);
+});

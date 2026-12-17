@@ -386,6 +386,19 @@ namespace CustomerVoice.Tests.Installer
             Assert.Contains("ClientId=11111111-1111-1111-1111-111111111111", a);
         }
 
+        [Fact] public void Roles_contiennent_les_privileges_de_base_pour_ouvrir_le_CRM()
+        {
+            var base_ = new[] { "prvReadEntity", "prvReadAttribute", "prvReadRelationship", "prvReadUserEntityUISettings", "prvReadWebResource", "prvReadRole",
+                "prvReadBusinessUnit", "prvReadQuery", "prvReadUserQuery", "prvReadSystemForm", "prvReadUser", "prvReadTeam", "prvReadOrganization",
+                "prvReadAppModule", "prvReadAppModuleComponent", "prvReadSavedQueryVisualization", "prvReadUserQueryVisualization", "prvReadUserSettings" };
+            foreach (var r in Roles.Construire(Schema.Charger()))
+                foreach (var n in base_)
+                    Assert.Contains(n, r.Privileges.Select(p => p.NomStandard));
+            var agent = Roles.Construire(Schema.Charger()).Single(x => x.Nom == Roles.Agent);
+            Assert.Equal(Profondeur.Utilisateur, agent.Privileges.First(p => p.NomStandard == "prvReadUserQuery").Profondeur);
+            Assert.Equal(Profondeur.Organisation, agent.Privileges.Where(p => p.NomStandard == "prvReadEntity").Max(p => p.Profondeur));
+        }
+
         [Fact] public void Roles_et_etapes()
         {
             var r = Roles.Construire(Schema.Charger());

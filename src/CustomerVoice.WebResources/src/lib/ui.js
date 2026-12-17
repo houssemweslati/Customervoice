@@ -106,6 +106,11 @@ button.ic,a.ic{display:inline-flex;align-items:center;justify-content:center;gap
 `;
 
 /** Prépare la page : langue, sens d'écriture, styles, barre latérale et barre du haut. Renvoie l'élément <main>. */
+/** Page ouverte dans l'onglet d'un formulaire CRM (le formulaire transmet typename et id) ? */
+export function dansUnFormulaire(search) {
+  return new URLSearchParams(search || '').has('typename');
+}
+
 export function page(actif, titre) {
   setLangue(detecterLangue());
   document.title = titre;
@@ -135,7 +140,11 @@ export function page(actif, titre) {
     }));
   const haut = h('header', { class: 'haut' }, h('div', { class: 'titre' }, L('Enquêtes CRM', 'استبيانات CRM', 'CRM Surveys')), langue);
   const main = h('main');
-  document.body.append(h('div', { class: 'appli' }, rail, h('div', { class: 'zone' }, haut, main)));
+  // Dans un formulaire CRM (questionnaire agent sur un contact ou un incident) : ni barre de navigation ni titre, la page
+  // se limite à sa tâche ; les autres pages s'ouvrent depuis l'application.
+  const formulaire = dansUnFormulaire(location.search);
+  if (formulaire) haut.querySelector('.titre').textContent = '';
+  document.body.append(h('div', { class: 'appli' + (formulaire ? ' formulaire' : '') }, formulaire ? null : rail, h('div', { class: 'zone' }, haut, main)));
   themeOrganisation(rail.querySelector('.marque'));
   return main;
 }
