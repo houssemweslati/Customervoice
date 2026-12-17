@@ -2,12 +2,27 @@
 
 let langue = 'fr';
 
-/** Langue de l'interface : paramètre ?lang=, sinon langue de l'utilisateur CRM (1036 fr, 1025 ar, 1033 en), sinon fr. */
+const LANGUES = ['fr', 'ar', 'en'];
+
+/**
+ * Langue de l'interface : paramètre ?lang= (démo, page entière), sinon langue choisie dans le sélecteur (gardée dans le
+ * navigateur : le CRM refuse une web resource appelée avec un paramètre autre que data), sinon langue de l'utilisateur
+ * CRM (1036 fr, 1025 ar, 1033 en), sinon fr.
+ */
+/** Mémorise la langue choisie dans le sélecteur (pour toutes les pages de la solution). */
+export function choisirLangue(l, win = globalThis.window) {
+  try { if (LANGUES.includes(l)) win.localStorage.setItem('cv.langue', l); } catch (e) { /* stockage indisponible */ }
+}
+
 export function detecterLangue(win = globalThis.window) {
   try {
     const p = new URLSearchParams(win.location.search).get('lang');
-    if (p && ['fr', 'ar', 'en'].includes(p)) return p;
+    if (p && LANGUES.includes(p)) return p;
   } catch (e) { /* pas d'URL */ }
+  try {
+    const c = win.localStorage.getItem('cv.langue');
+    if (c && LANGUES.includes(c)) return c;
+  } catch (e) { /* stockage indisponible */ }
   const ids = { 1036: 'fr', 1025: 'ar', 1033: 'en' };
   for (const get of [
     () => win.parent.Xrm.Utility.getGlobalContext().userSettings.languageId,
