@@ -97,11 +97,16 @@ export function definitions(paires) {
 
 export function quand(d) { return d ? dateHeure(d) : '—'; }
 
+/** Éléments à afficher dans le panneau : listes aplaties, sections absentes (null, false) ignorées. */
+export function contenuPanneau(contenu) {
+  return contenu.flat(Infinity).filter(x => x != null && x !== false);
+}
+
 /** Panneau de détail à droite de la liste. */
 export function panneau(libelle) {
   const p = h('aside', { class: 'carte ex-panneau', 'aria-label': libelle, hidden: true });
   p.ouvrir = (...contenu) => { vider(p).append(h('div', { style: { display: 'flex', justifyContent: 'flex-end' } },
-    h('button', { onclick: () => p.fermer() }, L('Fermer', 'إغلاق', 'Close'))), ...contenu); p.hidden = false; };
+    h('button', { onclick: () => p.fermer() }, L('Fermer', 'إغلاق', 'Close'))), ...contenuPanneau(contenu)); p.hidden = false; };
   p.fermer = () => { p.hidden = true; vider(p); if (p.onfermer) p.onfermer(); };
   return p;
 }

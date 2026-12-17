@@ -21,8 +21,8 @@
     '--sjs-font-family': getComputedStyle(document.body).fontFamily,
     '--sjs-primary-backcolor': cfg.couleur || '#0b57d0', '--sjs-primary-backcolor-dark': cfg.couleur || '#0842a0',
     '--sjs-primary-backcolor-light': 'rgba(11, 87, 208, 0.1)', '--sjs-primary-forecolor': '#ffffff',
-    '--sjs-general-backcolor-dim': '#f8fafd', '--sjs-general-backcolor': '#ffffff', '--sjs-general-forecolor': '#1f1f1f', '--sjs-general-forecolor-light': '#444746',
-    '--sjs-border-default': '#e1e3e1', '--sjs-corner-radius': '12px', '--sjs-shadow-small': '0 0 0 1px #e1e3e1',
+    '--sjs-general-backcolor-dim': '#f4f6f9', '--sjs-general-backcolor': '#ffffff', '--sjs-general-forecolor': '#1b1f24', '--sjs-general-forecolor-light': '#5d6470',
+    '--sjs-border-default': '#e3e6eb', '--sjs-corner-radius': '8px', '--sjs-shadow-small': '0 0 0 1px #e3e6eb',
     '--sjs-base-unit': compact ? '5px' : '7px', '--sjs-font-size': compact ? '14px' : '16px' } });
   if (!survey.showProgressBar || survey.showProgressBar === 'off') { survey.showProgressBar = 'top'; survey.progressBarType = 'percentage'; }
   // Fichiers : 5 Mo, pdf / jpg / png ; envoyés avec la réponse.

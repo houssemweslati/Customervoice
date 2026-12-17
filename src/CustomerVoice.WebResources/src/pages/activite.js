@@ -2,7 +2,7 @@
 // Par défaut l'utilisateur connecté ; un responsable peut choisir un autre agent (les droits CRM limitent ce qu'il voit).
 import { api, formatted } from '../lib/api.js';
 import { L, dateHeure } from '../lib/i18n.js';
-import { h, page, champ, erreur, vider, chargement, entete, lien, data } from '../lib/ui.js';
+import { h, page, champ, erreur, vider, chargement, entete, lien, data, tuile, etoiles, carteTete } from '../lib/ui.js';
 import * as T from '../lib/tableau.js';
 import { fetchReponses } from '../lib/explorateur.js';
 import { indicateursRetours, enRetard, restant } from '../lib/retours.js';
@@ -10,10 +10,10 @@ import * as V from '../lib/vues.js';
 
 const main = page('activite', L('Activité', 'النشاط', 'Activity'));
 const barre = h('div', { class: 'ex-filtres' });
-const kpis = h('div', { class: 'ex-kpis' });
+const kpis = h('div', { class: 'tuiles' });
 const corps = h('div', { class: 'ex-corps' });
 main.append(h('style', {}, V.CSS_EXPLORATEUR + '.ac-ecart{font-size:13px}.ac-ecart.plus{color:#0b5a26}.ac-ecart.moins{color:var(--err)}'
-  + '.ac-barre{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--surf-haut)}.ac-barre span{display:block}'),
+  + '.ac-barre{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--surf-haut);margin:4px 0 16px}.ac-barre span{display:block}'),
   entete(L('Activité', 'النشاط', 'Activity'), L('Les résultats d\'un agent : ses scores, ses retours à traiter, ses dernières réponses.', 'نتائج الوكيل: تقييماته وملاحظاته وآخر الإجابات.', 'An agent\'s results: scores, follow-ups and latest responses.')),
   barre, kpis, corps);
 
@@ -62,23 +62,26 @@ async function charger() {
       api().fetchXmlPage('inet_reponse', fetchReponses({ ...fa, statut: 2 }, { page: 1, taille: 10 })),
     ]);
     const g = totG || {};
-    const carte = (t, v, sous) => h('div', { class: 'carte' }, h('div', { class: 'petit' }, t), h('div', { class: 'v' }, v), h('div', {}, sous || ''));
     const kr = indicateursRetours(retours);
+    const ton = (v, ref, inverse) => v == null || ref == null ? 'bleu' : (inverse ? v <= ref : v >= ref) ? 'vert' : 'rouge';
+    const ecartTxt = (v, ref, suffixe = '') => { const e = ecart(v, ref, suffixe); return e ? e.textContent : L('sur la période', 'خلال الفترة', 'in the period'); };
     kpis.append(
-      carte('NPS', totA.nps == null ? '—' : String(totA.nps), ecart(totA.nps, g.nps)),
-      carte('CSAT', totA.csat == null ? '—' : totA.csat + ' %', ecart(totA.csat, g.csat, ' %')),
-      carte('CES', totA.ces == null ? '—' : String(totA.ces), totA.ces != null && g.ces != null ? h('span', { class: 'ac-ecart ' + (totA.ces < g.ces ? 'plus' : totA.ces > g.ces ? 'moins' : '') }, L('ensemble ', 'الكل ', 'all ') + g.ces) : null),
-      carte(L('Réponses', 'الإجابات', 'Responses'), String(totA.reponses), h('span', { class: 'petit' }, L('sur la période', 'خلال الفترة', 'in the period'))),
-      carte(L('Retours ouverts', 'ملاحظات مفتوحة', 'Open follow-ups'), String(kr.ouverts), kr.horsDelai ? h('span', { class: 'ac-ecart moins' }, kr.horsDelai + ' ' + L('hors délai', 'متأخرة', 'overdue')) : null));
+      tuile({ titre: 'NPS', valeur: totA.nps == null ? '—' : String(totA.nps), sous: ecartTxt(totA.nps, g.nps), style: 'plein', ton: ton(totA.nps, g.nps), onActualiser: charger }),
+      tuile({ titre: 'CSAT', valeur: totA.csat == null ? '—' : totA.csat + ' %', sous: ecartTxt(totA.csat, g.csat, ' %'), style: 'plein', ton: totA.csat == null ? 'bleu' : ton(totA.csat, g.csat) }),
+      tuile({ titre: 'CES', valeur: totA.ces == null ? '—' : String(totA.ces), sous: g.ces != null ? L('ensemble ', 'الكل ', 'all ') + g.ces : '', style: 'teinte', ton: 'orange' }),
+      tuile({ titre: L('Réponses', 'الإجابات', 'Responses'), valeur: String(totA.reponses), sous: L('sur la période', 'خلال الفترة', 'in the period'), style: 'teinte', ton: 'violet',
+        onclick: () => { location.href = lien('reponses', { agent: id, agentNom: nom }); } }),
+      tuile({ titre: L('Retours ouverts', 'ملاحظات مفتوحة', 'Open follow-ups'), valeur: String(kr.ouverts), sous: kr.horsDelai ? kr.horsDelai + ' ' + L('hors délai', 'متأخرة', 'overdue') : L('aucun en retard', 'لا تأخير', 'none overdue'),
+        style: 'teinte', ton: kr.horsDelai ? 'rouge' : 'gris' }));
     const pct = (n, c) => h('span', { style: { width: n + '%', background: c } });
     vider(corps).append(
       h('div', { style: { flex: '1 1 320px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '16px' } },
-        h('div', { class: 'carte', style: { margin: '0' } }, h('h2', { style: { marginTop: '0' } }, L('Répartition NPS', 'توزيع NPS', 'NPS breakdown')),
-          rep.total ? h('div', {}, h('div', { class: 'ac-barre' }, pct(rep.pctPromoteurs, '#1e8e3e'), pct(rep.pctPassifs, '#f9ab00'), pct(rep.pctDetracteurs, '#d93025')),
+        h('div', { class: 'carte', style: { margin: '0' } }, carteTete(L('Répartition NPS', 'توزيع NPS', 'NPS breakdown')),
+          rep.total ? h('div', {}, h('div', { class: 'ac-barre' }, pct(rep.pctPromoteurs, '#16a34a'), pct(rep.pctPassifs, '#f59e0b'), pct(rep.pctDetracteurs, '#dc2626')),
             V.definitions([[L('Promoteurs', 'مروّجون', 'Promoters'), rep.promoteurs + ' (' + rep.pctPromoteurs + ' %)'], [L('Passifs', 'محايدون', 'Passives'), rep.passifs + ' (' + rep.pctPassifs + ' %)'],
               [L('Détracteurs', 'منتقدون', 'Detractors'), h('a', { href: lien('reponses', { agent: id, agentNom: nom, nps: 'detracteur' }) }, rep.detracteurs + ' (' + rep.pctDetracteurs + ' %)')]]))
             : h('div', { class: 'vide' }, L('Aucune note NPS sur la période.', 'لا توجد تقييمات.', 'No NPS score in the period.'))),
-        h('div', { class: 'carte', style: { margin: '0' } }, h('h2', { style: { marginTop: '0' } }, L('Ses retours à traiter', 'ملاحظاته', 'Their follow-ups')),
+        h('div', { class: 'carte', style: { margin: '0' } }, carteTete(L('Ses retours à traiter', 'ملاحظاته', 'Their follow-ups')),
           retours.filter(r => r.inet_statut !== 4).length ? h('div', {}, retours.filter(r => r.inet_statut !== 4).map(r => h('div', { class: 'ex-qr ligne' },
             h('a', { href: lien('retours', r.inet_retourid), style: { flex: '1' } }, formatted(r, '_inet_contact_value') || r.inet_name),
             h('span', { class: 'badge ' + (enRetard(r) ? 'err' : 'att') }, restant(r.inet_echeance)))))
