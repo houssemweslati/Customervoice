@@ -71,6 +71,63 @@
     $('#mode').addEventListener('change', modes);
     modes();
 
+    // ---------- Connexions enregistrées (navigateur : adresse, type, domaine, compte ; jamais de mot de passe ni de secret) ----------
+
+    var CLE_CONNEXIONS = 'cv.installateur.connexions';
+    var CHAMPS_CONNEXION = ['Url', 'Mode', 'Domaine', 'Utilisateur', 'ClientId', 'Empreinte'];
+
+    function lireConnexions() {
+        try { var l = JSON.parse(localStorage.getItem(CLE_CONNEXIONS) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+    }
+
+    function ecrireConnexions(l) {
+        try { localStorage.setItem(CLE_CONNEXIONS, JSON.stringify(l.slice(0, 10))); } catch (e) { /* stockage indisponible */ }
+    }
+
+    function cleConnexion(c) { return [c.Url, c.Mode, c.Utilisateur || '', c.ClientId || ''].join('|').toLowerCase(); }
+
+    function memoriserConnexion(r, organisation) {
+        var c = { organisation: organisation || '' };
+        CHAMPS_CONNEXION.forEach(function (k) { c[k] = r[k] == null ? '' : String(r[k]); });
+        var l = lireConnexions().filter(function (x) { return cleConnexion(x) !== cleConnexion(c); });
+        l.unshift(c);
+        ecrireConnexions(l);
+        dessinerConnexions();
+    }
+
+    function dessinerConnexions() {
+        var l = lireConnexions(), s = $('#connexions');
+        $('#blocConnexions').hidden = !l.length;
+        s.innerHTML = '';
+        var vide = document.createElement('option'); vide.value = ''; vide.textContent = '— nouvelle connexion —'; s.appendChild(vide);
+        var modesNoms = { '0': 'AD (pool IIS)', '1': 'AD', '2': 'OAuth', '3': 'ClientSecret', '4': 'Certificat' };
+        l.forEach(function (c, i) {
+            var o = document.createElement('option'); o.value = String(i);
+            o.textContent = (c.organisation ? c.organisation + ' — ' : '') + c.Url + ' · ' + (modesNoms[c.Mode] || c.Mode) + (c.Utilisateur ? ' · ' + c.Utilisateur : '');
+            s.appendChild(o);
+        });
+    }
+
+    $('#connexions').addEventListener('change', function () {
+        var c = lireConnexions()[+this.value];
+        if (!c) return;
+        var f = $('#formConnexion');
+        CHAMPS_CONNEXION.forEach(function (k) { if (f.elements[k]) f.elements[k].value = c[k] || ''; });
+        $('[name=MotDePasse]').value = ''; $('[name=SecretClient]').value = '';
+        certificatEnAttente = null;
+        modes();
+        var mdp = c.Mode === '1' || c.Mode === '2' ? $('[name=MotDePasse]') : c.Mode === '3' ? $('[name=SecretClient]') : null;
+        if (mdp) mdp.focus();
+    });
+
+    $('#oublierConnexion').addEventListener('click', function () {
+        var i = $('#connexions').value;
+        if (i === '') return;
+        var l = lireConnexions(); l.splice(+i, 1); ecrireConnexions(l); dessinerConnexions();
+    });
+
+    dessinerConnexions();
+
     function connecter() {
         var r = formulaire($('#formConnexion'));
         r.Mode = +r.Mode;
@@ -86,6 +143,7 @@
                 return false;
             }
             infos = j;
+            memoriserConnexion(r, j.organisation);
             verifs([
                 ['ok', 'Connecté à « ' + j.organisation + ' » — version ' + j.version + (j.enLigne ? ' (online)' : ' (on-prem)')],
                 ['info', 'Adresse : ' + j.url],

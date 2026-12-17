@@ -197,6 +197,18 @@ utilisateur ou équipe) avec un délai. `inet_regleexecution` garantit qu'une r�
 - **Activité** : les résultats d'un agent (scores comparés à l'ensemble, répartition NPS, retours ouverts, dernières
   réponses) ; par défaut l'utilisateur connecté, un responsable peut choisir un autre agent.
 
+### 4.5 quater Comptes
+
+- **Questionnaire agent sur un compte** : l'agent choisit l'interlocuteur (contact principal du compte par défaut, autre
+  contact du compte) ou répond **au nom du compte** (sans contact : pas d'invitation, ni consentement ni anti-sollicitation,
+  qui sont par personne). Variable `{compte.nom}`.
+- **Colonne `inet_compte`** sur les invitations, réponses et retours ; renseignée automatiquement à partir du compte
+  parent du contact. Les actions des règles visent le compte quand la réponse n'a pas de contact.
+- **Filtres et scores par compte** : filtre et colonne Compte (Réponses, Invitations), classement « Par compte » au
+  tableau de bord, **fiche compte 360** (Clients › Comptes : scores, contacts du compte et leur dernière note, chronologie).
+- **Campagnes vers des comptes** : une vue de comptes envoie l'enquête au contact principal actif de chaque compte, et
+  rattache l'invitation au compte.
+
 ### 4.5 ter Style
 
 Style Dynamics / Fluent commun à toutes les pages et au portail : police Segoe UI, cartes blanches à bordure fine,
@@ -242,7 +254,7 @@ pour travailler **sans aucun bandeau CRM**, ouvrir directement
 | `editeur.html?data={id}` | Questions, logique, réglages et thème, traductions, indicateurs, versions et aperçu |
 | `regles.html?data={id}` | Règles de l'enquête |
 | `campagnes.html` | Campagnes, assistant de création, lien permanent et QR code, suivi |
-| `questionnaire.html` | Questionnaire agent (depuis Incident ou Contact) |
+| `questionnaire.html` | Questionnaire agent (depuis Contact, Compte ou Incident) |
 | `retours.html` | Retours à traiter |
 | `tableau.html` | Tableau de bord |
 | `reponses.html` | Explorateur de réponses (`data={"reponse":id}` ouvre une réponse ; `contact`, `agent`, `enquete`, `campagne`, `nps` préfiltrent) |
@@ -306,9 +318,12 @@ Assistant en quatre étapes, inspiré de Synchro2CRM (barre latérale sombre, th
    CRM avec ADFS (revendications) attend `DOMAINE\compte` ; certains acceptent les deux. L'installateur lit le type
    annoncé par le CRM (WSDL de `Organization.svc`) et n'essaie que cette forme (les deux si le CRM n'annonce rien :
    chaque refus compte pour le verrouillage du compte), puis garde celle qui a marché pour
-   la chaîne de connexion du portail.
+   la chaîne de connexion du portail. Les **connexions réussies sont mémorisées dans le navigateur** (adresse, type,
+   domaine, compte, ClientId ou empreinte ; jamais le mot de passe ni le secret) et se réutilisent depuis une liste.
 2. **Options** : URL du portail, file expéditrice, **éditeur de la solution** (liste des éditeurs modifiables du CRM),
-   données de démonstration (marquées `[ENQUETES-DEMO]`, code `DEMO`, supprimables). L'éditeur choisi devient propriétaire
+   **formulaires principaux qui reçoivent l'onglet « Enquêtes »** (contact, compte, incident ; cochés par défaut : le
+   formulaire par défaut et ceux qui l'ont déjà ; l'onglet n'est jamais retiré), données de démonstration (marquées
+   `[ENQUETES-DEMO]`, code `DEMO`, supprimables). L'éditeur choisi devient propriétaire
    de la solution ; les noms techniques gardent le préfixe `inet_`. Comme le CRM exige que le préfixe d'un composant
    créé corresponde à l'éditeur de sa solution, l'installation travaille sous l'éditeur `inet`, puis attribue la solution
    à l'éditeur choisi en dernière étape (une relance la repasse d'abord sous `inet`).

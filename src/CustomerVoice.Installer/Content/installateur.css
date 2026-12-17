@@ -178,3 +178,5 @@ h1 { font-size: 28px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
 .badge.Supprimer { background: var(--cv-bad-bg); color: var(--cv-bad); }
 .formulaires { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .groupe-formulaires { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid #e3e6eb; border-radius: 8px; background: #fafbfc; }
+.ligne-connexions { display: flex; gap: 8px; }
+.ligne-connexions select { flex: 1; min-width: 0; }
