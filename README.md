@@ -187,6 +187,24 @@ utilisateur ou équipe) avec un délai. `inet_regleexecution` garantit qu'une r�
   période, enquête, canal et agence ; chacun ne voit que son périmètre de sécurité CRM.
 - **Administration** : configuration, thème de l'organisation, supervision du portail, causes racines, demandes RGPD,
   journal d'audit.
+- **Réponses** : toutes les réponses du périmètre, filtrées par période, enquête, campagne, canal, agence, agent, client,
+  statut, catégorie NPS (promoteur, passif, détracteur), CSAT, CES et « avec retour à traiter » ; tri, pagination côté
+  serveur, détail question par question (avec retours et règles exécutées), export CSV (5 000 lignes au plus).
+- **Invitations** : entonnoir (envoyées, ouvertes, répondues, ignorées) et liste filtrée (statut, motif d'exclusion,
+  relances…), détail, relance d'une invitation envoyée ou ouverte, export CSV.
+- **Clients** : recherche par nom, e-mail ou téléphone ; fiche 360 (consentement, désinscription, dernière note, moyennes,
+  chronologie des invitations, réponses et retours).
+- **Activité** : les résultats d'un agent (scores comparés à l'ensemble, répartition NPS, retours ouverts, dernières
+  réponses) ; par défaut l'utilisateur connecté, un responsable peut choisir un autre agent.
+
+### 4.5 bis Navigation
+
+L'application CRM « Enquêtes CRM » n'a qu'**une entrée**, qui ouvre la coque des web resources ; leur barre de
+navigation donne accès à toutes les pages. Aucune vue ni aucun formulaire CRM n'est nécessaire : réponses, invitations,
+clients et retours se consultent dans les web resources. CRM 9.x ne permet pas de masquer la barre de l'application ;
+pour travailler **sans aucun bandeau CRM**, ouvrir directement
+`https://<adresse-du-crm>/WebResources/inet_/enquetes/tableau.html` (sur site sans IFD :
+`http://<serveur>/<organisation>/WebResources/inet_/enquetes/tableau.html`) et l'ajouter aux favoris.
 
 ### 4.6 Thème et logo
 
@@ -219,6 +237,10 @@ utilisateur ou équipe) avec un délai. `inet_regleexecution` garantit qu'une r�
 | `questionnaire.html` | Questionnaire agent (depuis Incident ou Contact) |
 | `retours.html` | Retours à traiter |
 | `tableau.html` | Tableau de bord |
+| `reponses.html` | Explorateur de réponses (`data={"reponse":id}` ouvre une réponse ; `contact`, `agent`, `enquete`, `campagne`, `nps` préfiltrent) |
+| `invitations.html` | Explorateur d'invitations et entonnoir (`data={"invitation":id}`, `contact`, `campagne`, `statut`) |
+| `clients.html` | Fiche client 360 (`data={"contact":id}`) |
+| `activite.html` | Activité d'un agent (`data={"agent":id}`) |
 | `admin.html` | Administration (configuration, thème de l'organisation, supervision, référentiels, RGPD, audit) |
 
 Elles appellent la **Web API OData v9.0** du CRM avec les droits de l'utilisateur connecté, et déclenchent les traitements

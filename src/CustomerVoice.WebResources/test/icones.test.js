@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ICONES, svgIcone } from '../src/lib/icones.js';
 
 test('chaque entrée de la navigation a son icône', () => {
-  for (const n of ['enquetes', 'campagnes', 'retours', 'agent', 'tableau', 'admin', 'logo'])
+  for (const n of ['enquetes', 'campagnes', 'retours', 'agent', 'tableau', 'admin', 'logo', 'reponses', 'invitations', 'clients', 'activite', 'exporter', 'recherche'])
     assert.ok(ICONES[n] && ICONES[n].startsWith('M'), n);
 });
 test('icône SVG Material : viewBox 24, décorative, couleur du texte', () => {

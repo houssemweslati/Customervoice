@@ -56,7 +56,7 @@ h1{font-size:28px;line-height:36px;font-weight:400;margin:0 0 16px} h2{font-size
 .ligne{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pile>*+*{margin-top:12px}
 label{display:block;font-size:12px;color:var(--gris);margin-bottom:4px}
-input[type=text],input[type=number],input[type=url],input[type=email],input[type=datetime-local],input[type=date],input[type=time],select,textarea{font:inherit;font-size:14px;min-height:40px;padding:8px 12px;border:1px solid var(--contour);border-radius:4px;background:var(--surf);color:var(--txt);width:100%}
+input[type=text],input[type=search],input[type=number],input[type=url],input[type=email],input[type=datetime-local],input[type=date],input[type=time],select,textarea{font:inherit;font-size:14px;min-height:40px;padding:8px 12px;border:1px solid var(--contour);border-radius:4px;background:var(--surf);color:var(--txt);width:100%}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--c);vertical-align:middle}
 textarea{min-height:72px;resize:vertical}
@@ -111,11 +111,15 @@ export function page(actif, titre) {
   document.title = titre;
   document.head.append(h('meta', { charset: 'utf-8' }), h('style', {}, CSS));
   const liens = [
+    ['tableau', 'tableau', L('Tableau', 'اللوحة', 'Dashboard')],
+    ['reponses', 'reponses', L('Réponses', 'الإجابات', 'Responses')],
+    ['invitations', 'invitations', L('Invitations', 'الدعوات', 'Invitations')],
+    ['clients', 'clients', L('Clients', 'العملاء', 'Customers')],
+    ['retours', 'retours', L('Retours', 'الملاحظات', 'Follow-ups')],
+    ['activite', 'activite', L('Activité', 'النشاط', 'Activity')],
+    ['questionnaire', 'agent', L('Agent', 'الوكيل', 'Agent')],
     ['accueil', 'enquetes', L('Enquêtes', 'الاستبيانات', 'Surveys')],
     ['campagnes', 'campagnes', L('Campagnes', 'الحملات', 'Campaigns')],
-    ['retours', 'retours', L('Retours', 'الملاحظات', 'Follow-ups')],
-    ['questionnaire', 'agent', L('Agent', 'الوكيل', 'Agent')],
-    ['tableau', 'tableau', L('Tableau', 'اللوحة', 'Dashboard')],
     ['admin', 'admin', L('Admin', 'الإدارة', 'Admin')],
   ];
   const rail = h('nav', { class: 'rail', 'aria-label': L('Navigation Enquêtes CRM', 'التنقل', 'Navigation') },

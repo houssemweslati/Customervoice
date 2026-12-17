@@ -1,3 +1,5 @@
+import { lirePage } from './explorateur.js';
+
 // Accès au CRM par la Web API OData v9.0, avec la session de l'utilisateur (ses droits s'appliquent).
 // Fonctionne dans l'interface unifiée, le web client 9.0, on-prem et online, sans ressource externe.
 // Les noms d'ensembles d'entités et de propriétés de navigation sont lus dans les métadonnées :
@@ -142,6 +144,11 @@ export function createApi({ baseUrl, fetchImpl = globalThis.fetch.bind(globalThi
     async fetchXml(entity, xml) {
       const r = await json(await http('GET', (await entitySet(entity)) + '?fetchXml=' + encodeURIComponent(xml)));
       return r.value || [];
+    },
+
+    /** Une page d'une requête FetchXML (page / count / returntotalrecordcount) : {lignes, total, plus}. */
+    async fetchXmlPage(entity, xml) {
+      return lirePage(await json(await http('GET', (await entitySet(entity)) + '?fetchXml=' + encodeURIComponent(xml))));
     },
 
     async create(entity, data) {

@@ -59,3 +59,14 @@ test('publication : uniquement par le champ déclencheur (plus de Custom API)', 
   const refus = { update: async () => { const e = new Error('Question « sat » : libellé arabe manquant.'); e.status = 400; throw e; } };
   await assert.rejects(publier(refus, 'e1'), /libellé arabe/);
 });
+
+test('page FetchXML : total et « encore des lignes » lus dans les annotations', async () => {
+  const f = fakeFetch([
+    ["EntityDefinitions(LogicalName='inet_reponse')", () => ({ body: { EntitySetName: 'inet_reponses' } })],
+    ['inet_reponses?fetchXml=', () => ({ body: { value: [{ a: 1 }], '@Microsoft.Dynamics.CRM.totalrecordcount': 75, '@Microsoft.Dynamics.CRM.morerecords': true } })],
+  ]);
+  const api = createApi({ baseUrl: 'https://x', fetchImpl: f });
+  const p = await api.fetchXmlPage('inet_reponse', '<fetch page="1" count="50"><entity name="inet_reponse"/></fetch>');
+  assert.deepEqual(p, { lignes: [{ a: 1 }], total: 75, plus: true });
+  assert.match(f.calls[1].init.headers.Prefer, /odata\.include-annotations="\*"/);
+});
