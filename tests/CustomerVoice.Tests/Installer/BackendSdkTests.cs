@@ -208,6 +208,16 @@ namespace CustomerVoice.Tests.Installer
             Assert.Equal(PrivilegeDepth.Global, BackendSdk.ProfondeurAutorisee(PrivilegeDepth.Basic, false, false, false, true));
         }
 
+        [Fact] public void Privileges_en_double_fusionnes_au_niveau_le_plus_haut()
+        {
+            var a = Guid.NewGuid(); var b = Guid.NewGuid();
+            var r = BackendSdk.Fusionner(new[] {
+                new RolePrivilege { PrivilegeId = a, Depth = PrivilegeDepth.Basic }, new RolePrivilege { PrivilegeId = b, Depth = PrivilegeDepth.Local },
+                new RolePrivilege { PrivilegeId = a, Depth = PrivilegeDepth.Global } });
+            Assert.Equal(2, r.Length);
+            Assert.Equal(PrivilegeDepth.Global, r.Single(x => x.PrivilegeId == a).Depth);
+        }
+
         [Fact] public void Web_resource_creee_dans_la_solution()
         {
             var s = new FauxService();

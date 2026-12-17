@@ -77,7 +77,7 @@ function rendreHaut() {
           tel ? h('a', { href: 'tel:' + tel, class: 'ligne', style: { gap: '6px' } }, h('span', { html: svgIcone('appel', 18), style: { display: 'flex' } }), tel) : null,
           incident ? h('span', { class: 'badge c' }, (incident.ticketnumber || '') + ' · ' + (incident.title || '')) : null)),
       surFormulaire ? null : h('button', { class: 'lien', onclick: () => { contact = null; incident = null; vider(zone); rendreHaut(); } }, L('Changer de client', 'تغيير العميل', 'Change customer'))),
-    avertissements.map(a => h('div', { class: 'badge att', style: { display: 'block', borderRadius: '4px', padding: '6px 10px' } }, a)),
+    ...avertissements.map(a => h('div', { class: 'badge att', style: { display: 'block', borderRadius: '4px', padding: '6px 10px' } }, a)),
     champ(L('Enquête', 'الاستبيان', 'Survey'), choix));
   choix.onchange = () => choix.value ? demarrer(enquetes.find(e => e.inet_enqueteid === choix.value)) : vider(zone);
   historique();

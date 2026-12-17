@@ -186,7 +186,23 @@ namespace CustomerVoice.Installer.Logique
                 portail.Add(new PrivilegeDef(n, O));
             agent.Add(new PrivilegeDef("prvReadContact", Profondeur.Division));
 
+            // Privilèges de base pour ouvrir le CRM (métadonnées, application, formulaires, vues, paramètres) : chaque rôle se
+            // suffit à lui-même, sans rôle métier en plus. Un privilège absent de la version du CRM est ignoré à l'installation.
+            foreach (var role in new[] { responsable, agent, lecteur, portail }) role.AddRange(PrivilegesDeBase());
+
             return new[] { new RoleDef(Responsable, responsable), new RoleDef(Agent, agent), new RoleDef(Lecteur, lecteur), new RoleDef(Portail, portail) };
+        }
+
+        /// <summary>Lecture minimale pour accéder au CRM. Vues, graphiques et paramètres personnels : niveau Utilisateur.</summary>
+        public static IEnumerable<PrivilegeDef> PrivilegesDeBase()
+        {
+            foreach (var n in new[] { "prvReadEntity", "prvReadAttribute", "prvReadRelationship", "prvReadWebResource", "prvReadRole", "prvReadBusinessUnit",
+                "prvReadQuery", "prvReadSystemForm", "prvReadUser", "prvReadTeam", "prvReadOrganization", "prvReadAppModule", "prvReadAppModuleComponent",
+                "prvReadSavedQueryVisualization" })
+                yield return new PrivilegeDef(n, Profondeur.Organisation);
+            foreach (var n in new[] { "prvReadUserQuery", "prvReadUserQueryVisualization", "prvReadUserSettings", "prvReadUserEntityUISettings",
+                "prvCreateUserEntityUISettings", "prvWriteUserEntityUISettings" })
+                yield return new PrivilegeDef(n, Profondeur.Utilisateur);
         }
     }
 

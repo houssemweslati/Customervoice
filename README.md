@@ -324,6 +324,11 @@ gérée disponibles.
 - Jetons d'enquête : aléatoires, stockés hachés (SHA-256), avec expiration ; relance = nouveau jeton.
 - Le lien figure forcément dans l'e-mail envoyé : restreindre la lecture des e-mails « Concernant » une invitation.
 - Les pages internes utilisent les droits CRM de l'utilisateur ; le tableau de bord respecte son périmètre.
+- Rôles (Responsable, Agent, Lecteur, Portail) : chacun contient aussi la **lecture de base pour ouvrir le CRM**
+  (métadonnées, application, formulaires, vues, graphiques, ressources web, utilisateurs, équipes, unités, organisation ;
+  vues, graphiques et paramètres personnels au niveau Utilisateur). Un utilisateur n'a besoin d'aucun autre rôle pour
+  accéder aux pages de la solution. Un privilège absent de la version du CRM est ignoré.
+- Dans l'onglet « Enquêtes » d'un formulaire (questionnaire agent), la barre de navigation de la solution est masquée.
 - RGPD : consentement facultatif, désinscription, demandes d'accès et d'effacement, anonymisation automatique après la
   durée de conservation.
 
